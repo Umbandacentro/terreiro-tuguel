@@ -1,0 +1,422 @@
+"use client"
+
+import { useState } from "react"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { createClient } from "@/lib/supabase/client"
+import { buscarCEP, formatarCEP } from "@/lib/cep"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { Loader2, Search, HelpCircle } from "lucide-react"
+
+const schema = z.object({
+  nome: z.string().min(2, "Nome muito curto"),
+  email: z.string().email("E-mail inválido"),
+  sexo: z.enum(["M", "F"], { message: "Selecione o sexo" }),
+  telefone: z.string().optional(),
+  data_nascimento: z.string().optional(),
+  cep: z.string().optional(),
+  logradouro: z.string().optional(),
+  numero: z.string().optional(),
+  complemento: z.string().optional(),
+  bairro: z.string().optional(),
+  cidade: z.string().optional(),
+  estado: z.string().optional(),
+  consentimento_lgpd: z.boolean(),
+  ativo: z.boolean(),
+})
+
+type FormData = z.infer<typeof schema>
+
+type Consulente = {
+  id: string
+  nome: string
+  email: string | null
+  telefone: string | null
+  sexo: string | null
+  cep: string | null
+  data_nascimento: string | null
+  consentimento_lgpd: boolean
+  ativo: boolean
+}
+
+export function FormConsulente({
+  aberto,
+  onFechar,
+  onSalvo,
+}: {
+  aberto: boolean
+  onFechar: () => void
+  onSalvo: (c: Consulente) => void
+}) {
+  const [salvando, setSalvando] = useState(false)
+  const [buscandoCep, setBuscandoCep] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      nome: "",
+      email: "",
+      sexo: undefined,
+      telefone: "",
+      data_nascimento: "",
+      cep: "",
+      logradouro: "",
+      numero: "",
+      complemento: "",
+      bairro: "",
+      cidade: "",
+      estado: "",
+      consentimento_lgpd: true,
+      ativo: true,
+    },
+  })
+
+  const cep = watch("cep")
+  const consentimento = watch("consentimento_lgpd")
+  const ativo = watch("ativo")
+
+  async function handleBuscarCep(cepValor?: string) {
+    const cepBuscar = cepValor ?? cep
+    if (!cepBuscar) return
+    const cepLimpo = cepBuscar.replace(/\D/g, "")
+    if (cepLimpo.length !== 8) return
+
+    setBuscandoCep(true)
+    const endereco = await buscarCEP(cepLimpo)
+    setBuscandoCep(false)
+
+    if (!endereco) {
+      setErro("CEP não encontrado")
+      return
+    }
+
+    setValue("logradouro", endereco.logradouro)
+    setValue("bairro", endereco.bairro)
+    setValue("cidade", endereco.cidade)
+    setValue("estado", endereco.estado)
+    setErro(null)
+  }
+
+  function handleCepChange(valor: string) {
+    const formatado = formatarCEP(valor)
+    setValue("cep", formatado)
+    // Busca automaticamente quando completar 8 dígitos
+    if (formatado.replace(/\D/g, "").length === 8) {
+      handleBuscarCep(formatado)
+    }
+  }
+
+  async function onSubmit(data: FormData) {
+    if (!data.consentimento_lgpd) {
+      setErro(
+        "É necessário o consentimento LGPD para cadastrar. Ligue o switch de 'Consentimento LGPD'."
+      )
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+
+    setSalvando(true)
+    setErro(null)
+
+    const supabase = createClient()
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      setErro("Usuário não autenticado")
+      setSalvando(false)
+      return
+    }
+
+    const { data: meuMembro } = await supabase
+      .from("membros")
+      .select("terreiro_id")
+      .eq("user_id", user.id)
+      .single()
+
+    if (!meuMembro) {
+      setErro("Terreiro não encontrado")
+      setSalvando(false)
+      return
+    }
+
+    const payload = {
+      nome: data.nome,
+      email: data.email,
+      sexo: data.sexo,
+      telefone: data.telefone || null,
+      data_nascimento: data.data_nascimento || null,
+      cep: data.cep || null,
+      logradouro: data.logradouro || null,
+      numero: data.numero || null,
+      complemento: data.complemento || null,
+      bairro: data.bairro || null,
+      cidade: data.cidade || null,
+      estado: data.estado || null,
+      consentimento_lgpd: true,
+      consentimento_em: new Date().toISOString(),
+      ativo: data.ativo,
+      terreiro_id: meuMembro.terreiro_id,
+    }
+
+    const { data: novo, error } = await supabase
+      .from("consulentes")
+      .insert(payload)
+      .select()
+      .single()
+
+    setSalvando(false)
+
+    if (error) {
+      setErro(error.message)
+      return
+    }
+
+    reset()
+    onSalvo(novo as Consulente)
+  }
+
+  function handleFechar() {
+    reset()
+    setErro(null)
+    onFechar()
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={handleFechar}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Novo consulente</DialogTitle>
+          <DialogDescription>
+            Cadastre uma pessoa que consulta no terreiro
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <Label htmlFor="nome">Nome *</Label>
+              <Input id="nome" {...register("nome")} />
+              {errors.nome && (
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.nome.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="email">E-mail *</Label>
+              <Input id="email" type="email" {...register("email")} />
+              {errors.email && (
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.email.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="telefone">Telefone</Label>
+              <Input id="telefone" {...register("telefone")} />
+            </div>
+
+            <div>
+              <Label>Sexo *</Label>
+              <Select
+                value={watch("sexo")}
+                onValueChange={(v) => setValue("sexo", v as "M" | "F")}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="M">Masculino</SelectItem>
+                  <SelectItem value="F">Feminino</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.sexo && (
+                <p className="text-xs text-red-500 mt-1">
+                  {errors.sexo.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="data_nascimento">Data de nascimento</Label>
+              <Input
+                id="data_nascimento"
+                type="date"
+                {...register("data_nascimento")}
+              />
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <h3 className="text-sm font-medium mb-3">Endereço</h3>
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+              <div className="md:col-span-2">
+                <Label htmlFor="cep">CEP</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="cep"
+                    value={cep ?? ""}
+                    onChange={(e) => handleCepChange(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    onClick={() => handleBuscarCep()}
+                    disabled={buscandoCep || !cep}
+                  >
+                    {buscandoCep ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Search className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Busca automática ao completar 8 dígitos
+                </p>
+              </div>
+
+              <div className="md:col-span-4">
+                <Label htmlFor="logradouro">Logradouro</Label>
+                <Input id="logradouro" {...register("logradouro")} />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label htmlFor="numero">Número</Label>
+                <Input id="numero" {...register("numero")} />
+              </div>
+
+              <div className="md:col-span-4">
+                <Label htmlFor="complemento">Complemento</Label>
+                <Input id="complemento" {...register("complemento")} />
+              </div>
+
+              <div className="md:col-span-2">
+                <Label htmlFor="bairro">Bairro</Label>
+                <Input id="bairro" {...register("bairro")} />
+              </div>
+
+              <div className="md:col-span-3">
+                <Label htmlFor="cidade">Cidade</Label>
+                <Input id="cidade" {...register("cidade")} />
+              </div>
+
+              <div className="md:col-span-1">
+                <Label htmlFor="estado">UF</Label>
+                <Input id="estado" maxLength={2} {...register("estado")} />
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="consentimento_lgpd"
+                  className={
+                    consentimento ? "text-green-600" : "text-amber-600"
+                  }
+                >
+                  Consentimento LGPD *
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      <p className="text-xs">
+                        A LGPD (Lei Geral de Proteção de Dados) exige que
+                        guardemos o consentimento explícito do consulente para
+                        armazenar seus dados pessoais e os registros de
+                        atendimento. O consulente pode solicitar a exclusão
+                        dos dados a qualquer momento.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <Switch
+                id="consentimento_lgpd"
+                checked={consentimento}
+                onCheckedChange={(v) => setValue("consentimento_lgpd", v)}
+              />
+            </div>
+
+            {!consentimento && (
+              <p className="text-xs text-amber-600">
+                ⚠️ O consentimento é obrigatório para prosseguir
+              </p>
+            )}
+
+            <div className="flex items-center justify-between">
+              <Label htmlFor="ativo">Ativo</Label>
+              <Switch
+                id="ativo"
+                checked={ativo}
+                onCheckedChange={(v) => setValue("ativo", v)}
+              />
+            </div>
+          </div>
+
+          {erro && (
+            <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
+              {erro}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleFechar}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={salvando}>
+              {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Cadastrar
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

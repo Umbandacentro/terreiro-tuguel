@@ -1,0 +1,142 @@
+"use client"
+
+import { useMemo, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Plus, Search, HeartHandshake } from "lucide-react"
+import { FormConsulente } from "./form-consulente"
+
+type Consulente = {
+  id: string
+  nome: string
+  email: string | null
+  telefone: string | null
+  sexo: string | null
+  cep: string | null
+  data_nascimento: string | null
+  consentimento_lgpd: boolean
+  ativo: boolean
+}
+
+export function ListaConsulentes({
+  consulentesIniciais,
+}: {
+  consulentesIniciais: Consulente[]
+}) {
+  const [consulentes, setConsulentes] = useState(consulentesIniciais)
+  const [busca, setBusca] = useState("")
+  const [modalAberto, setModalAberto] = useState(false)
+
+  const filtrados = useMemo(() => {
+    return consulentes.filter((c) => {
+      if (!c.ativo) return false
+      if (busca) {
+        const b = busca.toLowerCase()
+        return (
+          c.nome.toLowerCase().includes(b) ||
+          (c.email?.toLowerCase().includes(b) ?? false) ||
+          (c.telefone?.includes(busca) ?? false)
+        )
+      }
+      return true
+    })
+  }, [consulentes, busca])
+
+  function handleCriado(novo: Consulente) {
+    setConsulentes((prev) =>
+      [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome))
+    )
+    setModalAberto(false)
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-3 justify-between">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, e-mail ou telefone..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        <Button onClick={() => setModalAberto(true)}>
+          <Plus className="h-4 w-4 mr-2" />
+          Novo consulente
+        </Button>
+      </div>
+
+      <div className="text-sm text-muted-foreground">
+        {filtrados.length}{" "}
+        {filtrados.length === 1 ? "consulente ativo" : "consulentes ativos"}
+      </div>
+
+      {filtrados.length === 0 ? (
+        <div className="border rounded-lg p-12 text-center space-y-3">
+          <HeartHandshake className="h-12 w-12 mx-auto text-muted-foreground" />
+          <p className="text-muted-foreground">
+            {consulentes.length === 0
+              ? "Nenhum consulente cadastrado ainda."
+              : "Nenhum consulente encontrado com esses filtros."}
+          </p>
+          {consulentes.length === 0 && (
+            <Button onClick={() => setModalAberto(true)} variant="outline">
+              <Plus className="h-4 w-4 mr-2" />
+              Cadastrar primeiro consulente
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="border rounded-lg overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-muted/50">
+                <th className="text-left p-3 font-medium">Nome</th>
+                <th className="text-left p-3 font-medium">E-mail</th>
+                <th className="text-left p-3 font-medium">Telefone</th>
+                <th className="text-left p-3 font-medium">Sexo</th>
+                <th className="text-left p-3 font-medium">Nascimento</th>
+                <th className="text-left p-3 font-medium">LGPD</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.map((c) => (
+                <tr key={c.id} className="border-b last:border-0">
+                  <td className="p-3 font-medium">{c.nome}</td>
+                  <td className="p-3 text-muted-foreground">
+                    {c.email ?? "—"}
+                  </td>
+                  <td className="p-3 text-muted-foreground">
+                    {c.telefone ?? "—"}
+                  </td>
+                  <td className="p-3">{c.sexo ?? "—"}</td>
+                  <td className="p-3 text-muted-foreground">
+                    {c.data_nascimento
+                      ? new Date(c.data_nascimento).toLocaleDateString("pt-BR")
+                      : "—"}
+                  </td>
+                  <td className="p-3">
+                    {c.consentimento_lgpd ? (
+                      <Badge variant="secondary">OK</Badge>
+                    ) : (
+                      <Badge variant="outline">Pendente</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <FormConsulente
+        aberto={modalAberto}
+        onFechar={() => setModalAberto(false)}
+        onSalvo={handleCriado}
+      />
+    </div>
+  )
+}

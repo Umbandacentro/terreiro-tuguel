@@ -1,20 +1,35 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { createClient } from '@/lib/supabase/server'
+import { ListaMembros } from '@/components/membros/lista-membros'
 
-export default function MembrosPage() {
+export default async function MembrosPage() {
+  const supabase = await createClient()
+
+  const { data: membros } = await supabase
+    .from('membros')
+    .select(`
+      id,
+      nome,
+      email,
+      telefone,
+      sexo,
+      cep,
+      is_admin,
+      ativo,
+      pode_incorporar,
+      pode_cambonear
+    `)
+    .order('nome', { ascending: true })
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Membros</h1>
-        <p className="text-muted-foreground">Gerencie médiuns, cambones e apoiadores</p>
+        <p className="text-muted-foreground">
+          Gerencie médiuns, cambones e apoiadores do terreiro
+        </p>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Lista de membros</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">Em construção...</p>
-        </CardContent>
-      </Card>
+
+      <ListaMembros membrosIniciais={membros ?? []} />
     </div>
   )
 }
