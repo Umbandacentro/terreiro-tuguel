@@ -1,22 +1,23 @@
-import { type NextRequest, NextResponse } from 'next/server'
-import { updateSession } from '@/lib/supabase/middleware'
+import { type NextRequest, NextResponse } from "next/server"
+import { updateSession } from "@/lib/supabase/middleware"
 
 export async function proxy(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request)
 
   const { pathname } = request.nextUrl
-  const publicRoutes = ['/login', '/auth']
+  const publicRoutes = ["/login", "/auth"]
   const isPublic = publicRoutes.some((route) => pathname.startsWith(route))
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    url.pathname = "/login"
     return NextResponse.redirect(url)
   }
 
-  if (user && pathname === '/login') {
+  // Logado tentando acessar /login → manda pra raiz (que decide o perfil)
+  if (user && pathname === "/login") {
     const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
+    url.pathname = "/"
     return NextResponse.redirect(url)
   }
 
@@ -25,6 +26,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
