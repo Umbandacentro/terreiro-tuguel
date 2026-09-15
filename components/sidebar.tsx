@@ -6,11 +6,12 @@ import {
   LayoutDashboard,
   Users,
   Sparkles,
+  Sun,
   HeartHandshake,
   CalendarDays,
   Music,
   ScrollText,
-} from 'lucide-react'
+} from "lucide-react"
 import { cn } from '@/lib/utils'
 
 type Perfil = 'admin' | 'membro' | 'consulente'
@@ -20,13 +21,14 @@ const menusPorPerfil: Record<
   { href: string; label: string; icon: React.ElementType }[]
 > = {
   admin: [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/membros', label: 'Membros', icon: Users },
-    { href: '/entidades', label: 'Entidades', icon: Sparkles },
-    { href: '/consulentes', label: 'Consulentes', icon: HeartHandshake },
-    { href: '/giras', label: 'Giras', icon: CalendarDays },
-    { href: '/pontos-cantados', label: 'Pontos Cantados', icon: Music },
-    { href: '/atendimentos', label: 'Atendimentos', icon: ScrollText },
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/membros", label: "Membros", icon: Users },
+    { href: "/entidades", label: "Entidades", icon: Sparkles },
+    { href: "/orixas", label: "Orixás", icon: Sun },
+    { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
+    { href: "/giras", label: "Giras", icon: CalendarDays },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
+    { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
   ],
   membro: [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
