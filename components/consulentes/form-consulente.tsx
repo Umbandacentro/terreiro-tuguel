@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -31,7 +31,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Loader2, Search, HelpCircle } from "lucide-react"
+import { Loader2, Search, HelpCircle, Star } from "lucide-react"
+
+const MOTIVOS_PRIORIDADE = [
+  { valor: "idoso", label: "Idoso (60+)" },
+  { valor: "gestante", label: "Gestante" },
+  { valor: "pcd", label: "Pessoa com Deficiência (PCD)" },
+  { valor: "outro", label: "Outro" },
+]
 
 const schema = z.object({
   nome: z.string().min(2, "Nome muito curto"),
@@ -46,6 +53,8 @@ const schema = z.object({
   bairro: z.string().optional(),
   cidade: z.string().optional(),
   estado: z.string().optional(),
+  prioridade: z.boolean(),
+  motivo_prioridade: z.string().optional(),
   consentimento_lgpd: z.boolean(),
   ativo: z.boolean(),
 })
@@ -60,8 +69,21 @@ type Consulente = {
   sexo: string | null
   cep: string | null
   data_nascimento: string | null
+  prioridade: boolean
+  motivo_prioridade: string | null
   consentimento_lgpd: boolean
   ativo: boolean
+}
+
+function calcularIdade(dataNascimento: string): number {
+  const nascimento = new Date(dataNascimento)
+  const hoje = new Date()
+  let idade = hoje.getFullYear() - nascimento.getFullYear()
+  const mes = hoje.getMonth() - nascimento.getMonth()
+  if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) {
+    idade--
+  }
+  return idade
 }
 
 export function FormConsulente({
@@ -76,6 +98,7 @@ export function FormConsulente({
   const [salvando, setSalvando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [idadeCalculada, setIdadeCalculada] = useState<number | null>(null)
 
   const {
     register,
@@ -99,14 +122,33 @@ export function FormConsulente({
       bairro: "",
       cidade: "",
       estado: "",
+      prioridade: false,
+      motivo_prioridade: "",
       consentimento_lgpd: true,
       ativo: true,
     },
   })
 
   const cep = watch("cep")
+  const dataNascimento = watch("data_nascimento")
+  const prioridade = watch("prioridade")
+  const motivoPrioridade = watch("motivo_prioridade")
   const consentimento = watch("consentimento_lgpd")
   const ativo = watch("ativo")
+
+  // Detecta automaticamente 60+ quando a data de nascimento muda
+  useEffect(() => {
+    if (dataNascimento) {
+      const idade = calcularIdade(dataNascimento)
+      setIdadeCalculada(idade)
+      if (idade >= 60) {
+        setValue("prioridade", true)
+        setValue("motivo_prioridade", "idoso")
+      }
+    } else {
+      setIdadeCalculada(null)
+    }
+  }, [dataNascimento, setValue])
 
   async function handleBuscarCep(cepValor?: string) {
     const cepBuscar = cepValor ?? cep
@@ -133,7 +175,6 @@ export function FormConsulente({
   function handleCepChange(valor: string) {
     const formatado = formatarCEP(valor)
     setValue("cep", formatado)
-    // Busca automaticamente quando completar 8 dígitos
     if (formatado.replace(/\D/g, "").length === 8) {
       handleBuscarCep(formatado)
     }
@@ -144,6 +185,12 @@ export function FormConsulente({
       setErro(
         "É necessário o consentimento LGPD para cadastrar. Ligue o switch de 'Consentimento LGPD'."
       )
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+
+    if (data.prioridade && !data.motivo_prioridade) {
+      setErro("Selecione o motivo da prioridade")
       window.scrollTo({ top: 0, behavior: "smooth" })
       return
     }
@@ -188,6 +235,10 @@ export function FormConsulente({
       bairro: data.bairro || null,
       cidade: data.cidade || null,
       estado: data.estado || null,
+      prioridade: data.prioridade,
+      motivo_prioridade: data.prioridade
+        ? data.motivo_prioridade || null
+        : null,
       consentimento_lgpd: true,
       consentimento_em: new Date().toISOString(),
       ativo: data.ativo,
@@ -208,12 +259,14 @@ export function FormConsulente({
     }
 
     reset()
+    setIdadeCalculada(null)
     onSalvo(novo as Consulente)
   }
 
   function handleFechar() {
     reset()
     setErro(null)
+    setIdadeCalculada(null)
     onFechar()
   }
 
@@ -282,6 +335,16 @@ export function FormConsulente({
                 type="date"
                 {...register("data_nascimento")}
               />
+              {idadeCalculada !== null && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {idadeCalculada} anos
+                  {idadeCalculada >= 60 && (
+                    <span className="text-amber-600 ml-2 font-medium">
+                      ⭐ Prioridade aplicada automaticamente
+                    </span>
+                  )}
+                </p>
+              )}
             </div>
           </div>
 
@@ -350,6 +413,65 @@ export function FormConsulente({
           </div>
 
           <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="prioridade"
+                  className={prioridade ? "text-amber-600 font-medium" : ""}
+                >
+                  Prioridade
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      <p className="text-xs">
+                        Prioridade na fila de atendimento. Marque para idosos
+                        (60+), gestantes, pessoas com deficiência ou outras
+                        situações que exigem atendimento preferencial.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                {prioridade && (
+                  <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                )}
+              </div>
+              <Switch
+                id="prioridade"
+                checked={prioridade}
+                onCheckedChange={(v) => {
+                  setValue("prioridade", v)
+                  if (!v) setValue("motivo_prioridade", "")
+                }}
+              />
+            </div>
+
+            {prioridade && (
+              <div>
+                <Label htmlFor="motivo_prioridade">
+                  Motivo da prioridade *
+                </Label>
+                <Select
+                  value={motivoPrioridade}
+                  onValueChange={(v) => setValue("motivo_prioridade", v)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione o motivo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MOTIVOS_PRIORIDADE.map((m) => (
+                      <SelectItem key={m.valor} value={m.valor}>
+                        {m.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Label

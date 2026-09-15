@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { FormGira } from "./form-gira"
 import { EscalaGira } from "./escala-gira"
+import { ReservasGira } from "./reservas-gira"
 import { cn } from "@/lib/utils"
 
 type MembroEscalado = {
@@ -39,6 +40,29 @@ type Membro = {
   pode_incorporar: boolean
   pode_cambonear: boolean
   is_admin: boolean
+}
+
+type Reserva = {
+  id: string
+  numero: number | null
+  horario: string | null
+  status: string
+  observacoes: string | null
+  consulentes: {
+    id: string
+    nome: string
+    sexo: string | null
+    telefone: string | null
+    email: string | null
+  } | null
+}
+
+type Consulente = {
+  id: string
+  nome: string
+  sexo: string | null
+  telefone: string | null
+  email: string | null
 }
 
 type Gira = {
@@ -75,14 +99,18 @@ export function DetalhesGira({
   escaladosIniciais,
   todosMembros,
   orixas,
+  reservasIniciais,
+  todosConsulentes,
 }: {
   gira: Gira
   escaladosIniciais: MembroEscalado[]
   todosMembros: Membro[]
   orixas: Orixa[]
+  reservasIniciais: Reserva[]
+  todosConsulentes: Consulente[]
 }) {
   const [gira, setGira] = useState(giraInicial)
-  const [aba, setAba] = useState<"dados" | "escala">("dados")
+  const [aba, setAba] = useState<"dados" | "escala" | "reservas">("dados")
   const [modalEditarAberto, setModalEditarAberto] = useState(false)
 
   const router = useRouter()
@@ -104,7 +132,6 @@ export function DetalhesGira({
 
   return (
     <div className="space-y-6">
-      {/* Voltar */}
       <Link
         href="/giras"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
@@ -113,7 +140,6 @@ export function DetalhesGira({
         Voltar para giras
       </Link>
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 items-start">
         {gira.imagem_divulgacao_url ? (
           <div className="w-32 h-32 rounded-lg overflow-hidden bg-muted shrink-0">
@@ -174,13 +200,9 @@ export function DetalhesGira({
             >
               {gira.status}
             </Badge>
-            {gira.tipo && (
-              <Badge variant="secondary">{gira.tipo}</Badge>
-            )}
+            {gira.tipo && <Badge variant="secondary">{gira.tipo}</Badge>}
             {gira.orixas && (
-              <Badge variant="default">
-                Homenagem: {gira.orixas.nome}
-              </Badge>
+              <Badge variant="default">Homenagem: {gira.orixas.nome}</Badge>
             )}
           </div>
         </div>
@@ -188,12 +210,12 @@ export function DetalhesGira({
 
       {/* Tabs */}
       <div className="border-b">
-        <div className="flex gap-4">
+        <div className="flex gap-4 overflow-x-auto">
           <button
             type="button"
             onClick={() => setAba("dados")}
             className={cn(
-              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors",
+              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
               aba === "dados"
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -205,7 +227,7 @@ export function DetalhesGira({
             type="button"
             onClick={() => setAba("escala")}
             className={cn(
-              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors",
+              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
               aba === "escala"
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -213,10 +235,21 @@ export function DetalhesGira({
           >
             Escala
           </button>
+          <button
+            type="button"
+            onClick={() => setAba("reservas")}
+            className={cn(
+              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
+              aba === "reservas"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Reservas
+          </button>
         </div>
       </div>
 
-      {/* Conteúdo das abas */}
       {aba === "dados" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -250,9 +283,7 @@ export function DetalhesGira({
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
                 Observações
               </p>
-              <p className="text-sm whitespace-pre-wrap">
-                {gira.observacoes}
-              </p>
+              <p className="text-sm whitespace-pre-wrap">{gira.observacoes}</p>
             </div>
           )}
         </div>
@@ -266,7 +297,15 @@ export function DetalhesGira({
         />
       )}
 
-      {/* Modal de editar gira */}
+      {aba === "reservas" && (
+        <ReservasGira
+          giraId={gira.id}
+          reservasIniciais={reservasIniciais}
+          todosConsulentes={todosConsulentes}
+          capacidadeMaxima={gira.capacidade_atendimentos}
+        />
+      )}
+
       <FormGira
         aberto={modalEditarAberto}
         onFechar={() => setModalEditarAberto(false)}

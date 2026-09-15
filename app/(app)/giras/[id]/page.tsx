@@ -10,7 +10,6 @@ export default async function GiraDetalhePage({
   const { id } = await params
   const supabase = await createClient()
 
-  // Busca a gira
   const { data: gira } = await supabase
     .from("giras")
     .select(`
@@ -25,7 +24,6 @@ export default async function GiraDetalhePage({
     notFound()
   }
 
-  // Busca membros escalados
   const { data: escalados } = await supabase
     .from("gira_membros")
     .select(`
@@ -35,17 +33,32 @@ export default async function GiraDetalhePage({
     .eq("gira_id", id)
     .order("created_at", { ascending: true })
 
-  // Busca todos os membros ativos do terreiro (pra escalar)
   const { data: todosMembros } = await supabase
     .from("membros")
     .select("id, nome, sexo, pode_incorporar, pode_cambonear, is_admin")
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
-  // Busca orixás (pro modal de editar gira)
   const { data: orixas } = await supabase
     .from("orixas")
     .select("id, nome")
+    .eq("ativo", true)
+    .order("nome", { ascending: true })
+
+  // Reservas
+  const { data: reservas } = await supabase
+    .from("reservas")
+    .select(`
+      id, numero, horario, status, observacoes,
+      consulentes:consulente_id (id, nome, sexo, telefone, email)
+    `)
+    .eq("gira_id", id)
+    .order("numero", { ascending: true })
+
+  // Consulentes ativos do terreiro
+  const { data: todosConsulentes } = await supabase
+    .from("consulentes")
+    .select("id, nome, sexo, telefone, email")
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
@@ -55,6 +68,8 @@ export default async function GiraDetalhePage({
       escaladosIniciais={escalados ?? []}
       todosMembros={todosMembros ?? []}
       orixas={orixas ?? []}
+      reservasIniciais={reservas ?? []}
+      todosConsulentes={todosConsulentes ?? []}
     />
   )
 }

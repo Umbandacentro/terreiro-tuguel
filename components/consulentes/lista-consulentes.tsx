@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, HeartHandshake } from "lucide-react"
+import { Plus, Search, HeartHandshake, Star } from "lucide-react"
 import { FormConsulente } from "./form-consulente"
 
 type Consulente = {
@@ -15,8 +15,17 @@ type Consulente = {
   sexo: string | null
   cep: string | null
   data_nascimento: string | null
+  prioridade: boolean
+  motivo_prioridade: string | null
   consentimento_lgpd: boolean
   ativo: boolean
+}
+
+const LABEL_MOTIVO: Record<string, string> = {
+  idoso: "Idoso",
+  gestante: "Gestante",
+  pcd: "PCD",
+  outro: "Prioritário",
 }
 
 export function ListaConsulentes({
@@ -99,6 +108,7 @@ export function ListaConsulentes({
                 <th className="text-left p-3 font-medium">Telefone</th>
                 <th className="text-left p-3 font-medium">Sexo</th>
                 <th className="text-left p-3 font-medium">Nascimento</th>
+                <th className="text-left p-3 font-medium">Prioridade</th>
                 <th className="text-left p-3 font-medium">LGPD</th>
               </tr>
             </thead>
@@ -117,6 +127,18 @@ export function ListaConsulentes({
                     {c.data_nascimento
                       ? new Date(c.data_nascimento).toLocaleDateString("pt-BR")
                       : "—"}
+                  </td>
+                  <td className="p-3">
+                    {c.prioridade ? (
+                      <Badge className="bg-amber-500 text-white gap-1">
+                        <Star className="h-3 w-3 fill-white" />
+                        {c.motivo_prioridade
+                          ? LABEL_MOTIVO[c.motivo_prioridade] ?? "Prioritário"
+                          : "Prioritário"}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-sm">—</span>
+                    )}
                   </td>
                   <td className="p-3">
                     {c.consentimento_lgpd ? (
