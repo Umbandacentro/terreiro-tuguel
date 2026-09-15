@@ -1,0 +1,476 @@
+"use client"
+
+import { useState } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Plus,
+  MoreVertical,
+  Users,
+  UserPlus,
+  Check,
+  X,
+  Trash2,
+  Loader2,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+
+type MembroEscalado = {
+  id: string
+  funcao: string
+  status: string
+  membros: {
+    id: string
+    nome: string
+    sexo: string | null
+    email: string | null
+    telefone: string | null
+    pode_incorporar: boolean
+    pode_cambonear: boolean
+  } | null
+}
+
+type Membro = {
+  id: string
+  nome: string
+  sexo: string | null
+  pode_incorporar: boolean
+  pode_cambonear: boolean
+  is_admin: boolean
+}
+
+const FUNCOES = [
+  { valor: "medium", label: "Médium" },
+  { valor: "cambone", label: "Cambone" },
+  { valor: "oga", label: "Ogã" },
+  { valor: "apoio", label: "Apoio" },
+]
+
+const CORES_FUNCAO: Record<string, string> = {
+  medium: "bg-blue-100 text-blue-800 border-blue-300",
+  cambone: "bg-purple-100 text-purple-800 border-purple-300",
+  oga: "bg-amber-100 text-amber-800 border-amber-300",
+  apoio: "bg-gray-100 text-gray-800 border-gray-300",
+}
+
+const CORES_STATUS_ESCALA: Record<string, string> = {
+  pendente: "bg-amber-100 text-amber-800 border-amber-300",
+  confirmado: "bg-green-100 text-green-800 border-green-300",
+  recusado: "bg-red-100 text-red-800 border-red-300",
+}
+
+export function EscalaGira({
+  giraId,
+  escaladosIniciais,
+  todosMembros,
+}: {
+  giraId: string
+  escaladosIniciais: MembroEscalado[]
+  todosMembros: Membro[]
+}) {
+  const [escalados, setEscalados] = useState(escaladosIniciais)
+  const [modalAberto, setModalAberto] = useState(false)
+  const [processando, setProcessando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+
+  const idsEscalados = new Set(escalados.map((e) => e.membros?.id))
+
+  const membrosDisponiveis = todosMembros.filter(
+    (m) => !idsEscalados.has(m.id)
+  )
+
+  const totalConfirmados = escalados.filter(
+    (e) => e.status === "confirmado"
+  ).length
+
+  async function recarregar() {
+    const supabase = createClient()
+    const { data } = await supabase
+      .from("gira_membros")
+      .select(`
+        id, funcao, status,
+        membros:membro_id (id, nome, sexo, email, telefone, pode_incorporar, pode_cambonear)
+      `)
+      .eq("gira_id", giraId)
+      .order("created_at", { ascending: true })
+
+    setEscalados(data ?? [])
+  }
+
+  async function handleAdicionarMembro(membroId: string, funcao: string) {
+    setProcessando(true)
+    setErro(null)
+    const supabase = createClient()
+
+    const { error } = await supabase.from("gira_membros").insert({
+      gira_id: giraId,
+      membro_id: membroId,
+      funcao,
+      status: "pendente",
+    })
+
+    setProcessando(false)
+
+    if (error) {
+      setErro(error.message)
+      return
+    }
+
+    setModalAberto(false)
+    await recarregar()
+  }
+
+  async function handleAdicionarTodosMediuns() {
+    if (!confirm("Adicionar todos os médiuns ativos como pendentes?")) return
+
+    setProcessando(true)
+    setErro(null)
+
+    const mediunsDisponiveis = membrosDisponiveis.filter(
+      (m) => m.pode_incorporar
+    )
+
+    if (mediunsDisponiveis.length === 0) {
+      setErro("Nenhum médium disponível para adicionar")
+      setProcessando(false)
+      return
+    }
+
+    const supabase = createClient()
+    const { error } = await supabase.from("gira_membros").insert(
+      mediunsDisponiveis.map((m) => ({
+        gira_id: giraId,
+        membro_id: m.id,
+        funcao: "medium",
+        status: "pendente",
+      }))
+    )
+
+    setProcessando(false)
+
+    if (error) {
+      setErro(error.message)
+      return
+    }
+
+    await recarregar()
+  }
+
+  async function handleMudarStatus(
+    id: string,
+    novoStatus: "pendente" | "confirmado" | "recusado"
+  ) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("gira_membros")
+      .update({ status: novoStatus })
+      .eq("id", id)
+
+    if (!error) {
+      await recarregar()
+    }
+  }
+
+  async function handleMudarFuncao(id: string, novaFuncao: string) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("gira_membros")
+      .update({ funcao: novaFuncao })
+      .eq("id", id)
+
+    if (!error) {
+      await recarregar()
+    }
+  }
+
+  async function handleRemover(id: string) {
+    if (!confirm("Remover este membro da escala?")) return
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("gira_membros")
+      .delete()
+      .eq("id", id)
+
+    if (!error) {
+      await recarregar()
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+        <div className="text-sm text-muted-foreground">
+          <strong>{escalados.length}</strong>{" "}
+          {escalados.length === 1 ? "escalado" : "escalados"} ·{" "}
+          <span className="text-green-600">
+            {totalConfirmados} confirmado{totalConfirmados !== 1 && "s"}
+          </span>
+        </div>
+
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={handleAdicionarTodosMediuns}
+            disabled={processando || membrosDisponiveis.length === 0}
+          >
+            <Users className="h-4 w-4 mr-2" />
+            Adicionar todos os médiuns
+          </Button>
+          <Button onClick={() => setModalAberto(true)}>
+            <Plus className="h-4 w-4 mr-2" />
+            Adicionar membro
+          </Button>
+        </div>
+      </div>
+
+      {erro && (
+        <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
+          {erro}
+        </div>
+      )}
+
+      {/* Lista */}
+      {escalados.length === 0 ? (
+        <div className="border rounded-lg p-12 text-center space-y-3">
+          <UserPlus className="h-12 w-12 mx-auto text-muted-foreground" />
+          <p className="text-muted-foreground">
+            Nenhum membro escalado ainda.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Use <strong>"Adicionar todos os médiuns"</strong> pra começar
+            rápido
+          </p>
+        </div>
+      ) : (
+        <div className="border rounded-lg overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b bg-muted/50">
+                <th className="text-left p-3 font-medium">Nome</th>
+                <th className="text-left p-3 font-medium">Função</th>
+                <th className="text-left p-3 font-medium">Status</th>
+                <th className="text-right p-3 font-medium w-20">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {escalados.map((e) => (
+                <tr key={e.id} className="border-b last:border-0">
+                  <td className="p-3 font-medium">
+                    {e.membros?.nome ?? "—"}
+                  </td>
+                  <td className="p-3">
+                    <Badge
+                      variant="outline"
+                      className={cn("border", CORES_FUNCAO[e.funcao])}
+                    >
+                      {FUNCOES.find((f) => f.valor === e.funcao)?.label ??
+                        e.funcao}
+                    </Badge>
+                  </td>
+                  <td className="p-3">
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "border",
+                        CORES_STATUS_ESCALA[e.status]
+                      )}
+                    >
+                      {e.status}
+                    </Badge>
+                  </td>
+                  <td className="p-3 text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {e.status !== "confirmado" && (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleMudarStatus(e.id, "confirmado")
+                            }
+                          >
+                            <Check className="h-4 w-4 mr-2" />
+                            Confirmar
+                          </DropdownMenuItem>
+                        )}
+                        {e.status !== "recusado" && (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleMudarStatus(e.id, "recusado")
+                            }
+                          >
+                            <X className="h-4 w-4 mr-2" />
+                            Marcar como recusado
+                          </DropdownMenuItem>
+                        )}
+                        {e.status !== "pendente" && (
+                          <DropdownMenuItem
+                            onClick={() =>
+                              handleMudarStatus(e.id, "pendente")
+                            }
+                          >
+                            <Loader2 className="h-4 w-4 mr-2" />
+                            Voltar para pendente
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuSeparator />
+                        {FUNCOES.filter((f) => f.valor !== e.funcao).map(
+                          (f) => (
+                            <DropdownMenuItem
+                              key={f.valor}
+                              onClick={() =>
+                                handleMudarFuncao(e.id, f.valor)
+                              }
+                            >
+                              Mudar para {f.label}
+                            </DropdownMenuItem>
+                          )
+                        )}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => handleRemover(e.id)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Remover da escala
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal de adicionar */}
+      <DialogAdicionarMembro
+        aberto={modalAberto}
+        onFechar={() => setModalAberto(false)}
+        onAdicionar={handleAdicionarMembro}
+        membrosDisponiveis={membrosDisponiveis}
+        processando={processando}
+      />
+    </div>
+  )
+}
+
+function DialogAdicionarMembro({
+  aberto,
+  onFechar,
+  onAdicionar,
+  membrosDisponiveis,
+  processando,
+}: {
+  aberto: boolean
+  onFechar: () => void
+  onAdicionar: (membroId: string, funcao: string) => void
+  membrosDisponiveis: Membro[]
+  processando: boolean
+}) {
+  const [membroId, setMembroId] = useState("")
+  const [funcao, setFuncao] = useState("medium")
+
+  function handleConfirmar() {
+    if (!membroId) return
+    onAdicionar(membroId, funcao)
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={onFechar}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Adicionar membro à escala</DialogTitle>
+          <DialogDescription>
+            Escolha o membro e a função na gira
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label>Membro</Label>
+            <Select value={membroId} onValueChange={setMembroId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o membro" />
+              </SelectTrigger>
+              <SelectContent>
+                {membrosDisponiveis.length === 0 ? (
+                  <div className="p-2 text-xs text-muted-foreground">
+                    Todos os membros já estão escalados
+                  </div>
+                ) : (
+                  membrosDisponiveis.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.nome}
+                      {m.pode_incorporar && " (médium)"}
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label>Função</Label>
+            <Select value={funcao} onValueChange={setFuncao}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {FUNCOES.map((f) => (
+                  <SelectItem key={f.valor} value={f.valor}>
+                    {f.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onFechar}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleConfirmar}
+            disabled={!membroId || processando}
+          >
+            {processando && (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            )}
+            Adicionar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

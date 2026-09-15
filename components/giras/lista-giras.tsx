@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -8,7 +9,6 @@ import {
   Plus,
   Search,
   CalendarDays,
-  Pencil,
   MapPin,
   Clock,
   Users,
@@ -55,7 +55,6 @@ export function ListaGiras({
   const [busca, setBusca] = useState("")
   const [filtroStatus, setFiltroStatus] = useState<string>("todas")
   const [modalAberto, setModalAberto] = useState(false)
-  const [giraEditando, setGiraEditando] = useState<Gira | null>(null)
 
   const filtradas = useMemo(() => {
     return giras.filter((g) => {
@@ -85,22 +84,14 @@ export function ListaGiras({
       )
     }
     setModalAberto(false)
-    setGiraEditando(null)
-  }
-
-  function handleEditar(g: Gira) {
-    setGiraEditando(g)
-    setModalAberto(true)
   }
 
   function handleNovo() {
-    setGiraEditando(null)
     setModalAberto(true)
   }
 
   function handleFechar() {
     setModalAberto(false)
-    setGiraEditando(null)
   }
 
   function formatarData(data: string) {
@@ -150,8 +141,7 @@ export function ListaGiras({
       </div>
 
       <div className="text-sm text-muted-foreground">
-        {filtradas.length}{" "}
-        {filtradas.length === 1 ? "gira" : "giras"}
+        {filtradas.length} {filtradas.length === 1 ? "gira" : "giras"}
       </div>
 
       {filtradas.length === 0 ? (
@@ -172,9 +162,10 @@ export function ListaGiras({
       ) : (
         <div className="space-y-3">
           {filtradas.map((g) => (
-            <div
+            <Link
               key={g.id}
-              className="border rounded-lg p-4 flex gap-4 hover:bg-accent/50 transition-colors group"
+              href={`/giras/${g.id}`}
+              className="border rounded-lg p-4 flex gap-4 hover:bg-accent/50 transition-colors group cursor-pointer"
             >
               {/* Imagem de divulgação */}
               <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 flex items-center justify-center">
@@ -201,22 +192,12 @@ export function ListaGiras({
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Badge
-                      variant="outline"
-                      className={`${CORES_STATUS[g.status] ?? ""} border`}
-                    >
-                      {g.status}
-                    </Badge>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEditar(g)}
-                      title="Editar"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  <Badge
+                    variant="outline"
+                    className={`${CORES_STATUS[g.status] ?? ""} border shrink-0`}
+                  >
+                    {g.status}
+                  </Badge>
                 </div>
 
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -249,7 +230,7 @@ export function ListaGiras({
                   </Badge>
                 )}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
@@ -258,7 +239,7 @@ export function ListaGiras({
         aberto={modalAberto}
         onFechar={handleFechar}
         onSalvo={handleSalvo}
-        giraParaEditar={giraEditando}
+        giraParaEditar={null}
         orixas={orixas}
       />
     </div>

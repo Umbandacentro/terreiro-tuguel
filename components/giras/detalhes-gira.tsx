@@ -1,0 +1,296 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import {
+  CalendarDays,
+  Clock,
+  MapPin,
+  Users,
+  Pencil,
+  ArrowLeft,
+} from "lucide-react"
+import { FormGira } from "./form-gira"
+import { EscalaGira } from "./escala-gira"
+import { cn } from "@/lib/utils"
+
+type MembroEscalado = {
+  id: string
+  funcao: string
+  status: string
+  membros: {
+    id: string
+    nome: string
+    sexo: string | null
+    email: string | null
+    telefone: string | null
+    pode_incorporar: boolean
+    pode_cambonear: boolean
+  } | null
+}
+
+type Membro = {
+  id: string
+  nome: string
+  sexo: string | null
+  pode_incorporar: boolean
+  pode_cambonear: boolean
+  is_admin: boolean
+}
+
+type Gira = {
+  id: string
+  titulo: string
+  data: string
+  hora_inicio: string
+  hora_fim: string | null
+  local: string | null
+  tipo: string | null
+  status: string
+  capacidade_atendimentos: number | null
+  imagem_divulgacao_url: string | null
+  observacoes: string | null
+  orixa_id: string | null
+  orixas: { id: string; nome: string; imagem_url: string | null } | null
+}
+
+type Orixa = {
+  id: string
+  nome: string
+}
+
+const CORES_STATUS: Record<string, string> = {
+  planejada: "bg-gray-100 text-gray-800 border-gray-300",
+  aberta: "bg-green-100 text-green-800 border-green-300",
+  lotada: "bg-amber-100 text-amber-800 border-amber-300",
+  realizada: "bg-blue-100 text-blue-800 border-blue-300",
+  cancelada: "bg-red-100 text-red-800 border-red-300",
+}
+
+export function DetalhesGira({
+  gira: giraInicial,
+  escaladosIniciais,
+  todosMembros,
+  orixas,
+}: {
+  gira: Gira
+  escaladosIniciais: MembroEscalado[]
+  todosMembros: Membro[]
+  orixas: Orixa[]
+}) {
+  const [gira, setGira] = useState(giraInicial)
+  const [aba, setAba] = useState<"dados" | "escala">("dados")
+  const [modalEditarAberto, setModalEditarAberto] = useState(false)
+
+  const router = useRouter()
+
+  function formatarData(data: string) {
+    const [ano, mes, dia] = data.split("-")
+    const meses = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+    ]
+    return `${dia} de ${meses[parseInt(mes) - 1]} de ${ano}`
+  }
+
+  function handleGiraSalva(nova: Gira) {
+    setGira(nova)
+    setModalEditarAberto(false)
+    router.refresh()
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Voltar */}
+      <Link
+        href="/giras"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Voltar para giras
+      </Link>
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start">
+        {gira.imagem_divulgacao_url ? (
+          <div className="w-32 h-32 rounded-lg overflow-hidden bg-muted shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={gira.imagem_divulgacao_url}
+              alt={gira.titulo}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        ) : (
+          <div className="w-32 h-32 rounded-lg bg-muted flex items-center justify-center shrink-0">
+            <CalendarDays className="h-12 w-12 text-muted-foreground/30" />
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="text-2xl font-bold">{gira.titulo}</h1>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setModalEditarAberto(true)}
+            >
+              <Pencil className="h-4 w-4 mr-2" />
+              Editar
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <CalendarDays className="h-4 w-4" />
+              {formatarData(gira.data)}
+            </span>
+            <span className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />
+              {gira.hora_inicio.substring(0, 5)}
+              {gira.hora_fim && ` - ${gira.hora_fim.substring(0, 5)}`}
+            </span>
+            {gira.local && (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-4 w-4" />
+                {gira.local}
+              </span>
+            )}
+            {gira.capacidade_atendimentos && (
+              <span className="flex items-center gap-1">
+                <Users className="h-4 w-4" />
+                {gira.capacidade_atendimentos} vagas
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Badge
+              variant="outline"
+              className={cn("border", CORES_STATUS[gira.status])}
+            >
+              {gira.status}
+            </Badge>
+            {gira.tipo && (
+              <Badge variant="secondary">{gira.tipo}</Badge>
+            )}
+            {gira.orixas && (
+              <Badge variant="default">
+                Homenagem: {gira.orixas.nome}
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="border-b">
+        <div className="flex gap-4">
+          <button
+            type="button"
+            onClick={() => setAba("dados")}
+            className={cn(
+              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors",
+              aba === "dados"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Dados
+          </button>
+          <button
+            type="button"
+            onClick={() => setAba("escala")}
+            className={cn(
+              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors",
+              aba === "escala"
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Escala
+          </button>
+        </div>
+      </div>
+
+      {/* Conteúdo das abas */}
+      {aba === "dados" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Campo label="Título" valor={gira.titulo} />
+            <Campo label="Tipo" valor={gira.tipo} />
+            <Campo label="Data" valor={formatarData(gira.data)} />
+            <Campo
+              label="Horário"
+              valor={`${gira.hora_inicio.substring(0, 5)}${
+                gira.hora_fim ? ` - ${gira.hora_fim.substring(0, 5)}` : ""
+              }`}
+            />
+            <Campo label="Local" valor={gira.local} />
+            <Campo
+              label="Orixá homenageado"
+              valor={gira.orixas?.nome ?? null}
+            />
+            <Campo
+              label="Capacidade"
+              valor={
+                gira.capacidade_atendimentos
+                  ? `${gira.capacidade_atendimentos} atendimentos`
+                  : null
+              }
+            />
+            <Campo label="Status" valor={gira.status} />
+          </div>
+
+          {gira.observacoes && (
+            <div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                Observações
+              </p>
+              <p className="text-sm whitespace-pre-wrap">
+                {gira.observacoes}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {aba === "escala" && (
+        <EscalaGira
+          giraId={gira.id}
+          escaladosIniciais={escaladosIniciais}
+          todosMembros={todosMembros}
+        />
+      )}
+
+      {/* Modal de editar gira */}
+      <FormGira
+        aberto={modalEditarAberto}
+        onFechar={() => setModalEditarAberto(false)}
+        onSalvo={(g) => handleGiraSalva(g)}
+        giraParaEditar={gira}
+        orixas={orixas}
+      />
+    </div>
+  )
+}
+
+function Campo({
+  label,
+  valor,
+}: {
+  label: string
+  valor: string | null | undefined
+}) {
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+        {label}
+      </p>
+      <p className="text-sm">{valor || "—"}</p>
+    </div>
+  )
+}
