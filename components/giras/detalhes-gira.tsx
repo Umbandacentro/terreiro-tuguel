@@ -16,6 +16,7 @@ import {
 import { FormGira } from "./form-gira"
 import { EscalaGira } from "./escala-gira"
 import { ReservasGira } from "./reservas-gira"
+import { AtendimentosGira } from "./atendimentos-gira"
 import { cn } from "@/lib/utils"
 
 type MembroEscalado = {
@@ -54,6 +55,7 @@ type Reserva = {
     sexo: string | null
     telefone: string | null
     email: string | null
+    prioridade: boolean
   } | null
 }
 
@@ -63,6 +65,32 @@ type Consulente = {
   sexo: string | null
   telefone: string | null
   email: string | null
+  prioridade: boolean
+}
+
+type Atendimento = {
+  id: string
+  data_hora: string
+  texto_atual: string | null
+  orientacoes_atual: string | null
+  tags: string[] | null
+  concluido: boolean
+  concluido_em: string | null
+  consulente: { id: string; nome: string } | null
+  medium: { id: string; nome: string } | null
+  entidade: { id: string; nome: string; linha: string | null } | null
+  cambone: { id: string; nome: string } | null
+}
+
+type Entidade = {
+  id: string
+  nome: string
+  linha: string | null
+}
+
+type MembroEntidade = {
+  membro_id: string
+  entidade_id: string
 }
 
 type Gira = {
@@ -101,6 +129,9 @@ export function DetalhesGira({
   orixas,
   reservasIniciais,
   todosConsulentes,
+  atendimentosIniciais,
+  todasEntidades,
+  membroEntidades,
 }: {
   gira: Gira
   escaladosIniciais: MembroEscalado[]
@@ -108,9 +139,14 @@ export function DetalhesGira({
   orixas: Orixa[]
   reservasIniciais: Reserva[]
   todosConsulentes: Consulente[]
+  atendimentosIniciais: Atendimento[]
+  todasEntidades: Entidade[]
+  membroEntidades: MembroEntidade[]
 }) {
   const [gira, setGira] = useState(giraInicial)
-  const [aba, setAba] = useState<"dados" | "escala" | "reservas">("dados")
+  const [aba, setAba] = useState<
+    "dados" | "escala" | "reservas" | "atendimentos"
+  >("dados")
   const [modalEditarAberto, setModalEditarAberto] = useState(false)
 
   const router = useRouter()
@@ -129,6 +165,8 @@ export function DetalhesGira({
     setModalEditarAberto(false)
     router.refresh()
   }
+
+  const totalAtendimentos = atendimentosIniciais.length
 
   return (
     <div className="space-y-6">
@@ -204,6 +242,12 @@ export function DetalhesGira({
             {gira.orixas && (
               <Badge variant="default">Homenagem: {gira.orixas.nome}</Badge>
             )}
+            {totalAtendimentos > 0 && (
+              <Badge className="bg-blue-600 text-white">
+                {totalAtendimentos} atendimento
+                {totalAtendimentos !== 1 ? "s" : ""}
+              </Badge>
+            )}
           </div>
         </div>
       </div>
@@ -211,42 +255,29 @@ export function DetalhesGira({
       {/* Tabs */}
       <div className="border-b">
         <div className="flex gap-4 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setAba("dados")}
-            className={cn(
-              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
-              aba === "dados"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
+          <TabButton ativo={aba === "dados"} onClick={() => setAba("dados")}>
             Dados
-          </button>
-          <button
-            type="button"
-            onClick={() => setAba("escala")}
-            className={cn(
-              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
-              aba === "escala"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
-          >
+          </TabButton>
+          <TabButton ativo={aba === "escala"} onClick={() => setAba("escala")}>
             Escala
-          </button>
-          <button
-            type="button"
+          </TabButton>
+          <TabButton
+            ativo={aba === "reservas"}
             onClick={() => setAba("reservas")}
-            className={cn(
-              "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
-              aba === "reservas"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            )}
           >
             Reservas
-          </button>
+          </TabButton>
+          <TabButton
+            ativo={aba === "atendimentos"}
+            onClick={() => setAba("atendimentos")}
+          >
+            Atendimentos
+            {totalAtendimentos > 0 && (
+              <Badge variant="secondary" className="ml-2 text-xs">
+                {totalAtendimentos}
+              </Badge>
+            )}
+          </TabButton>
         </div>
       </div>
 
@@ -306,6 +337,18 @@ export function DetalhesGira({
         />
       )}
 
+      {aba === "atendimentos" && (
+        <AtendimentosGira
+          giraId={gira.id}
+          atendimentosIniciais={atendimentosIniciais}
+          reservas={reservasIniciais}
+          escalados={escaladosIniciais}
+          todasEntidades={todasEntidades}
+          membroEntidades={membroEntidades}
+          todosMembros={todosMembros}
+        />
+      )}
+
       <FormGira
         aberto={modalEditarAberto}
         onFechar={() => setModalEditarAberto(false)}
@@ -314,6 +357,31 @@ export function DetalhesGira({
         orixas={orixas}
       />
     </div>
+  )
+}
+
+function TabButton({
+  ativo,
+  onClick,
+  children,
+}: {
+  ativo: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex items-center",
+        ativo
+          ? "border-primary text-foreground"
+          : "border-transparent text-muted-foreground hover:text-foreground"
+      )}
+    >
+      {children}
+    </button>
   )
 }
 

@@ -4,27 +4,15 @@ import { ListaGiras } from "@/components/giras/lista-giras"
 export default async function GirasPage() {
   const supabase = await createClient()
 
-  // Busca giras com o orixá relacionado
   const { data: giras } = await supabase
     .from("giras")
     .select(`
-      id,
-      titulo,
-      data,
-      hora_inicio,
-      hora_fim,
-      local,
-      tipo,
-      status,
-      capacidade_atendimentos,
-      imagem_divulgacao_url,
-      observacoes,
-      orixa_id,
+      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
+      capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
       orixas:orixa_id (id, nome, imagem_url)
     `)
     .order("data", { ascending: false })
 
-  // Busca orixás pro formulário
   const { data: orixas } = await supabase
     .from("orixas")
     .select("id, nome")
@@ -40,10 +28,7 @@ export default async function GirasPage() {
         </p>
       </div>
 
-      <ListaGiras
-        girasIniciais={giras ?? []}
-        orixas={orixas ?? []}
-      />
+      <ListaGiras girasIniciais={giras ?? []} orixas={orixas ?? []} />
     </div>
   )
 }

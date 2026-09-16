@@ -45,22 +45,42 @@ export default async function GiraDetalhePage({
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
-  // Reservas
   const { data: reservas } = await supabase
     .from("reservas")
     .select(`
       id, numero, horario, status, observacoes,
-      consulentes:consulente_id (id, nome, sexo, telefone, email)
+      consulentes:consulente_id (id, nome, sexo, telefone, email, prioridade)
     `)
     .eq("gira_id", id)
     .order("numero", { ascending: true })
 
-  // Consulentes ativos do terreiro
   const { data: todosConsulentes } = await supabase
     .from("consulentes")
-    .select("id, nome, sexo, telefone, email")
+    .select("id, nome, sexo, telefone, email, prioridade")
     .eq("ativo", true)
     .order("nome", { ascending: true })
+
+  const { data: atendimentos } = await supabase
+    .from("atendimentos")
+    .select(`
+      id, data_hora, texto_atual, orientacoes_atual, tags, concluido, concluido_em,
+      consulente:consulente_id (id, nome),
+      medium:medium_id (id, nome),
+      entidade:entidade_id (id, nome, linha),
+      cambone:cambone_id (id, nome)
+    `)
+    .eq("gira_id", id)
+    .order("data_hora", { ascending: false })
+
+  const { data: entidades } = await supabase
+    .from("entidades")
+    .select("id, nome, linha")
+    .eq("ativo", true)
+    .order("nome", { ascending: true })
+
+  const { data: membroEntidades } = await supabase
+    .from("membro_entidades")
+    .select("membro_id, entidade_id")
 
   return (
     <DetalhesGira
@@ -70,6 +90,9 @@ export default async function GiraDetalhePage({
       orixas={orixas ?? []}
       reservasIniciais={reservas ?? []}
       todosConsulentes={todosConsulentes ?? []}
+      atendimentosIniciais={atendimentos ?? []}
+      todasEntidades={entidades ?? []}
+      membroEntidades={membroEntidades ?? []}
     />
   )
 }
