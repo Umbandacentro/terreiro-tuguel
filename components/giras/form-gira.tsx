@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Loader2, Upload, X, Image as ImageIcon } from "lucide-react"
+import { Loader2, Upload, X, Image as ImageIcon, Plus } from "lucide-react"
 import type { Gira, Orixa } from "./lista-giras"
 
 const TIPOS = [
@@ -45,6 +46,20 @@ const STATUS = [
   "realizada",
   "cancelada",
 ] as const
+
+const LINHAS_SUGERIDAS = [
+  "Caboclo",
+  "Preto-Velho",
+  "Criança (Erê)",
+  "Exu",
+  "Pombagira",
+  "Boiadeiro",
+  "Marinheiro",
+  "Baiano",
+  "Cigano",
+  "Malandro",
+  "Mestre",
+]
 
 const schema = z.object({
   titulo: z.string().min(2, "Título muito curto"),
@@ -80,6 +95,8 @@ export function FormGira({
   const [imagemUrl, setImagemUrl] = useState<string | null>(null)
   const [imagemPath, setImagemPath] = useState<string | null>(null)
   const [enviandoImagem, setEnviandoImagem] = useState(false)
+  const [linhas, setLinhas] = useState<string[]>([])
+  const [linhaInput, setLinhaInput] = useState("")
   const inputFileRef = useRef<HTMLInputElement>(null)
 
   const editando = !!giraParaEditar
@@ -128,6 +145,7 @@ export function FormGira({
         status: giraParaEditar.status,
         observacoes: giraParaEditar.observacoes ?? "",
       })
+      setLinhas(giraParaEditar.linhas_dedicadas ?? [])
       setImagemUrl(giraParaEditar.imagem_divulgacao_url)
       setImagemPath(
         giraParaEditar.imagem_divulgacao_url
@@ -148,10 +166,23 @@ export function FormGira({
         status: "planejada",
         observacoes: "",
       })
+      setLinhas([])
       setImagemUrl(null)
       setImagemPath(null)
     }
+    setLinhaInput("")
   }, [aberto, giraParaEditar, reset])
+
+  function adicionarLinha(valor: string) {
+    const v = valor.trim()
+    if (!v || linhas.includes(v)) return
+    setLinhas([...linhas, v])
+    setLinhaInput("")
+  }
+
+  function removerLinha(l: string) {
+    setLinhas(linhas.filter((x) => x !== l))
+  }
 
   async function handleUploadImagem(e: React.ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0]
@@ -244,9 +275,7 @@ export function FormGira({
     }
 
     const tipoFinal =
-      data.tipo === "Outra" && data.tipo_outra
-        ? data.tipo_outra
-        : data.tipo
+      data.tipo === "Outra" && data.tipo_outra ? data.tipo_outra : data.tipo
 
     const payload = {
       titulo: data.titulo,
@@ -256,6 +285,7 @@ export function FormGira({
       local: data.local || null,
       tipo: tipoFinal,
       orixa_id: data.orixa_id || null,
+      linhas_dedicadas: linhas,
       imagem_divulgacao_url: imagemUrl,
       imagem_storage_path: imagemPath,
       capacidade_atendimentos: data.capacidade_atendimentos
@@ -275,6 +305,7 @@ export function FormGira({
         .select(`
           id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
           capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
+          linhas_dedicadas,
           orixas:orixa_id (id, nome, imagem_url)
         `)
         .single()
@@ -295,6 +326,7 @@ export function FormGira({
         .select(`
           id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
           capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
+          linhas_dedicadas,
           orixas:orixa_id (id, nome, imagem_url)
         `)
         .single()
@@ -309,6 +341,7 @@ export function FormGira({
 
     setSalvando(false)
     reset()
+    setLinhas([])
     setImagemUrl(null)
     setImagemPath(null)
     onSalvo(giraSalva, editando)
@@ -316,6 +349,7 @@ export function FormGira({
 
   function handleFechar() {
     reset()
+    setLinhas([])
     setErro(null)
     setImagemUrl(null)
     setImagemPath(null)
@@ -427,13 +461,20 @@ export function FormGira({
             <div>
               <Label>Orixá homenageado</Label>
               <Select
-                value={orixaId}
-                onValueChange={(v) => setValue("orixa_id", v)}
+                value={orixaId || "__nenhum__"}
+                onValueChange={(v) =>
+                  setValue("orixa_id", v === "__nenhum__" ? "" : v)
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="__nenhum__">
+                    <span className="text-muted-foreground">
+                      Sem homenagem
+                    </span>
+                  </SelectItem>
                   {orixas.length === 0 ? (
                     <div className="p-2 text-xs text-muted-foreground">
                       Nenhum orixá cadastrado
@@ -480,7 +521,7 @@ export function FormGira({
             <div>
               <Label>Tipo *</Label>
               <Select
-                value={tipo}
+                value={tipo || ""}
                 onValueChange={(v) => setValue("tipo", v)}
               >
                 <SelectTrigger>
@@ -515,7 +556,7 @@ export function FormGira({
             <div>
               <Label>Status</Label>
               <Select
-                value={status}
+                value={status || "planejada"}
                 onValueChange={(v) => setValue("status", v)}
               >
                 <SelectTrigger>
@@ -542,16 +583,79 @@ export function FormGira({
                 placeholder="Ex: 150"
               />
             </div>
+          </div>
 
-            <div className="md:col-span-2">
-              <Label htmlFor="observacoes">Observações</Label>
-              <Textarea
-                id="observacoes"
-                {...register("observacoes")}
-                rows={3}
-                placeholder="Informações adicionais..."
+          {/* Linhas dedicadas */}
+          <div className="border-t pt-4">
+            <Label>Linhas dedicadas</Label>
+            <p className="text-xs text-muted-foreground mb-2">
+              Ex: Gira de Pretos-Velhos, Gira de Exu e Pombagira. Usado pra
+              convidar médiuns que incorporam entidades dessa(s) linha(s).
+            </p>
+
+            <div className="flex gap-2">
+              <Input
+                value={linhaInput}
+                onChange={(e) => setLinhaInput(e.target.value)}
+                placeholder="Digite ou escolha uma linha"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    adicionarLinha(linhaInput)
+                  }
+                }}
               />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => adicionarLinha(linhaInput)}
+                disabled={!linhaInput.trim()}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
             </div>
+
+            {linhas.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-2">
+                {linhas.map((l) => (
+                  <Badge key={l} variant="secondary" className="gap-1">
+                    {l}
+                    <button
+                      type="button"
+                      onClick={() => removerLinha(l)}
+                      className="hover:bg-black/10 rounded-full"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-1 mt-2">
+              {LINHAS_SUGERIDAS.filter((l) => !linhas.includes(l))
+                .slice(0, 6)
+                .map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => adicionarLinha(l)}
+                    className="text-xs px-2 py-1 rounded-full border border-dashed hover:bg-accent"
+                  >
+                    + {l}
+                  </button>
+                ))}
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            <Label htmlFor="observacoes">Observações</Label>
+            <Textarea
+              id="observacoes"
+              {...register("observacoes")}
+              rows={3}
+              placeholder="Informações adicionais..."
+            />
           </div>
 
           {erro && (

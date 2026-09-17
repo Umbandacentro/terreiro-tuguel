@@ -15,6 +15,7 @@ export default async function GiraDetalhePage({
     .select(`
       id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
       capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
+      linhas_dedicadas,
       orixas:orixa_id (id, nome, imagem_url)
     `)
     .eq("id", id)

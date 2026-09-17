@@ -28,6 +28,7 @@ export type Gira = {
   imagem_divulgacao_url: string | null
   observacoes: string | null
   orixa_id: string | null
+  linhas_dedicadas: string[] | null
   orixas: { id: string; nome: string; imagem_url: string | null } | null
 }
 
@@ -64,7 +65,9 @@ export function ListaGiras({
         return (
           g.titulo.toLowerCase().includes(b) ||
           (g.local?.toLowerCase().includes(b) ?? false) ||
-          (g.orixas?.nome.toLowerCase().includes(b) ?? false)
+          (g.orixas?.nome.toLowerCase().includes(b) ?? false) ||
+          (g.linhas_dedicadas?.some((l) => l.toLowerCase().includes(b)) ??
+            false)
         )
       }
       return true
@@ -114,7 +117,7 @@ export function ListaGiras({
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por título, local ou orixá..."
+              placeholder="Buscar por título, local, orixá ou linha..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               className="pl-9"
@@ -224,11 +227,22 @@ export function ListaGiras({
                   )}
                 </div>
 
-                {g.tipo && (
-                  <Badge variant="secondary" className="text-xs">
-                    {g.tipo}
-                  </Badge>
-                )}
+                <div className="flex flex-wrap gap-1">
+                  {g.tipo && (
+                    <Badge variant="secondary" className="text-xs">
+                      {g.tipo}
+                    </Badge>
+                  )}
+                  {g.linhas_dedicadas && g.linhas_dedicadas.length > 0 && (
+                    <>
+                      {g.linhas_dedicadas.map((l) => (
+                        <Badge key={l} variant="outline" className="text-xs">
+                          {l}
+                        </Badge>
+                      ))}
+                    </>
+                  )}
+                </div>
               </div>
             </Link>
           ))}
