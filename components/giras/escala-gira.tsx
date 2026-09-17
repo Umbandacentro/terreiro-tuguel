@@ -36,6 +36,7 @@ import {
   X,
   Trash2,
   Loader2,
+  Sparkles,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -63,6 +64,17 @@ type Membro = {
   is_admin: boolean
 }
 
+type Entidade = {
+  id: string
+  nome: string
+  linha: string | null
+}
+
+type MembroEntidade = {
+  membro_id: string
+  entidade_id: string
+}
+
 const FUNCOES = [
   { valor: "medium", label: "Médium" },
   { valor: "cambone", label: "Cambone" },
@@ -87,15 +99,22 @@ export function EscalaGira({
   giraId,
   escaladosIniciais,
   todosMembros,
+  linhasDedicadas,
+  todasEntidades,
+  membroEntidades,
 }: {
   giraId: string
   escaladosIniciais: MembroEscalado[]
   todosMembros: Membro[]
+  linhasDedicadas: string[]
+  todasEntidades: Entidade[]
+  membroEntidades: MembroEntidade[]
 }) {
   const [escalados, setEscalados] = useState(escaladosIniciais)
   const [modalAberto, setModalAberto] = useState(false)
   const [processando, setProcessando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [sucesso, setSucesso] = useState<string | null>(null)
 
   const idsEscalados = new Set(escalados.map((e) => e.membros?.id))
 
@@ -106,6 +125,8 @@ export function EscalaGira({
   const totalConfirmados = escalados.filter(
     (e) => e.status === "confirmado"
   ).length
+
+  const temLinhasDedicadas = linhasDedicadas.length > 0
 
   async function recarregar() {
     const supabase = createClient()
@@ -149,6 +170,7 @@ export function EscalaGira({
 
     setProcessando(true)
     setErro(null)
+    setSucesso(null)
 
     const mediunsDisponiveis = membrosDisponiveis.filter(
       (m) => m.pode_incorporar
@@ -177,6 +199,77 @@ export function EscalaGira({
       return
     }
 
+    setSucesso(
+      `${mediunsDisponiveis.length} médium(ns) adicionado(s).`
+    )
+    await recarregar()
+  }
+
+  async function handleConvidarPorLinhas() {
+    setProcessando(true)
+    setErro(null)
+    setSucesso(null)
+
+    // 1. Descobre IDs das entidades cujas linhas estão nas linhas dedicadas
+    const idsEntidadesDasLinhas = new Set(
+      todasEntidades
+        .filter((e) => e.linha && linhasDedicadas.includes(e.linha))
+        .map((e) => e.id)
+    )
+
+    if (idsEntidadesDasLinhas.size === 0) {
+      setErro(
+        `Nenhuma entidade encontrada nas linhas: ${linhasDedicadas.join(", ")}`
+      )
+      setProcessando(false)
+      return
+    }
+
+    // 2. Descobre membros que incorporam essas entidades
+    const idsMembrosElegiveis = new Set<string>()
+    membroEntidades.forEach((me) => {
+      if (idsEntidadesDasLinhas.has(me.entidade_id)) {
+        idsMembrosElegiveis.add(me.membro_id)
+      }
+    })
+
+    // 3. Filtra: só membros ativos, com pode_incorporar, e que ainda NÃO estão escalados
+    const elegiveis = todosMembros.filter(
+      (m) =>
+        m.pode_incorporar &&
+        idsMembrosElegiveis.has(m.id) &&
+        !idsEscalados.has(m.id)
+    )
+
+    if (elegiveis.length === 0) {
+      setSucesso(
+        "Nenhum médium novo para adicionar. Todos que incorporam essas linhas já estão na escala."
+      )
+      setProcessando(false)
+      return
+    }
+
+    // 4. Insere
+    const supabase = createClient()
+    const { error } = await supabase.from("gira_membros").insert(
+      elegiveis.map((m) => ({
+        gira_id: giraId,
+        membro_id: m.id,
+        funcao: "medium",
+        status: "pendente",
+      }))
+    )
+
+    setProcessando(false)
+
+    if (error) {
+      setErro(error.message)
+      return
+    }
+
+    setSucesso(
+      `${elegiveis.length} médium(ns) convidado(s) das linhas ${linhasDedicadas.join(", ")}.`
+    )
     await recarregar()
   }
 
@@ -222,7 +315,6 @@ export function EscalaGira({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
         <div className="text-sm text-muted-foreground">
           <strong>{escalados.length}</strong>{" "}
@@ -232,7 +324,22 @@ export function EscalaGira({
           </span>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {temLinhasDedicadas && (
+            <Button
+              variant="default"
+              onClick={handleConvidarPorLinhas}
+              disabled={processando}
+              title={`Linhas: ${linhasDedicadas.join(", ")}`}
+            >
+              {processando ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4 mr-2" />
+              )}
+              Convidar médiuns das linhas dedicadas
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={handleAdicionarTodosMediuns}
@@ -248,23 +355,41 @@ export function EscalaGira({
         </div>
       </div>
 
+      {temLinhasDedicadas && (
+        <div className="text-xs text-muted-foreground">
+          Linhas dedicadas: <strong>{linhasDedicadas.join(", ")}</strong>
+        </div>
+      )}
+
       {erro && (
         <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
           {erro}
         </div>
       )}
 
-      {/* Lista */}
+      {sucesso && (
+        <div className="rounded-lg bg-green-50 dark:bg-green-950 p-3 text-sm text-green-800 dark:text-green-200">
+          ✓ {sucesso}
+        </div>
+      )}
+
       {escalados.length === 0 ? (
         <div className="border rounded-lg p-12 text-center space-y-3">
           <UserPlus className="h-12 w-12 mx-auto text-muted-foreground" />
           <p className="text-muted-foreground">
             Nenhum membro escalado ainda.
           </p>
-          <p className="text-xs text-muted-foreground">
-            Use <strong>"Adicionar todos os médiuns"</strong> pra começar
-            rápido
-          </p>
+          {temLinhasDedicadas ? (
+            <p className="text-xs text-muted-foreground">
+              Use <strong>"Convidar médiuns das linhas dedicadas"</strong> para
+              começar rápido
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Use <strong>"Adicionar todos os médiuns"</strong> pra começar
+              rápido
+            </p>
+          )}
         </div>
       ) : (
         <div className="border rounded-lg overflow-x-auto">
@@ -372,7 +497,6 @@ export function EscalaGira({
         </div>
       )}
 
-      {/* Modal de adicionar */}
       <DialogAdicionarMembro
         aberto={modalAberto}
         onFechar={() => setModalAberto(false)}

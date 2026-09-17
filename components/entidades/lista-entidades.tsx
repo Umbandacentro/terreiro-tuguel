@@ -4,10 +4,26 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Sparkles } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Plus,
+  Search,
+  Sparkles,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  Power,
+} from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { FormEntidade } from "./form-entidade"
 
-type Entidade = {
+export type Entidade = {
   id: string
   nome: string
   linha: string | null
@@ -24,6 +40,9 @@ export function ListaEntidades({
   const [busca, setBusca] = useState("")
   const [filtroLinha, setFiltroLinha] = useState<string>("todas")
   const [modalAberto, setModalAberto] = useState(false)
+  const [entidadeEditando, setEntidadeEditando] = useState<Entidade | null>(
+    null
+  )
 
   const linhasUnicas = useMemo(() => {
     const set = new Set<string>()
@@ -35,7 +54,6 @@ export function ListaEntidades({
 
   const filtradas = useMemo(() => {
     return entidades.filter((e) => {
-      if (!e.ativo) return false
       if (filtroLinha !== "todas" && e.linha !== filtroLinha) return false
       if (busca) {
         const b = busca.toLowerCase()
@@ -48,11 +66,68 @@ export function ListaEntidades({
     })
   }, [entidades, busca, filtroLinha])
 
-  function handleCriada(nova: Entidade) {
-    setEntidades((prev) =>
-      [...prev, nova].sort((a, b) => a.nome.localeCompare(b.nome))
-    )
+  function handleSalvo(nova: Entidade, editando: boolean) {
+    if (editando) {
+      setEntidades((prev) =>
+        prev
+          .map((e) => (e.id === nova.id ? nova : e))
+          .sort((a, b) => a.nome.localeCompare(b.nome))
+      )
+    } else {
+      setEntidades((prev) =>
+        [...prev, nova].sort((a, b) => a.nome.localeCompare(b.nome))
+      )
+    }
     setModalAberto(false)
+    setEntidadeEditando(null)
+  }
+
+  function handleEditar(e: Entidade) {
+    setEntidadeEditando(e)
+    setModalAberto(true)
+  }
+
+  function handleNovo() {
+    setEntidadeEditando(null)
+    setModalAberto(true)
+  }
+
+  function handleFechar() {
+    setModalAberto(false)
+    setEntidadeEditando(null)
+  }
+
+  async function handleToggleAtivo(e: Entidade) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("entidades")
+      .update({ ativo: !e.ativo })
+      .eq("id", e.id)
+
+    if (!error) {
+      setEntidades((prev) =>
+        prev.map((x) => (x.id === e.id ? { ...x, ativo: !x.ativo } : x))
+      )
+    }
+  }
+
+  async function handleDeletar(e: Entidade) {
+    if (
+      !confirm(
+        `Tem certeza que quer DELETAR permanentemente "${e.nome}"?\n\nIsso vai remover:\n- Vínculos com membros\n- Vínculos com atendimentos\n\nNão pode ser desfeito.`
+      )
+    )
+      return
+
+    const supabase = createClient()
+    const { error } = await supabase.from("entidades").delete().eq("id", e.id)
+
+    if (error) {
+      alert("Erro ao deletar: " + error.message)
+      return
+    }
+
+    setEntidades((prev) => prev.filter((x) => x.id !== e.id))
   }
 
   return (
@@ -82,15 +157,14 @@ export function ListaEntidades({
           </select>
         </div>
 
-        <Button onClick={() => setModalAberto(true)}>
+        <Button onClick={handleNovo}>
           <Plus className="h-4 w-4 mr-2" />
           Nova entidade
         </Button>
       </div>
 
       <div className="text-sm text-muted-foreground">
-        {filtradas.length}{" "}
-        {filtradas.length === 1 ? "entidade ativa" : "entidades ativas"}
+        {filtradas.length} {filtradas.length === 1 ? "entidade" : "entidades"}
       </div>
 
       {filtradas.length === 0 ? (
@@ -102,7 +176,7 @@ export function ListaEntidades({
               : "Nenhuma entidade encontrada com esses filtros."}
           </p>
           {entidades.length === 0 && (
-            <Button onClick={() => setModalAberto(true)} variant="outline">
+            <Button onClick={handleNovo} variant="outline">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeira entidade
             </Button>
@@ -116,12 +190,17 @@ export function ListaEntidades({
                 <th className="text-left p-3 font-medium">Nome</th>
                 <th className="text-left p-3 font-medium">Linha</th>
                 <th className="text-left p-3 font-medium">Status</th>
+                <th className="text-right p-3 font-medium w-20">Ações</th>
               </tr>
             </thead>
             <tbody>
               {filtradas.map((e) => (
                 <tr key={e.id} className="border-b last:border-0">
-                  <td className="p-3 font-medium">{e.nome}</td>
+                  <td className="p-3 font-medium">
+                    <span className={!e.ativo ? "text-muted-foreground" : ""}>
+                      {e.nome}
+                    </span>
+                  </td>
                   <td className="p-3">
                     {e.linha ? (
                       <Badge variant="outline">{e.linha}</Badge>
@@ -136,6 +215,33 @@ export function ListaEntidades({
                       <Badge variant="outline">Inativa</Badge>
                     )}
                   </td>
+                  <td className="p-3 text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEditar(e)}>
+                          <Pencil className="h-4 w-4 mr-2" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleToggleAtivo(e)}>
+                          <Power className="h-4 w-4 mr-2" />
+                          {e.ativo ? "Desativar" : "Reativar"}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => handleDeletar(e)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Deletar permanentemente
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -145,8 +251,9 @@ export function ListaEntidades({
 
       <FormEntidade
         aberto={modalAberto}
-        onFechar={() => setModalAberto(false)}
-        onSalvo={handleCriada}
+        onFechar={handleFechar}
+        onSalvo={handleSalvo}
+        entidadeParaEditar={entidadeEditando}
       />
     </div>
   )

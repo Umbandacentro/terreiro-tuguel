@@ -106,6 +106,7 @@ type Gira = {
   imagem_divulgacao_url: string | null
   observacoes: string | null
   orixa_id: string | null
+  linhas_dedicadas: string[] | null
   orixas: { id: string; nome: string; imagem_url: string | null } | null
 }
 
@@ -242,6 +243,12 @@ export function DetalhesGira({
             {gira.orixas && (
               <Badge variant="default">Homenagem: {gira.orixas.nome}</Badge>
             )}
+            {gira.linhas_dedicadas &&
+              gira.linhas_dedicadas.map((l) => (
+                <Badge key={l} variant="outline">
+                  {l}
+                </Badge>
+              ))}
             {totalAtendimentos > 0 && (
               <Badge className="bg-blue-600 text-white">
                 {totalAtendimentos} atendimento
@@ -252,7 +259,6 @@ export function DetalhesGira({
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="border-b">
         <div className="flex gap-4 overflow-x-auto">
           <TabButton ativo={aba === "dados"} onClick={() => setAba("dados")}>
@@ -299,6 +305,14 @@ export function DetalhesGira({
               valor={gira.orixas?.nome ?? null}
             />
             <Campo
+              label="Linhas dedicadas"
+              valor={
+                gira.linhas_dedicadas && gira.linhas_dedicadas.length > 0
+                  ? gira.linhas_dedicadas.join(", ")
+                  : null
+              }
+            />
+            <Campo
               label="Capacidade"
               valor={
                 gira.capacidade_atendimentos
@@ -325,6 +339,9 @@ export function DetalhesGira({
           giraId={gira.id}
           escaladosIniciais={escaladosIniciais}
           todosMembros={todosMembros}
+          linhasDedicadas={gira.linhas_dedicadas ?? []}
+          todasEntidades={todasEntidades}
+          membroEntidades={membroEntidades}
         />
       )}
 

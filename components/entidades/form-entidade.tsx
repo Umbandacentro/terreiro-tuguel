@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Loader2 } from "lucide-react"
+import type { Entidade } from "./lista-entidades"
 
 const LINHAS = [
   "Caboclo",
@@ -52,25 +53,21 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
-type Entidade = {
-  id: string
-  nome: string
-  linha: string | null
-  ativo: boolean
-  observacoes: string | null
-}
-
 export function FormEntidade({
   aberto,
   onFechar,
   onSalvo,
+  entidadeParaEditar,
 }: {
   aberto: boolean
   onFechar: () => void
-  onSalvo: (e: Entidade) => void
+  onSalvo: (e: Entidade, editando: boolean) => void
+  entidadeParaEditar?: Entidade | null
 }) {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+
+  const editando = !!entidadeParaEditar
 
   const {
     register,
@@ -92,6 +89,29 @@ export function FormEntidade({
 
   const linha = watch("linha")
   const ativo = watch("ativo")
+
+  useEffect(() => {
+    if (aberto && entidadeParaEditar) {
+      const isLinhaFixa = LINHAS.includes(
+        entidadeParaEditar.linha as (typeof LINHAS)[number]
+      )
+      reset({
+        nome: entidadeParaEditar.nome,
+        linha: isLinhaFixa ? entidadeParaEditar.linha ?? "" : "Outra",
+        linha_outra: isLinhaFixa ? "" : entidadeParaEditar.linha ?? "",
+        observacoes: entidadeParaEditar.observacoes ?? "",
+        ativo: entidadeParaEditar.ativo,
+      })
+    } else if (aberto && !entidadeParaEditar) {
+      reset({
+        nome: "",
+        linha: "",
+        linha_outra: "",
+        observacoes: "",
+        ativo: true,
+      })
+    }
+  }, [aberto, entidadeParaEditar, reset])
 
   async function onSubmit(data: FormData) {
     setSalvando(true)
@@ -121,33 +141,55 @@ export function FormEntidade({
       return
     }
 
-    // Define o valor final da linha
     const linhaFinal =
       data.linha === "Outra" && data.linha_outra
         ? data.linha_outra
         : data.linha
 
-    const { data: nova, error } = await supabase
-      .from("entidades")
-      .insert({
-        nome: data.nome,
-        linha: linhaFinal,
-        observacoes: data.observacoes || null,
-        ativo: data.ativo,
-        terreiro_id: meuMembro.terreiro_id,
-      })
-      .select()
-      .single()
-
-    setSalvando(false)
-
-    if (error) {
-      setErro(error.message)
-      return
+    const payload = {
+      nome: data.nome,
+      linha: linhaFinal,
+      observacoes: data.observacoes || null,
+      ativo: data.ativo,
     }
 
+    let entidadeSalva: Entidade
+
+    if (editando && entidadeParaEditar) {
+      const { data: atualizada, error } = await supabase
+        .from("entidades")
+        .update(payload)
+        .eq("id", entidadeParaEditar.id)
+        .select()
+        .single()
+
+      if (error) {
+        setErro(error.message)
+        setSalvando(false)
+        return
+      }
+      entidadeSalva = atualizada as Entidade
+    } else {
+      const { data: nova, error } = await supabase
+        .from("entidades")
+        .insert({
+          ...payload,
+          terreiro_id: meuMembro.terreiro_id,
+        })
+        .select()
+        .single()
+
+      if (error) {
+        setErro(error.message)
+        setSalvando(false)
+        return
+      }
+      entidadeSalva = nova as Entidade
+    }
+
+    setSalvando(false)
     reset()
-    onSalvo(nova as Entidade)
+    onSalvo(entidadeSalva, editando)
   }
 
   function handleFechar() {
@@ -160,9 +202,13 @@ export function FormEntidade({
     <Dialog open={aberto} onOpenChange={handleFechar}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Nova entidade</DialogTitle>
+          <DialogTitle>
+            {editando ? "Editar entidade" : "Nova entidade"}
+          </DialogTitle>
           <DialogDescription>
-            Cadastre uma entidade espiritual do terreiro
+            {editando
+              ? "Atualize os dados da entidade"
+              : "Cadastre uma entidade espiritual do terreiro"}
           </DialogDescription>
         </DialogHeader>
 
@@ -182,7 +228,7 @@ export function FormEntidade({
           <div>
             <Label>Linha *</Label>
             <Select
-              value={linha}
+              value={linha || ""}
               onValueChange={(v) => setValue("linha", v)}
             >
               <SelectTrigger>
@@ -197,7 +243,9 @@ export function FormEntidade({
               </SelectContent>
             </Select>
             {errors.linha && (
-              <p className="text-xs text-red-500 mt-1">{errors.linha.message}</p>
+              <p className="text-xs text-red-500 mt-1">
+                {errors.linha.message}
+              </p>
             )}
           </div>
 
@@ -243,7 +291,7 @@ export function FormEntidade({
             </Button>
             <Button type="submit" disabled={salvando}>
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Cadastrar
+              {editando ? "Salvar alterações" : "Cadastrar"}
             </Button>
           </DialogFooter>
         </form>
