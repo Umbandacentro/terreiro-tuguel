@@ -32,6 +32,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Loader2, Search, HelpCircle, Star } from "lucide-react"
+import type { Consulente } from "./lista-consulentes"
 
 const MOTIVOS_PRIORIDADE = [
   { valor: "idoso", label: "Idoso (60+)" },
@@ -61,20 +62,6 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
-type Consulente = {
-  id: string
-  nome: string
-  email: string | null
-  telefone: string | null
-  sexo: string | null
-  cep: string | null
-  data_nascimento: string | null
-  prioridade: boolean
-  motivo_prioridade: string | null
-  consentimento_lgpd: boolean
-  ativo: boolean
-}
-
 function calcularIdade(dataNascimento: string): number {
   const nascimento = new Date(dataNascimento)
   const hoje = new Date()
@@ -90,15 +77,19 @@ export function FormConsulente({
   aberto,
   onFechar,
   onSalvo,
+  consulenteParaEditar,
 }: {
   aberto: boolean
   onFechar: () => void
-  onSalvo: (c: Consulente) => void
+  onSalvo: (c: Consulente, editando: boolean) => void
+  consulenteParaEditar?: Consulente | null
 }) {
   const [salvando, setSalvando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [idadeCalculada, setIdadeCalculada] = useState<number | null>(null)
+
+  const editando = !!consulenteParaEditar
 
   const {
     register,
@@ -135,20 +126,68 @@ export function FormConsulente({
   const motivoPrioridade = watch("motivo_prioridade")
   const consentimento = watch("consentimento_lgpd")
   const ativo = watch("ativo")
+  const sexo = watch("sexo")
 
-  // Detecta automaticamente 60+ quando a data de nascimento muda
+  // Detecta automaticamente 60+
   useEffect(() => {
     if (dataNascimento) {
       const idade = calcularIdade(dataNascimento)
       setIdadeCalculada(idade)
-      if (idade >= 60) {
+      if (idade >= 60 && !editando) {
         setValue("prioridade", true)
         setValue("motivo_prioridade", "idoso")
       }
     } else {
       setIdadeCalculada(null)
     }
-  }, [dataNascimento, setValue])
+  }, [dataNascimento, setValue, editando])
+
+  // Carrega dados quando editando
+  useEffect(() => {
+    if (aberto && consulenteParaEditar) {
+      reset({
+        nome: consulenteParaEditar.nome,
+        email: consulenteParaEditar.email ?? "",
+        sexo: (consulenteParaEditar.sexo as "M" | "F") ?? undefined,
+        telefone: consulenteParaEditar.telefone ?? "",
+        data_nascimento: consulenteParaEditar.data_nascimento ?? "",
+        cep: consulenteParaEditar.cep ?? "",
+        logradouro: consulenteParaEditar.logradouro ?? "",
+        numero: consulenteParaEditar.numero ?? "",
+        complemento: consulenteParaEditar.complemento ?? "",
+        bairro: consulenteParaEditar.bairro ?? "",
+        cidade: consulenteParaEditar.cidade ?? "",
+        estado: consulenteParaEditar.estado ?? "",
+        prioridade: consulenteParaEditar.prioridade,
+        motivo_prioridade: consulenteParaEditar.motivo_prioridade ?? "",
+        consentimento_lgpd: consulenteParaEditar.consentimento_lgpd,
+        ativo: consulenteParaEditar.ativo,
+      })
+      if (consulenteParaEditar.data_nascimento) {
+        setIdadeCalculada(calcularIdade(consulenteParaEditar.data_nascimento))
+      }
+    } else if (aberto && !consulenteParaEditar) {
+      reset({
+        nome: "",
+        email: "",
+        sexo: undefined,
+        telefone: "",
+        data_nascimento: "",
+        cep: "",
+        logradouro: "",
+        numero: "",
+        complemento: "",
+        bairro: "",
+        cidade: "",
+        estado: "",
+        prioridade: false,
+        motivo_prioridade: "",
+        consentimento_lgpd: true,
+        ativo: true,
+      })
+      setIdadeCalculada(null)
+    }
+  }, [aberto, consulenteParaEditar, reset])
 
   async function handleBuscarCep(cepValor?: string) {
     const cepBuscar = cepValor ?? cep
@@ -240,27 +279,48 @@ export function FormConsulente({
         ? data.motivo_prioridade || null
         : null,
       consentimento_lgpd: true,
-      consentimento_em: new Date().toISOString(),
       ativo: data.ativo,
-      terreiro_id: meuMembro.terreiro_id,
     }
 
-    const { data: novo, error } = await supabase
-      .from("consulentes")
-      .insert(payload)
-      .select()
-      .single()
+    let consulenteSalvo: Consulente
+
+    if (editando && consulenteParaEditar) {
+      const { data: atualizado, error } = await supabase
+        .from("consulentes")
+        .update(payload)
+        .eq("id", consulenteParaEditar.id)
+        .select()
+        .single()
+
+      if (error) {
+        setErro(error.message)
+        setSalvando(false)
+        return
+      }
+      consulenteSalvo = atualizado as Consulente
+    } else {
+      const { data: novo, error } = await supabase
+        .from("consulentes")
+        .insert({
+          ...payload,
+          consentimento_em: new Date().toISOString(),
+          terreiro_id: meuMembro.terreiro_id,
+        })
+        .select()
+        .single()
+
+      if (error) {
+        setErro(error.message)
+        setSalvando(false)
+        return
+      }
+      consulenteSalvo = novo as Consulente
+    }
 
     setSalvando(false)
-
-    if (error) {
-      setErro(error.message)
-      return
-    }
-
     reset()
     setIdadeCalculada(null)
-    onSalvo(novo as Consulente)
+    onSalvo(consulenteSalvo, editando)
   }
 
   function handleFechar() {
@@ -274,9 +334,13 @@ export function FormConsulente({
     <Dialog open={aberto} onOpenChange={handleFechar}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Novo consulente</DialogTitle>
+          <DialogTitle>
+            {editando ? "Editar consulente" : "Novo consulente"}
+          </DialogTitle>
           <DialogDescription>
-            Cadastre uma pessoa que consulta no terreiro
+            {editando
+              ? "Atualize os dados do consulente"
+              : "Cadastre uma pessoa que consulta no terreiro"}
           </DialogDescription>
         </DialogHeader>
 
@@ -310,7 +374,7 @@ export function FormConsulente({
             <div>
               <Label>Sexo *</Label>
               <Select
-                value={watch("sexo")}
+                value={sexo ?? ""}
                 onValueChange={(v) => setValue("sexo", v as "M" | "F")}
               >
                 <SelectTrigger>
@@ -455,7 +519,7 @@ export function FormConsulente({
                   Motivo da prioridade *
                 </Label>
                 <Select
-                  value={motivoPrioridade}
+                  value={motivoPrioridade ?? ""}
                   onValueChange={(v) => setValue("motivo_prioridade", v)}
                 >
                   <SelectTrigger>
@@ -489,11 +553,10 @@ export function FormConsulente({
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <p className="text-xs">
-                        A LGPD (Lei Geral de Proteção de Dados) exige que
-                        guardemos o consentimento explícito do consulente para
-                        armazenar seus dados pessoais e os registros de
-                        atendimento. O consulente pode solicitar a exclusão
-                        dos dados a qualquer momento.
+                        A LGPD exige consentimento explícito do consulente para
+                        armazenar dados pessoais e registros de atendimento. O
+                        consulente pode solicitar a exclusão dos dados a
+                        qualquer momento.
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -534,7 +597,7 @@ export function FormConsulente({
             </Button>
             <Button type="submit" disabled={salvando}>
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Cadastrar
+              {editando ? "Salvar alterações" : "Cadastrar"}
             </Button>
           </DialogFooter>
         </form>

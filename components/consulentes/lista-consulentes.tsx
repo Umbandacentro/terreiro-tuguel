@@ -4,16 +4,22 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, HeartHandshake, Star } from "lucide-react"
+import { Plus, Search, HeartHandshake, Star, Pencil } from "lucide-react"
 import { FormConsulente } from "./form-consulente"
 
-type Consulente = {
+export type Consulente = {
   id: string
   nome: string
   email: string | null
   telefone: string | null
   sexo: string | null
   cep: string | null
+  logradouro: string | null
+  numero: string | null
+  complemento: string | null
+  bairro: string | null
+  cidade: string | null
+  estado: string | null
   data_nascimento: string | null
   prioridade: boolean
   motivo_prioridade: string | null
@@ -36,6 +42,8 @@ export function ListaConsulentes({
   const [consulentes, setConsulentes] = useState(consulentesIniciais)
   const [busca, setBusca] = useState("")
   const [modalAberto, setModalAberto] = useState(false)
+  const [consulenteEditando, setConsulenteEditando] =
+    useState<Consulente | null>(null)
 
   const filtrados = useMemo(() => {
     return consulentes.filter((c) => {
@@ -52,11 +60,35 @@ export function ListaConsulentes({
     })
   }, [consulentes, busca])
 
-  function handleCriado(novo: Consulente) {
-    setConsulentes((prev) =>
-      [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome))
-    )
+  function handleSalvo(novo: Consulente, editando: boolean) {
+    if (editando) {
+      setConsulentes((prev) =>
+        prev
+          .map((c) => (c.id === novo.id ? novo : c))
+          .sort((a, b) => a.nome.localeCompare(b.nome))
+      )
+    } else {
+      setConsulentes((prev) =>
+        [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome))
+      )
+    }
     setModalAberto(false)
+    setConsulenteEditando(null)
+  }
+
+  function handleEditar(c: Consulente) {
+    setConsulenteEditando(c)
+    setModalAberto(true)
+  }
+
+  function handleNovo() {
+    setConsulenteEditando(null)
+    setModalAberto(true)
+  }
+
+  function handleFechar() {
+    setModalAberto(false)
+    setConsulenteEditando(null)
   }
 
   return (
@@ -72,7 +104,7 @@ export function ListaConsulentes({
           />
         </div>
 
-        <Button onClick={() => setModalAberto(true)}>
+        <Button onClick={handleNovo}>
           <Plus className="h-4 w-4 mr-2" />
           Novo consulente
         </Button>
@@ -92,7 +124,7 @@ export function ListaConsulentes({
               : "Nenhum consulente encontrado com esses filtros."}
           </p>
           {consulentes.length === 0 && (
-            <Button onClick={() => setModalAberto(true)} variant="outline">
+            <Button onClick={handleNovo} variant="outline">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeiro consulente
             </Button>
@@ -110,6 +142,7 @@ export function ListaConsulentes({
                 <th className="text-left p-3 font-medium">Nascimento</th>
                 <th className="text-left p-3 font-medium">Prioridade</th>
                 <th className="text-left p-3 font-medium">LGPD</th>
+                <th className="text-right p-3 font-medium w-20">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -147,6 +180,16 @@ export function ListaConsulentes({
                       <Badge variant="outline">Pendente</Badge>
                     )}
                   </td>
+                  <td className="p-3 text-right">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleEditar(c)}
+                      title="Editar"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -156,8 +199,9 @@ export function ListaConsulentes({
 
       <FormConsulente
         aberto={modalAberto}
-        onFechar={() => setModalAberto(false)}
-        onSalvo={handleCriado}
+        onFechar={handleFechar}
+        onSalvo={handleSalvo}
+        consulenteParaEditar={consulenteEditando}
       />
     </div>
   )

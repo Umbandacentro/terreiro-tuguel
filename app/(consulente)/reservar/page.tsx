@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CalendarPlus } from "lucide-react"
+import { ListaReservar } from "@/components/consulente/lista-reservar"
 
 export default async function ReservarPage() {
   const supabase = await createClient()
@@ -9,15 +8,13 @@ export default async function ReservarPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    return null
-  }
+  if (!user) return null
 
   const { data: consulente } = await supabase
     .from("consulentes")
-    .select("id, terreiro_id")
+    .select("id, terreiro_id, prioridade")
     .eq("user_id", user.id)
-    .single()
+    .maybeSingle()
 
   if (!consulente) {
     return (
@@ -29,15 +26,31 @@ export default async function ReservarPage() {
     )
   }
 
-  // Busca giras abertas
+  const hoje = new Date().toISOString().split("T")[0]
+
+  // Giras abertas pra reserva
   const { data: giras } = await supabase
     .from("giras")
-    .select(
-      "id, titulo, data, hora_inicio, hora_fim, local, tipo, status, imagem_divulgacao_url, capacidade_atendimentos"
-    )
+    .select(`
+      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
+      imagem_divulgacao_url, capacidade_atendimentos, orixa_id,
+      orixas:orixa_id (id, nome, imagem_url)
+    `)
     .in("status", ["planejada", "aberta"])
-    .gte("data", new Date().toISOString().split("T")[0])
+    .gte("data", hoje)
     .order("data", { ascending: true })
+
+  // Reservas do consulente (pra saber quais já reservou)
+  const { data: reservas } = await supabase
+    .from("reservas")
+    .select("id, numero, gira_id, status, horario")
+    .eq("consulente_id", consulente.id)
+
+  // Contagem de reservas ativas por gira
+  const { data: todasReservas } = await supabase
+    .from("reservas")
+    .select("gira_id, status")
+    .in("status", ["pendente", "confirmada"])
 
   return (
     <div className="space-y-6">
@@ -48,31 +61,13 @@ export default async function ReservarPage() {
         </p>
       </div>
 
-      {!giras || giras.length === 0 ? (
-        <div className="border rounded-lg p-12 text-center space-y-3">
-          <CalendarPlus className="h-12 w-12 mx-auto text-muted-foreground" />
-          <p className="text-muted-foreground">
-            Nenhuma gira com reservas abertas no momento.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {giras.map((g) => (
-            <Card key={g.id}>
-              <CardHeader>
-                <CardTitle>{g.titulo}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground space-y-1">
-                <p>
-                  {new Date(g.data).toLocaleDateString("pt-BR")} às{" "}
-                  {g.hora_inicio.substring(0, 5)}
-                </p>
-                {g.local && <p>Local: {g.local}</p>}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <ListaReservar
+        consulenteId={consulente.id}
+        prioridade={consulente.prioridade}
+        girasIniciais={giras ?? []}
+        minhasReservasIniciais={reservas ?? []}
+        todasReservas={todasReservas ?? []}
+      />
     </div>
   )
 }
