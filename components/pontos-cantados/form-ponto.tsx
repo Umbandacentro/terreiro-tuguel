@@ -10,6 +10,11 @@ import {
   deletarImagem,
   pathFromUrl,
   formatarDuracao,
+  detectarFonteAudio,
+  urlEmbedYoutube,
+  urlEmbedSoundcloud,
+  validarUrlAudio,
+  type FonteAudio,
 } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,7 +36,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Loader2, Upload, X, Headphones } from "lucide-react"
+import {
+  Loader2,
+  Upload,
+  X,
+  Headphones,
+  PlayCircle,
+  Cloud,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
 import type { Ponto, Entidade } from "./lista-pontos"
 
 const schema = z.object({
@@ -43,6 +56,12 @@ const schema = z.object({
 })
 
 type FormData = z.infer<typeof schema>
+
+const ABAS: { valor: FonteAudio; label: string; icon: React.ElementType }[] = [
+  { valor: "upload", label: "Upload", icon: Upload },
+  { valor: "youtube", label: "YouTube", icon: PlayCircle },
+  { valor: "soundcloud", label: "SoundCloud", icon: Cloud },
+]
 
 export function FormPonto({
   aberto,
@@ -61,11 +80,17 @@ export function FormPonto({
 }) {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [abaAudio, setAbaAudio] = useState<FonteAudio>("upload")
+
+  // Upload
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [audioPath, setAudioPath] = useState<string | null>(null)
   const [audioDuracao, setAudioDuracao] = useState<number | null>(null)
   const [enviandoAudio, setEnviandoAudio] = useState(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
+
+  // Link (YouTube / SoundCloud)
+  const [linkExterno, setLinkExterno] = useState("")
 
   const editando = !!pontoParaEditar
 
@@ -91,7 +116,6 @@ export function FormPonto({
   const entidadeId = watch("entidade_id")
   const ativo = watch("ativo")
 
-  // Filtra entidades pela linha selecionada
   const entidadesFiltradas = linha
     ? entidades.filter((e) => e.linha === linha)
     : entidades
@@ -105,13 +129,28 @@ export function FormPonto({
         letra: pontoParaEditar.letra ?? "",
         ativo: pontoParaEditar.ativo,
       })
-      setAudioUrl(pontoParaEditar.audio_url)
-      setAudioPath(
-        pontoParaEditar.audio_url
-          ? pathFromUrl(pontoParaEditar.audio_url)
-          : null
-      )
-      setAudioDuracao(pontoParaEditar.audio_duracao_seg)
+
+      const fonte =
+        (pontoParaEditar.fonte_audio as FonteAudio) ||
+        detectarFonteAudio(pontoParaEditar.audio_url ?? "") ||
+        "upload"
+      setAbaAudio(fonte)
+
+      if (fonte === "upload") {
+        setAudioUrl(pontoParaEditar.audio_url)
+        setAudioPath(
+          pontoParaEditar.audio_url
+            ? pathFromUrl(pontoParaEditar.audio_url)
+            : null
+        )
+        setAudioDuracao(pontoParaEditar.audio_duracao_seg)
+        setLinkExterno("")
+      } else {
+        setLinkExterno(pontoParaEditar.audio_url ?? "")
+        setAudioUrl(null)
+        setAudioPath(null)
+        setAudioDuracao(null)
+      }
     } else if (aberto && !pontoParaEditar) {
       reset({
         titulo: "",
@@ -120,9 +159,11 @@ export function FormPonto({
         letra: "",
         ativo: true,
       })
+      setAbaAudio("upload")
       setAudioUrl(null)
       setAudioPath(null)
       setAudioDuracao(null)
+      setLinkExterno("")
     }
   }, [aberto, pontoParaEditar, reset])
 
@@ -186,6 +227,12 @@ export function FormPonto({
     }
   }
 
+  function handleTrocarAba(novaAba: FonteAudio) {
+    if (novaAba === abaAudio) return
+    setAbaAudio(novaAba)
+    setLinkExterno("")
+  }
+
   async function onSubmit(data: FormData) {
     setSalvando(true)
     setErro(null)
@@ -214,13 +261,47 @@ export function FormPonto({
       return
     }
 
+    let audioUrlFinal: string | null = null
+    let audioDuracaoFinal: number | null = null
+    const fonteFinal: FonteAudio = abaAudio
+
+    if (abaAudio === "upload") {
+      audioUrlFinal = audioUrl
+      audioDuracaoFinal = audioDuracao
+    } else {
+      if (linkExterno) {
+        if (!validarUrlAudio(linkExterno, abaAudio)) {
+          setErro(
+            `Link inválido para ${
+              abaAudio === "youtube" ? "YouTube" : "SoundCloud"
+            }`
+          )
+          setSalvando(false)
+          return
+        }
+        audioUrlFinal = linkExterno
+      }
+    }
+
+    if (
+      editando &&
+      pontoParaEditar &&
+      pontoParaEditar.audio_url &&
+      pontoParaEditar.fonte_audio === "upload" &&
+      abaAudio !== "upload"
+    ) {
+      const pathAntigo = pathFromUrl(pontoParaEditar.audio_url)
+      if (pathAntigo) await deletarImagem(pathAntigo)
+    }
+
     const payload = {
       titulo: data.titulo,
       linha: data.linha || null,
       entidade_relacionada_id: data.entidade_id || null,
       letra: data.letra || null,
-      audio_url: audioUrl,
-      audio_duracao_seg: audioDuracao,
+      audio_url: audioUrlFinal,
+      audio_duracao_seg: audioDuracaoFinal,
+      fonte_audio: fonteFinal,
       ativo: data.ativo,
     }
 
@@ -232,7 +313,7 @@ export function FormPonto({
         .update(payload)
         .eq("id", pontoParaEditar.id)
         .select(`
-          id, titulo, letra, linha, audio_url, audio_duracao_seg, ativo,
+          id, titulo, letra, linha, audio_url, audio_duracao_seg, fonte_audio, ativo,
           entidades:entidade_relacionada_id (id, nome, linha)
         `)
         .single()
@@ -251,7 +332,7 @@ export function FormPonto({
           terreiro_id: meuMembro.terreiro_id,
         })
         .select(`
-          id, titulo, letra, linha, audio_url, audio_duracao_seg, ativo,
+          id, titulo, letra, linha, audio_url, audio_duracao_seg, fonte_audio, ativo,
           entidades:entidade_relacionada_id (id, nome, linha)
         `)
         .single()
@@ -266,18 +347,22 @@ export function FormPonto({
 
     setSalvando(false)
     reset()
+    setAbaAudio("upload")
     setAudioUrl(null)
     setAudioPath(null)
     setAudioDuracao(null)
+    setLinkExterno("")
     onSalvo(pontoSalvo, editando)
   }
 
   function handleFechar() {
     reset()
     setErro(null)
+    setAbaAudio("upload")
     setAudioUrl(null)
     setAudioPath(null)
     setAudioDuracao(null)
+    setLinkExterno("")
     onFechar()
   }
 
@@ -291,7 +376,7 @@ export function FormPonto({
           <DialogDescription>
             {editando
               ? "Atualize os dados do ponto"
-              : "Cadastre um ponto (letra e áudio opcional)"}
+              : "Cadastre um ponto com letra e áudio (opcional)"}
           </DialogDescription>
         </DialogHeader>
 
@@ -329,7 +414,7 @@ export function FormPonto({
                   </SelectItem>
                   {linhasDisponiveis.length === 0 ? (
                     <div className="p-2 text-xs text-muted-foreground">
-                      Cadastre entidades primeiro para ter linhas disponíveis
+                      Cadastre entidades primeiro para ter linhas
                     </div>
                   ) : (
                     linhasDisponiveis.map((l) => (
@@ -340,9 +425,6 @@ export function FormPonto({
                   )}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground mt-1">
-                As linhas vêm das entidades cadastradas
-              </p>
             </div>
 
             <div>
@@ -390,85 +472,184 @@ export function FormPonto({
               placeholder="Cole aqui a letra do ponto..."
               className="font-mono text-sm"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              Cada linha da letra aparece exatamente como você digitar.
-            </p>
           </div>
 
           <div className="border-t pt-4">
             <Label>Áudio (opcional)</Label>
 
-            {audioUrl ? (
-              <div className="mt-2 space-y-2 border rounded-lg p-3 bg-muted/30">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm">
-                    <Headphones className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">
-                      {audioDuracao ? formatarDuracao(audioDuracao) : "Áudio"}
-                    </span>
-                  </div>
-                  <Button
+            <div className="flex gap-1 mt-2 mb-3 border rounded-lg p-1 bg-muted/30">
+              {ABAS.map((aba) => {
+                const Icon = aba.icon
+                const ativa = abaAudio === aba.valor
+                return (
+                  <button
+                    key={aba.valor}
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleRemoverAudio}
+                    onClick={() => handleTrocarAba(aba.valor)}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                      ativa
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
                   >
-                    <X className="h-4 w-4 mr-2" />
-                    Remover
-                  </Button>
-                </div>
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                <audio
-                  controls
-                  preload="metadata"
-                  className="w-full h-9"
-                  src={audioUrl}
-                >
-                  Seu navegador não suporta áudio.
-                </audio>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => inputFileRef.current?.click()}
-                  disabled={enviandoAudio}
-                  className="w-full"
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Trocar áudio
-                </Button>
-              </div>
-            ) : (
-              <div className="mt-2">
-                <input
-                  ref={inputFileRef}
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleUploadAudio}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => inputFileRef.current?.click()}
-                  disabled={enviandoAudio}
-                  className="w-full"
-                >
-                  {enviandoAudio ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Enviando áudio...
-                    </>
-                  ) : (
-                    <>
+                    <Icon className="h-4 w-4" />
+                    {aba.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            {abaAudio === "upload" && (
+              <>
+                {audioUrl ? (
+                  <div className="space-y-2 border rounded-lg p-3 bg-muted/30">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Headphones className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium">
+                          {audioDuracao
+                            ? formatarDuracao(audioDuracao)
+                            : "Áudio"}
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleRemoverAudio}
+                      >
+                        <X className="h-4 w-4 mr-2" />
+                        Remover
+                      </Button>
+                    </div>
+                    {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                    <audio
+                      controls
+                      preload="metadata"
+                      className="w-full h-9"
+                      src={audioUrl}
+                    >
+                      Seu navegador não suporta áudio.
+                    </audio>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => inputFileRef.current?.click()}
+                      disabled={enviandoAudio}
+                      className="w-full"
+                    >
                       <Upload className="h-4 w-4 mr-2" />
-                      Escolher arquivo de áudio
-                    </>
-                  )}
-                </Button>
-                <p className="text-xs text-muted-foreground mt-2">
-                  Formatos aceitos: MP3, M4A, WAV, OGG. Máx 10MB.
+                      Trocar áudio
+                    </Button>
+                  </div>
+                ) : (
+                  <div>
+                    <input
+                      ref={inputFileRef}
+                      type="file"
+                      accept="audio/*"
+                      onChange={handleUploadAudio}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => inputFileRef.current?.click()}
+                      disabled={enviandoAudio}
+                      className="w-full"
+                    >
+                      {enviandoAudio ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Enviando áudio...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-4 w-4 mr-2" />
+                          Escolher arquivo de áudio
+                        </>
+                      )}
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      MP3, M4A, WAV, OGG. Máx 10MB.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {abaAudio === "youtube" && (
+              <div className="space-y-2">
+                <Input
+                  value={linkExterno}
+                  onChange={(e) => setLinkExterno(e.target.value)}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cole o link do vídeo. Aceita youtube.com/watch, youtu.be e
+                  shorts.
                 </p>
+
+                {linkExterno && validarUrlAudio(linkExterno, "youtube") && (
+                  <div className="border rounded-lg p-2 bg-muted/30">
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Preview:
+                    </p>
+                    <div className="aspect-video w-full rounded overflow-hidden bg-black">
+                      <iframe
+                        src={urlEmbedYoutube(linkExterno) || ""}
+                        title="Preview"
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {linkExterno && !validarUrlAudio(linkExterno, "youtube") && (
+                  <p className="text-xs text-amber-600">
+                    ⚠️ Link não parece ser do YouTube
+                  </p>
+                )}
+              </div>
+            )}
+
+            {abaAudio === "soundcloud" && (
+              <div className="space-y-2">
+                <Input
+                  value={linkExterno}
+                  onChange={(e) => setLinkExterno(e.target.value)}
+                  placeholder="https://soundcloud.com/..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  Cole o link da faixa ou playlist do SoundCloud.
+                </p>
+
+                {linkExterno && validarUrlAudio(linkExterno, "soundcloud") && (
+                  <div className="border rounded-lg p-2 bg-muted/30">
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Preview:
+                    </p>
+                    <iframe
+                      width="100%"
+                      height="120"
+                      scrolling="no"
+                      frameBorder="no"
+                      allow="autoplay"
+                      src={urlEmbedSoundcloud(linkExterno) || ""}
+                      title="Preview"
+                    />
+                  </div>
+                )}
+
+                {linkExterno && !validarUrlAudio(linkExterno, "soundcloud") && (
+                  <p className="text-xs text-amber-600">
+                    ⚠️ Link não parece ser do SoundCloud
+                  </p>
+                )}
               </div>
             )}
           </div>

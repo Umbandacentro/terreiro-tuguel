@@ -20,9 +20,20 @@ import {
   Trash2,
   Power,
   Headphones,
+  PlayCircle,
+  Cloud,
+  ExternalLink,
 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { deletarImagem, pathFromUrl, formatarDuracao } from "@/lib/storage"
+import {
+  deletarImagem,
+  pathFromUrl,
+  formatarDuracao,
+  detectarFonteAudio,
+  urlEmbedYoutube,
+  urlEmbedSoundcloud,
+  type FonteAudio,
+} from "@/lib/storage"
 import { FormPonto } from "./form-ponto"
 import { cn } from "@/lib/utils"
 
@@ -33,6 +44,7 @@ export type Ponto = {
   linha: string | null
   audio_url: string | null
   audio_duracao_seg: number | null
+  fonte_audio: string | null
   ativo: boolean
   entidades: { id: string; nome: string; linha: string | null }[] | null
 }
@@ -61,8 +73,6 @@ export function ListaPontos({
   const [modalAberto, setModalAberto] = useState(false)
   const [pontoEditando, setPontoEditando] = useState<Ponto | null>(null)
 
-  // Junta as linhas das entidades com as linhas já usadas em pontos
-  // (garante que mesmo se uma entidade for removida, a linha do ponto ainda apareça)
   const todasLinhas = useMemo(() => {
     const set = new Set<string>(linhasDisponiveis)
     pontos.forEach((p) => {
@@ -136,15 +146,15 @@ export function ListaPontos({
 
   async function handleDeletar(p: Ponto) {
     if (
-      !confirm(
-        `DELETAR permanentemente "${p.titulo}"?\n\nO áudio também será removido. Não pode ser desfeito.`
-      )
+      !confirm(`DELETAR permanentemente "${p.titulo}"?\n\nNão pode ser desfeito.`)
     )
       return
 
     const supabase = createClient()
 
-    if (p.audio_url) {
+    const fonte =
+      (p.fonte_audio as FonteAudio) || detectarFonteAudio(p.audio_url ?? "")
+    if (fonte === "upload" && p.audio_url) {
       const path = pathFromUrl(p.audio_url)
       if (path) await deletarImagem(path)
     }
@@ -160,6 +170,111 @@ export function ListaPontos({
     }
 
     setPontos((prev) => prev.filter((x) => x.id !== p.id))
+  }
+
+  function renderPlayer(p: Ponto) {
+    if (!p.audio_url) {
+      return (
+        <p className="text-xs text-muted-foreground italic">
+          Sem áudio cadastrado
+        </p>
+      )
+    }
+
+    const fonte =
+      (p.fonte_audio as FonteAudio) ||
+      detectarFonteAudio(p.audio_url) ||
+      "upload"
+
+    if (fonte === "youtube") {
+      const embedUrl = urlEmbedYoutube(p.audio_url)
+      if (!embedUrl) {
+        return (
+          <a
+            href={p.audio_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+          >
+            <PlayCircle className="h-3 w-3" />
+            Assistir no YouTube
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )
+      }
+      return (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <PlayCircle className="h-3 w-3 text-red-600" />
+            YouTube
+          </div>
+          <div className="aspect-video w-full rounded overflow-hidden bg-black">
+            <iframe
+              src={embedUrl}
+              title={p.titulo}
+              className="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        </div>
+      )
+    }
+
+    if (fonte === "soundcloud") {
+      const embedUrl = urlEmbedSoundcloud(p.audio_url)
+      if (!embedUrl) {
+        return (
+          <a
+            href={p.audio_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-orange-600 hover:underline flex items-center gap-1"
+          >
+            <Cloud className="h-3 w-3" />
+            Ouvir no SoundCloud
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        )
+      }
+      return (
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Cloud className="h-3 w-3 text-orange-500" />
+            SoundCloud
+          </div>
+          <iframe
+            width="100%"
+            height="120"
+            scrolling="no"
+            frameBorder="no"
+            allow="autoplay"
+            src={embedUrl}
+            title={p.titulo}
+          />
+        </div>
+      )
+    }
+
+    return (
+      <div className="space-y-1">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Headphones className="h-3 w-3" />
+          {p.audio_duracao_seg
+            ? formatarDuracao(p.audio_duracao_seg)
+            : "Áudio"}
+        </div>
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <audio
+          controls
+          preload="none"
+          className="w-full h-9"
+          src={p.audio_url}
+        >
+          Seu navegador não suporta áudio.
+        </audio>
+      </div>
+    )
   }
 
   return (
@@ -284,29 +399,7 @@ export function ListaPontos({
                 </DropdownMenu>
               </div>
 
-              {p.audio_url ? (
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Headphones className="h-3 w-3" />
-                    {p.audio_duracao_seg
-                      ? formatarDuracao(p.audio_duracao_seg)
-                      : "Áudio"}
-                  </div>
-                  {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                  <audio
-                    controls
-                    preload="none"
-                    className="w-full h-9"
-                    src={p.audio_url}
-                  >
-                    Seu navegador não suporta áudio.
-                  </audio>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground italic">
-                  Sem áudio cadastrado
-                </p>
-              )}
+              {renderPlayer(p)}
 
               {p.letra && (
                 <div className="text-sm whitespace-pre-wrap line-clamp-4 text-muted-foreground border-t pt-2">
