@@ -3,8 +3,16 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   CalendarDays,
   Clock,
@@ -12,6 +20,9 @@ import {
   Users,
   Pencil,
   ArrowLeft,
+  MoreVertical,
+  Trash2,
+  XCircle,
 } from "lucide-react"
 import { FormGira } from "./form-gira"
 import { EscalaGira } from "./escala-gira"
@@ -149,6 +160,7 @@ export function DetalhesGira({
     "dados" | "escala" | "reservas" | "atendimentos"
   >("dados")
   const [modalEditarAberto, setModalEditarAberto] = useState(false)
+  const [processando, setProcessando] = useState(false)
 
   const router = useRouter()
 
@@ -164,6 +176,66 @@ export function DetalhesGira({
   function handleGiraSalva(nova: Gira) {
     setGira(nova)
     setModalEditarAberto(false)
+    router.refresh()
+  }
+
+  async function handleCancelar() {
+    if (
+      !confirm(
+        `Cancelar a gira "${gira.titulo}"?\n\nEla não aparecerá mais na lista pública e ninguém poderá reservar.\n\nVocê pode reverter mudando o status de volta.`
+      )
+    )
+      return
+
+    setProcessando(true)
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("giras")
+      .update({ status: "cancelada" })
+      .eq("id", gira.id)
+
+    setProcessando(false)
+
+    if (error) {
+      alert("Erro: " + error.message)
+      return
+    }
+
+    setGira({ ...gira, status: "cancelada" })
+    router.refresh()
+  }
+
+  async function handleDeletar() {
+    // Verifica se tem atendimentos ou reservas
+    const temAtendimentos = atendimentosIniciais.length > 0
+    const temReservas = reservasIniciais.length > 0
+
+    if (temAtendimentos || temReservas) {
+      alert(
+        `Não é possível deletar esta gira.\n\nEla tem:\n${temAtendimentos ? `- ${atendimentosIniciais.length} atendimento(s)\n` : ""}${temReservas ? `- ${reservasIniciais.length} reserva(s)\n` : ""}\nUse CANCELAR em vez de deletar.`
+      )
+      return
+    }
+
+    if (
+      !confirm(
+        `DELETAR permanentemente a gira "${gira.titulo}"?\n\nEssa ação NÃO pode ser desfeita.\n\nA imagem de divulgação também será removida.`
+      )
+    )
+      return
+
+    setProcessando(true)
+    const supabase = createClient()
+    const { error } = await supabase.from("giras").delete().eq("id", gira.id)
+
+    setProcessando(false)
+
+    if (error) {
+      alert("Erro: " + error.message)
+      return
+    }
+
+    router.push("/giras")
     router.refresh()
   }
 
@@ -198,14 +270,43 @@ export function DetalhesGira({
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <h1 className="text-2xl font-bold">{gira.titulo}</h1>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setModalEditarAberto(true)}
-            >
-              <Pencil className="h-4 w-4 mr-2" />
-              Editar
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalEditarAberto(true)}
+                disabled={processando}
+              >
+                <Pencil className="h-4 w-4 mr-2" />
+                Editar
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" disabled={processando}>
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {gira.status !== "cancelada" && (
+                    <DropdownMenuItem
+                      onClick={handleCancelar}
+                      className="text-amber-600"
+                    >
+                      <XCircle className="h-4 w-4 mr-2" />
+                      Cancelar gira
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleDeletar}
+                    className="text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Deletar permanentemente
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">

@@ -4,9 +4,24 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Sparkles, Pencil } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Plus,
+  Search,
+  Sparkles,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  Power,
+} from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { FormOrixa } from "./form-orixa"
-import { estiloCor } from "@/lib/cores"
 
 export type Orixa = {
   id: string
@@ -44,18 +59,22 @@ export function ListaOrixas({
 }) {
   const [orixas, setOrixas] = useState(orixasIniciais)
   const [busca, setBusca] = useState("")
+  const [filtroStatus, setFiltroStatus] = useState<"ativos" | "inativos" | "todos">(
+    "ativos"
+  )
   const [modalAberto, setModalAberto] = useState(false)
   const [orixaEditando, setOrixaEditando] = useState<Orixa | null>(null)
 
   const filtrados = useMemo(() => {
     return orixas.filter((o) => {
-      if (!o.ativo) return false
+      if (filtroStatus === "ativos" && !o.ativo) return false
+      if (filtroStatus === "inativos" && o.ativo) return false
       if (busca) {
         return o.nome.toLowerCase().includes(busca.toLowerCase())
       }
       return true
     })
-  }, [orixas, busca])
+  }, [orixas, busca, filtroStatus])
 
   function handleSalvo(novo: Orixa, editando: boolean) {
     if (editando) {
@@ -93,17 +112,63 @@ export function ListaOrixas({
     return `${dia} de ${MESES[mes - 1]}`
   }
 
+  async function handleToggleAtivo(o: Orixa) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("orixas")
+      .update({ ativo: !o.ativo })
+      .eq("id", o.id)
+
+    if (!error) {
+      setOrixas((prev) =>
+        prev.map((x) => (x.id === o.id ? { ...x, ativo: !x.ativo } : x))
+      )
+    }
+  }
+
+  async function handleDeletar(o: Orixa) {
+    if (
+      !confirm(
+        `Tem certeza que quer DELETAR permanentemente "${o.nome}"?\n\nIsso vai remover:\n- Vínculo com giras\n- Imagem do storage\n\nNão pode ser desfeito.\n\nSe quiser só "afastar", use DESATIVAR.`
+      )
+    )
+      return
+
+    const supabase = createClient()
+    const { error } = await supabase.from("orixas").delete().eq("id", o.id)
+
+    if (error) {
+      alert("Erro ao deletar: " + error.message)
+      return
+    }
+
+    setOrixas((prev) => prev.filter((x) => x.id !== o.id))
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nome..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-1 gap-2 max-w-xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <select
+            value={filtroStatus}
+            onChange={(e) =>
+              setFiltroStatus(e.target.value as typeof filtroStatus)
+            }
+            className="border rounded-md px-3 text-sm bg-background"
+          >
+            <option value="ativos">Ativos</option>
+            <option value="inativos">Inativos</option>
+            <option value="todos">Todos</option>
+          </select>
         </div>
 
         <Button onClick={handleNovo}>
@@ -114,7 +179,7 @@ export function ListaOrixas({
 
       <div className="text-sm text-muted-foreground">
         {filtrados.length}{" "}
-        {filtrados.length === 1 ? "orixá ativo" : "orixás ativos"}
+        {filtrados.length === 1 ? "orixá" : "orixás"}
       </div>
 
       {filtrados.length === 0 ? (
@@ -137,7 +202,9 @@ export function ListaOrixas({
           {filtrados.map((o) => (
             <div
               key={o.id}
-              className="border rounded-lg overflow-hidden group relative bg-card"
+              className={`border rounded-lg overflow-hidden bg-card group relative ${
+                !o.ativo ? "opacity-60" : ""
+              }`}
             >
               <div className="aspect-square bg-muted relative">
                 {o.imagem_url ? (
@@ -152,23 +219,55 @@ export function ListaOrixas({
                     <Sparkles className="h-16 w-16 text-muted-foreground/30" />
                   </div>
                 )}
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={() => handleEditar(o)}
-                  title="Editar"
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
+
+                {/* Menu de ações */}
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-8 w-8"
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleEditar(o)}>
+                        <Pencil className="h-4 w-4 mr-2" />
+                        Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleToggleAtivo(o)}>
+                        <Power className="h-4 w-4 mr-2" />
+                        {o.ativo ? "Desativar" : "Reativar"}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => handleDeletar(o)}
+                        className="text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Deletar permanentemente
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
+
               <div className="p-3 space-y-2">
-                <div>
-                  <h3 className="font-semibold">{o.nome}</h3>
-                  {o.saudacao && (
-                    <p className="text-xs text-muted-foreground italic">
-                      {o.saudacao}
-                    </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold truncate">{o.nome}</h3>
+                    {o.saudacao && (
+                      <p className="text-xs text-muted-foreground italic truncate">
+                        {o.saudacao}
+                      </p>
+                    )}
+                  </div>
+                  {!o.ativo && (
+                    <Badge variant="outline" className="text-xs shrink-0">
+                      Inativo
+                    </Badge>
                   )}
                 </div>
 
@@ -190,17 +289,42 @@ export function ListaOrixas({
                     )}
                   </p>
                 )}
-                             {o.cores && o.cores.length > 0 && (
+
+                {o.cores && o.cores.length > 0 && (
                   <div className="flex flex-wrap gap-1 pt-1">
-                    {o.cores.map((c, i) => (
+                    {o.cores.slice(0, 3).map((c, i) => (
                       <span
                         key={i}
                         className="text-xs rounded-full border px-2 py-0.5"
-                        style={estiloCor(c)}
+                        style={{
+                          backgroundColor:
+                            c === "branco"
+                              ? "#FFFFFF"
+                              : c === "preto"
+                              ? "#000000"
+                              : c === "vermelho"
+                              ? "#DC2626"
+                              : c === "azul"
+                              ? "#2563EB"
+                              : c === "verde"
+                              ? "#16A34A"
+                              : c === "amarelo"
+                              ? "#FACC15"
+                              : "#f3f4f6",
+                          color:
+                            c === "preto" || c === "vermelho" || c === "azul"
+                              ? "#FFFFFF"
+                              : "#111827",
+                        }}
                       >
                         {c}
                       </span>
                     ))}
+                    {o.cores.length > 3 && (
+                      <span className="text-xs text-muted-foreground">
+                        +{o.cores.length - 3}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
