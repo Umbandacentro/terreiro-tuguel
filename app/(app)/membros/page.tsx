@@ -1,11 +1,11 @@
-import { createClient } from '@/lib/supabase/server'
-import { ListaMembros } from '@/components/membros/lista-membros'
+import { createClient } from "@/lib/supabase/server"
+import { ListaMembros } from "@/components/membros/lista-membros"
 
 export default async function MembrosPage() {
   const supabase = await createClient()
 
   const { data: membros } = await supabase
-    .from('membros')
+    .from("membros")
     .select(`
       id,
       nome,
@@ -13,12 +13,18 @@ export default async function MembrosPage() {
       telefone,
       sexo,
       cep,
+      logradouro,
+      numero,
+      complemento,
+      bairro,
+      cidade,
+      estado,
       is_admin,
       ativo,
       pode_incorporar,
       pode_cambonear
     `)
-    .order('nome', { ascending: true })
+    .order("nome", { ascending: true })
 
   return (
     <div className="space-y-6">

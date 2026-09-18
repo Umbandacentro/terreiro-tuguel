@@ -111,7 +111,7 @@ export function FormMembro({
   const isAdmin = watch("is_admin")
   const ativo = watch("ativo")
 
-  // Carrega entidades e vínculos quando abre o modal
+  // Carrega entidades e vínculos quando abre
   useEffect(() => {
     if (!aberto) return
 
@@ -173,12 +173,12 @@ export function FormMembro({
         sexo: (membroParaEditar.sexo as "M" | "F") ?? undefined,
         telefone: membroParaEditar.telefone ?? "",
         cep: membroParaEditar.cep ?? "",
-        logradouro: "",
-        numero: "",
-        complemento: "",
-        bairro: "",
-        cidade: "",
-        estado: "",
+        logradouro: membroParaEditar.logradouro ?? "",
+        numero: membroParaEditar.numero ?? "",
+        complemento: membroParaEditar.complemento ?? "",
+        bairro: membroParaEditar.bairro ?? "",
+        cidade: membroParaEditar.cidade ?? "",
+        estado: membroParaEditar.estado ?? "",
         pode_incorporar: membroParaEditar.pode_incorporar,
         pode_cambonear: membroParaEditar.pode_cambonear,
         is_admin: membroParaEditar.is_admin,
@@ -304,7 +304,6 @@ export function FormMembro({
       }
       membroSalvo = atualizado as Membro
 
-      // Sincroniza entidades (apaga e recria)
       await supabase
         .from("membro_entidades")
         .delete()

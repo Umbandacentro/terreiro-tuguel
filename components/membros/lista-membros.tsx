@@ -4,7 +4,23 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, Users, Pencil } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Plus,
+  Search,
+  Users,
+  Pencil,
+  MoreVertical,
+  Trash2,
+  Power,
+} from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { FormMembro } from "./form-membro"
 
 export type Membro = {
@@ -27,12 +43,16 @@ export function ListaMembros({
 }) {
   const [membros, setMembros] = useState<Membro[]>(membrosIniciais)
   const [busca, setBusca] = useState("")
+  const [filtroStatus, setFiltroStatus] = useState<"ativos" | "inativos" | "todos">(
+    "ativos"
+  )
   const [modalAberto, setModalAberto] = useState(false)
   const [membroEditando, setMembroEditando] = useState<Membro | null>(null)
 
   const filtrados = useMemo(() => {
     return membros.filter((m) => {
-      if (!m.ativo) return false
+      if (filtroStatus === "ativos" && !m.ativo) return false
+      if (filtroStatus === "inativos" && m.ativo) return false
       if (busca) {
         const b = busca.toLowerCase()
         return (
@@ -43,7 +63,7 @@ export function ListaMembros({
       }
       return true
     })
-  }, [membros, busca])
+  }, [membros, busca, filtroStatus])
 
   function handleSalvo(novo: Membro, editando: boolean) {
     if (editando) {
@@ -76,17 +96,63 @@ export function ListaMembros({
     setMembroEditando(null)
   }
 
+  async function handleToggleAtivo(m: Membro) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("membros")
+      .update({ ativo: !m.ativo })
+      .eq("id", m.id)
+
+    if (!error) {
+      setMembros((prev) =>
+        prev.map((x) => (x.id === m.id ? { ...x, ativo: !x.ativo } : x))
+      )
+    }
+  }
+
+  async function handleDeletar(m: Membro) {
+    if (
+      !confirm(
+        `Tem certeza que quer DELETAR permanentemente "${m.nome}"?\n\nIsso vai remover:\n- Vínculos com entidades\n- Presença em giras\n- Registros de atendimentos\n\nNão pode ser desfeito.\n\nSe quiser só "afastar", use DESATIVAR.`
+      )
+    )
+      return
+
+    const supabase = createClient()
+    const { error } = await supabase.from("membros").delete().eq("id", m.id)
+
+    if (error) {
+      alert("Erro ao deletar: " + error.message)
+      return
+    }
+
+    setMembros((prev) => prev.filter((x) => x.id !== m.id))
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nome, e-mail ou telefone..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-1 gap-2 max-w-xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome, e-mail ou telefone..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <select
+            value={filtroStatus}
+            onChange={(e) =>
+              setFiltroStatus(e.target.value as typeof filtroStatus)
+            }
+            className="border rounded-md px-3 text-sm bg-background"
+          >
+            <option value="ativos">Ativos</option>
+            <option value="inativos">Inativos</option>
+            <option value="todos">Todos</option>
+          </select>
         </div>
 
         <Button onClick={handleNovo}>
@@ -97,7 +163,7 @@ export function ListaMembros({
 
       <div className="text-sm text-muted-foreground">
         {filtrados.length}{" "}
-        {filtrados.length === 1 ? "membro ativo" : "membros ativos"}
+        {filtrados.length === 1 ? "membro" : "membros"}
       </div>
 
       {filtrados.length === 0 ? (
@@ -124,7 +190,7 @@ export function ListaMembros({
                 <th className="text-left p-3 font-medium">E-mail</th>
                 <th className="text-left p-3 font-medium">Telefone</th>
                 <th className="text-left p-3 font-medium">Sexo</th>
-                <th className="text-left p-3 font-medium">Admin</th>
+                <th className="text-left p-3 font-medium">Funções</th>
                 <th className="text-left p-3 font-medium">Status</th>
                 <th className="text-right p-3 font-medium w-20">Ações</th>
               </tr>
@@ -132,7 +198,11 @@ export function ListaMembros({
             <tbody>
               {filtrados.map((m) => (
                 <tr key={m.id} className="border-b last:border-0">
-                  <td className="p-3 font-medium">{m.nome}</td>
+                  <td className="p-3 font-medium">
+                    <span className={!m.ativo ? "text-muted-foreground" : ""}>
+                      {m.nome}
+                    </span>
+                  </td>
                   <td className="p-3 text-muted-foreground">
                     {m.email ?? "—"}
                   </td>
@@ -141,11 +211,23 @@ export function ListaMembros({
                   </td>
                   <td className="p-3">{m.sexo ?? "—"}</td>
                   <td className="p-3">
-                    {m.is_admin ? (
-                      <Badge variant="default">Admin</Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">—</span>
-                    )}
+                    <div className="flex flex-wrap gap-1">
+                      {m.is_admin && (
+                        <Badge variant="default" className="text-xs">
+                          Admin
+                        </Badge>
+                      )}
+                      {m.pode_incorporar && (
+                        <Badge variant="secondary" className="text-xs">
+                          Médium
+                        </Badge>
+                      )}
+                      {m.pode_cambonear && (
+                        <Badge variant="outline" className="text-xs">
+                          Cambone
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="p-3">
                     {m.ativo ? (
@@ -155,14 +237,31 @@ export function ListaMembros({
                     )}
                   </td>
                   <td className="p-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEditar(m)}
-                      title="Editar"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEditar(m)}>
+                          <Pencil className="h-4 w-4 mr-2" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleToggleAtivo(m)}>
+                          <Power className="h-4 w-4 mr-2" />
+                          {m.ativo ? "Desativar" : "Reativar"}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => handleDeletar(m)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Deletar permanentemente
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </td>
                 </tr>
               ))}

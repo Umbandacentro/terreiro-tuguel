@@ -1,0 +1,404 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { reservarPublico, type ReservaPublicaResult } from "@/app/gira/[id]/actions"
+import { formatarCEP } from "@/lib/cep"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
+  CalendarDays,
+  Clock,
+  MapPin,
+  Users,
+  ArrowLeft,
+  CheckCircle2,
+  Loader2,
+  HelpCircle,
+  Lock,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
+
+type Gira = {
+  id: string
+  titulo: string
+  data: string
+  hora_inicio: string
+  hora_fim: string | null
+  local: string | null
+  tipo: string | null
+  status: string
+  capacidade_atendimentos: number | null
+  imagem_divulgacao_url: string | null
+  observacoes: string | null
+  orixa_id: string | null
+  linhas_dedicadas: string[] | null
+  orixas: { id: string; nome: string; imagem_url: string | null } | null
+}
+
+const CORES_STATUS: Record<string, string> = {
+  planejada: "bg-gray-100 text-gray-800 border-gray-300",
+  aberta: "bg-green-100 text-green-800 border-green-300",
+  lotada: "bg-amber-100 text-amber-800 border-amber-300",
+  realizada: "bg-blue-100 text-blue-800 border-blue-300",
+  cancelada: "bg-red-100 text-red-800 border-red-300",
+}
+
+export function DetalhesGiraPublica({
+  gira,
+  totalReservas,
+}: {
+  gira: Gira
+  totalReservas: number
+}) {
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [sucesso, setSucesso] = useState<{
+    numero: number
+    jaExistia: boolean
+  } | null>(null)
+
+  const [telefone, setTelefone] = useState("")
+  const [consentimento, setConsentimento] = useState(true)
+
+  function formatarData(data: string) {
+    const [ano, mes, dia] = data.split("-")
+    const meses = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+    ]
+    return `${dia} de ${meses[parseInt(mes) - 1]} de ${ano}`
+  }
+
+  function formatarTelefone(valor: string) {
+    const n = valor.replace(/\D/g, "").slice(0, 11)
+    if (n.length <= 2) return n
+    if (n.length <= 6) return `(${n.slice(0, 2)}) ${n.slice(2)}`
+    if (n.length <= 10)
+      return `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}`
+    return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setSalvando(true)
+    setErro(null)
+
+    const formData = new FormData(e.currentTarget)
+    formData.set("gira_id", gira.id)
+    formData.set("telefone", telefone)
+    formData.set("consentimento", consentimento ? "on" : "off")
+
+    const resultado: ReservaPublicaResult = await reservarPublico(formData)
+
+    setSalvando(false)
+
+    if ("error" in resultado) {
+      setErro(resultado.error)
+      return
+    }
+
+    setSucesso({
+      numero: resultado.numero,
+      jaExistia: resultado.jaExistia,
+    })
+  }
+
+  const hoje = new Date().toISOString().split("T")[0]
+  const podeReservar = gira.status === "aberta" && gira.data >= hoje
+  const lotada =
+    gira.capacidade_atendimentos !== null &&
+    totalReservas >= gira.capacidade_atendimentos
+
+  // Tela de sucesso
+  if (sucesso) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-green-600">
+              <CheckCircle2 className="h-6 w-6" />
+              {sucesso.jaExistia
+                ? "Você já tinha reserva!"
+                : "Reserva confirmada!"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 text-center">
+            <div>
+              <p className="text-sm text-muted-foreground mb-2">
+                Seu número de reserva é
+              </p>
+              <p className="text-5xl font-bold font-mono text-primary">
+                {sucesso.numero.toString().padStart(3, "0")}
+              </p>
+            </div>
+
+            <div className="border-t pt-4 space-y-2 text-sm text-left">
+              <p className="font-medium">O que acontece agora?</p>
+              <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                <li>
+                  Enviamos um <strong>link de acesso</strong> para seu e-mail
+                </li>
+                <li>Clique no link para acessar sua área</li>
+                <li>Lá você vê suas reservas e histórico</li>
+              </ol>
+            </div>
+
+            <Button asChild className="w-full">
+              <Link href="/">Voltar para a lista de giras</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar para giras
+        </Link>
+
+        {/* Header da gira */}
+        <div className="flex flex-col sm:flex-row gap-4 items-start">
+          {gira.imagem_divulgacao_url ? (
+            <div className="w-full sm:w-48 aspect-square sm:aspect-auto sm:h-48 rounded-lg overflow-hidden bg-muted shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={gira.imagem_divulgacao_url}
+                alt={gira.titulo}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="w-full sm:w-48 sm:h-48 rounded-lg bg-muted flex items-center justify-center shrink-0 aspect-square sm:aspect-auto">
+              <CalendarDays className="h-12 w-12 text-muted-foreground/30" />
+            </div>
+          )}
+
+          <div className="flex-1 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-2xl font-bold">{gira.titulo}</h1>
+              <Badge
+                variant="outline"
+                className={cn("border shrink-0", CORES_STATUS[gira.status])}
+              >
+                {gira.status}
+              </Badge>
+            </div>
+
+            <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <CalendarDays className="h-4 w-4" />
+                {formatarData(gira.data)}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="h-4 w-4" />
+                {gira.hora_inicio.substring(0, 5)}
+                {gira.hora_fim && ` - ${gira.hora_fim.substring(0, 5)}`}
+              </span>
+              {gira.local && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-4 w-4" />
+                  {gira.local}
+                </span>
+              )}
+              {gira.capacidade_atendimentos && (
+                <span className="flex items-center gap-1">
+                  <Users className="h-4 w-4" />
+                  {totalReservas} / {gira.capacidade_atendimentos} vagas
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {gira.tipo && <Badge variant="secondary">{gira.tipo}</Badge>}
+              {gira.orixas && (
+                <Badge variant="default">Homenagem: {gira.orixas.nome}</Badge>
+              )}
+              {gira.linhas_dedicadas?.map((l) => (
+                <Badge key={l} variant="outline">
+                  {l}
+                </Badge>
+              ))}
+            </div>
+
+            {gira.observacoes && (
+              <div className="border-t pt-3 mt-3">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+                  Observações
+                </p>
+                <p className="text-sm whitespace-pre-wrap">
+                  {gira.observacoes}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Form de reserva ou aviso */}
+        {podeReservar && !lotada ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Reservar atendimento</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Preencha seus dados. Você receberá um link de acesso por e-mail
+                para acompanhar sua reserva.
+              </p>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="md:col-span-2">
+                    <Label htmlFor="nome">Nome completo *</Label>
+                    <Input
+                      id="nome"
+                      name="nome"
+                      placeholder="Seu nome"
+                      required
+                      disabled={salvando}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="email">E-mail *</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="seu@email.com"
+                      required
+                      disabled={salvando}
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Você receberá o link de acesso neste e-mail
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="telefone">Telefone *</Label>
+                    <Input
+                      id="telefone"
+                      name="telefone"
+                      value={telefone}
+                      onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+                      placeholder="(11) 99999-9999"
+                      required
+                      disabled={salvando}
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Label htmlFor="data_nascimento">
+                      Data de nascimento *
+                    </Label>
+                    <Input
+                      id="data_nascimento"
+                      name="data_nascimento"
+                      type="date"
+                      required
+                      disabled={salvando}
+                    />
+                  </div>
+                </div>
+
+                <div className="border-t pt-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor="consentimento"
+                        className={
+                          consentimento ? "text-green-600" : "text-amber-600"
+                        }
+                      >
+                        Consentimento LGPD *
+                      </Label>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">
+                            <p className="text-xs">
+                              A LGPD exige consentimento explícito para
+                              armazenar seus dados pessoais e os registros de
+                              atendimento. Você pode solicitar a exclusão dos
+                              dados a qualquer momento.
+                            </p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                    <Switch
+                      id="consentimento"
+                      checked={consentimento}
+                      onCheckedChange={setConsentimento}
+                    />
+                  </div>
+                </div>
+
+                {erro && (
+                  <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
+                    {erro}
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  size="lg"
+                  disabled={salvando || !consentimento}
+                >
+                  {salvando ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Reservando...
+                    </>
+                  ) : (
+                    "Confirmar reserva"
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="p-8 text-center space-y-2">
+              <Lock className="h-12 w-12 mx-auto text-muted-foreground" />
+              <p className="font-medium">
+                {lotada
+                  ? "Esta gira já está lotada"
+                  : gira.status === "realizada"
+                  ? "Esta gira já foi realizada"
+                  : gira.status === "cancelada"
+                  ? "Esta gira foi cancelada"
+                  : "As reservas para esta gira estão encerradas"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Confira outras giras disponíveis
+              </p>
+              <Button asChild variant="outline">
+                <Link href="/">Ver outras giras</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  )
+}

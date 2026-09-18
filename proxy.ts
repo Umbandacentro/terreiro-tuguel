@@ -5,8 +5,12 @@ export async function proxy(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request)
 
   const { pathname } = request.nextUrl
-  const publicRoutes = ["/login", "/auth"]
-  const isPublic = publicRoutes.some((route) => pathname.startsWith(route))
+
+  // Rotas públicas (não precisam de login)
+  const publicRoutes = ["/", "/login", "/auth", "/gira"]
+  const isPublic = publicRoutes.some(
+    (route) => pathname === route || pathname.startsWith(route + "/")
+  )
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
@@ -14,7 +18,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Logado tentando acessar /login → manda pra raiz (que decide o perfil)
+  // Logado tentando acessar /login → manda pra raiz
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone()
     url.pathname = "/"
