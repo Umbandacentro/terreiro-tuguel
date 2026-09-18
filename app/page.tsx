@@ -9,9 +9,7 @@ export default async function Home() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Se logado, tenta achar perfil
   if (user) {
-    // Auto-vínculo via RPC (ignora RLS, vincula membros e consulentes órfãos)
     await supabase.rpc("vincular_usuario_logado")
 
     const { data: membro } = await supabase
@@ -29,39 +27,48 @@ export default async function Home() {
       .maybeSingle()
 
     if (consulente) redirect("/meus-atendimentos")
-
-    // Logado mas sem perfil → NÃO redireciona, mostra a lista
-    // (o usuário pode se cadastrar numa gira)
   }
 
-  // Mostra lista pública (pra todos: logado sem perfil, ou não logado)
-  const hoje = new Date()
-  const ha30Dias = new Date()
-  ha30Dias.setDate(hoje.getDate() - 30)
+  const hoje = new Date().toISOString().split("T")[0]
 
-  const { data: giras } = await supabase
+  const { data: girasAbertas } = await supabase
     .from("giras")
     .select(`
       id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
       imagem_divulgacao_url, capacidade_atendimentos, linhas_dedicadas,
       orixas:orixa_id (id, nome, imagem_url)
     `)
-    .gte("data", ha30Dias.toISOString().split("T")[0])
+    .eq("status", "aberta")
+    .gte("data", hoje)
+    .order("data", { ascending: true })
+
+  const { data: girasPassadas } = await supabase
+    .from("giras")
+    .select(`
+      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
+      imagem_divulgacao_url, capacidade_atendimentos, linhas_dedicadas,
+      orixas:orixa_id (id, nome, imagem_url)
+    `)
+    .in("status", ["realizada", "lotada"])
     .order("data", { ascending: false })
+    .limit(10)
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-6xl mx-auto p-6 space-y-6">
-        <div className="text-center space-y-2 py-8">
-          <h1 className="text-4xl font-bold">Terreiro</h1>
-          <p className="text-muted-foreground">
+      <div className="max-w-5xl mx-auto px-4 pt-2 pb-4 space-y-2">
+        <div className="text-center space-y-0">
+          <h1 className="text-2xl font-bold leading-tight">Terreiro</h1>
+          <p className="text-xs text-muted-foreground">
             Confira as próximas giras e reserve seu atendimento
           </p>
         </div>
 
-        <ListaGirasPublica girasIniciais={giras ?? []} />
+        <ListaGirasPublica
+          girasAbertasIniciais={girasAbertas ?? []}
+          girasPassadasIniciais={girasPassadas ?? []}
+        />
 
-        <div className="text-center text-xs text-muted-foreground pt-8">
+        <div className="text-center text-xs text-muted-foreground pt-3">
           <a href="/login" className="hover:underline">
             Já tem cadastro? Faça login
           </a>

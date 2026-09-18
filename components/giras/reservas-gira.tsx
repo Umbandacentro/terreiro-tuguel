@@ -39,6 +39,7 @@ import {
   UserX,
   RotateCcw,
   Search,
+  Star,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -54,6 +55,9 @@ type Reserva = {
     sexo: string | null
     telefone: string | null
     email: string | null
+    prioridade: boolean
+    motivo_prioridade: string | null
+    consentimento_nivel: string | null
   } | null
 }
 
@@ -63,6 +67,9 @@ type Consulente = {
   sexo: string | null
   telefone: string | null
   email: string | null
+  prioridade: boolean
+  motivo_prioridade: string | null
+  consentimento_nivel: string | null
 }
 
 const CORES_STATUS: Record<string, string> = {
@@ -112,14 +119,21 @@ export function ReservasGira({
     (r) => r.status !== "cancelada"
   ).length
 
-  const filtradas = reservas.filter((r) => {
-    if (!busca) return true
-    const b = busca.toLowerCase()
-    return (
-      (r.consulentes?.nome.toLowerCase().includes(b) ?? false) ||
-      (r.numero?.toString().includes(busca) ?? false)
-    )
-  })
+  const filtradas = reservas
+    .filter((r) => {
+      if (!busca) return true
+      const b = busca.toLowerCase()
+      return (
+        (r.consulentes?.nome.toLowerCase().includes(b) ?? false) ||
+        (r.numero?.toString().includes(busca) ?? false)
+      )
+    })
+    .sort((a, b) => {
+      const aPrior = a.consulentes?.prioridade ? 1 : 0
+      const bPrior = b.consulentes?.prioridade ? 1 : 0
+      if (aPrior !== bPrior) return bPrior - aPrior
+      return (a.numero ?? 0) - (b.numero ?? 0)
+    })
 
   async function recarregar() {
     const supabase = createClient()
@@ -127,7 +141,7 @@ export function ReservasGira({
       .from("reservas")
       .select(`
         id, numero, horario, status, observacoes,
-        consulentes:consulente_id (id, nome, sexo, telefone, email)
+        consulentes:consulente_id (id, nome, sexo, telefone, email, prioridade, motivo_prioridade, consentimento_nivel)
       `)
       .eq("gira_id", giraId)
       .order("numero", { ascending: true })
@@ -209,7 +223,6 @@ export function ReservasGira({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
         <div className="text-sm text-muted-foreground">
           <strong>{totalAtivas}</strong>{" "}
@@ -226,7 +239,6 @@ export function ReservasGira({
         </Button>
       </div>
 
-      {/* Busca */}
       {reservas.length > 0 && (
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -245,7 +257,6 @@ export function ReservasGira({
         </div>
       )}
 
-      {/* Lista */}
       {filtradas.length === 0 ? (
         <div className="border rounded-lg p-12 text-center space-y-3">
           <UserPlus className="h-12 w-12 mx-auto text-muted-foreground" />
@@ -277,7 +288,15 @@ export function ReservasGira({
                     </span>
                   </td>
                   <td className="p-3 font-medium">
-                    {r.consulentes?.nome ?? "—"}
+                    <div className="flex items-center gap-2">
+                      {r.consulentes?.nome ?? "—"}
+                      {r.consulentes?.prioridade && (
+                        <Badge className="bg-amber-500 text-white gap-1 text-xs">
+                          <Star className="h-3 w-3 fill-white" />
+                          Prioritário
+                        </Badge>
+                      )}
+                    </div>
                   </td>
                   <td className="p-3 text-muted-foreground text-sm">
                     {r.consulentes?.telefone ?? "—"}
@@ -331,16 +350,17 @@ export function ReservasGira({
                             </DropdownMenuItem>
                           </>
                         )}
-                        {r.status !== "cancelada" && r.status !== "pendente" && (
-                          <DropdownMenuItem
-                            onClick={() =>
-                              handleMudarStatus(r.id, "pendente")
-                            }
-                          >
-                            <RotateCcw className="h-4 w-4 mr-2" />
-                            Voltar para pendente
-                          </DropdownMenuItem>
-                        )}
+                        {r.status !== "cancelada" &&
+                          r.status !== "pendente" && (
+                            <DropdownMenuItem
+                              onClick={() =>
+                                handleMudarStatus(r.id, "pendente")
+                              }
+                            >
+                              <RotateCcw className="h-4 w-4 mr-2" />
+                              Voltar para pendente
+                            </DropdownMenuItem>
+                          )}
                         {r.status !== "cancelada" && (
                           <>
                             <DropdownMenuSeparator />

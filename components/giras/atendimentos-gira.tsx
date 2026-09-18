@@ -11,7 +11,6 @@ import {
   User,
   Sparkles,
   CheckCircle2,
-  Pencil,
   Clock,
 } from "lucide-react"
 import { FormAtendimento } from "./form-atendimento"
@@ -54,6 +53,8 @@ type Reserva = {
     telefone: string | null
     email: string | null
     prioridade: boolean
+    motivo_prioridade: string | null
+    consentimento_nivel: string | null
   } | null
 }
 
@@ -90,6 +91,7 @@ export function AtendimentosGira({
   todasEntidades,
   membroEntidades,
   todosMembros,
+  linhasDedicadas,
 }: {
   giraId: string
   atendimentosIniciais: Atendimento[]
@@ -98,6 +100,7 @@ export function AtendimentosGira({
   todasEntidades: Entidade[]
   membroEntidades: MembroEntidade[]
   todosMembros: Membro[]
+  linhasDedicadas: string[]
 }) {
   const [atendimentos, setAtendimentos] =
     useState<Atendimento[]>(atendimentosIniciais)
@@ -118,7 +121,6 @@ export function AtendimentosGira({
   }, [atendimentos, busca])
 
   const reservasElegiveis = useMemo(() => {
-    // Reservas que ainda não têm atendimento registrado
     const idsComAtendimento = new Set(
       atendimentos.map((a) => a.consulente?.id).filter(Boolean)
     )
@@ -130,25 +132,16 @@ export function AtendimentosGira({
     )
   }, [reservas, atendimentos])
 
-  async function recarregar() {
-    // Recarrega via router refresh (simples)
-    window.location.reload()
-  }
-
   function handleNovo() {
     setReservaSelecionada(null)
     setModalAberto(true)
   }
 
-  function handleRegistrar(reserva: Reserva) {
-    setReservaSelecionada(reserva)
-    setModalAberto(true)
-  }
-
-  function handleSalvo() {
+  function handleSalvo(novoAtendimento: Atendimento) {
+    // Adiciona o novo atendimento no topo da lista (ordem decrescente)
+    setAtendimentos((prev) => [novoAtendimento, ...prev])
     setModalAberto(false)
     setReservaSelecionada(null)
-    window.location.reload()
   }
 
   return (
@@ -232,9 +225,7 @@ export function AtendimentosGira({
                         {a.entidade.linha && ` (${a.entidade.linha})`}
                       </span>
                     )}
-                    {a.cambone && (
-                      <span>Cambone: {a.cambone.nome}</span>
-                    )}
+                    {a.cambone && <span>Cambone: {a.cambone.nome}</span>}
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {new Date(a.data_hora).toLocaleTimeString("pt-BR", {
@@ -296,6 +287,7 @@ export function AtendimentosGira({
         todasEntidades={todasEntidades}
         membroEntidades={membroEntidades}
         todosMembros={todosMembros}
+        linhasDedicadas={linhasDedicadas}
       />
     </div>
   )

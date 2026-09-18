@@ -7,7 +7,7 @@ export default async function ConsulentesPage() {
   const { data: consulentes } = await supabase
     .from("consulentes")
     .select(
-      "id, nome, email, telefone, sexo, cep, logradouro, numero, complemento, bairro, cidade, estado, data_nascimento, prioridade, motivo_prioridade, consentimento_lgpd, ativo"
+      "id, nome, email, telefone, sexo, cep, logradouro, numero, complemento, bairro, cidade, estado, data_nascimento, prioridade, motivo_prioridade, is_membro, consentimento_lgpd, consentimento_nivel, ativo"
     )
     .order("nome", { ascending: true })
 

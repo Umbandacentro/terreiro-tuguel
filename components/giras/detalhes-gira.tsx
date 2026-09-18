@@ -67,6 +67,8 @@ type Reserva = {
     telefone: string | null
     email: string | null
     prioridade: boolean
+    motivo_prioridade: string | null
+    consentimento_nivel: string | null
   } | null
 }
 
@@ -77,6 +79,8 @@ type Consulente = {
   telefone: string | null
   email: string | null
   prioridade: boolean
+  motivo_prioridade: string | null
+  consentimento_nivel: string | null
 }
 
 type Atendimento = {
@@ -206,7 +210,6 @@ export function DetalhesGira({
   }
 
   async function handleDeletar() {
-    // Verifica se tem atendimentos ou reservas
     const temAtendimentos = atendimentosIniciais.length > 0
     const temReservas = reservasIniciais.length > 0
 
@@ -464,6 +467,7 @@ export function DetalhesGira({
           todasEntidades={todasEntidades}
           membroEntidades={membroEntidades}
           todosMembros={todosMembros}
+          linhasDedicadas={gira.linhas_dedicadas ?? []}
         />
       )}
 

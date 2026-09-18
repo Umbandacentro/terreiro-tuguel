@@ -25,6 +25,7 @@ export type Consulente = {
   motivo_prioridade: string | null
   is_membro: boolean
   consentimento_lgpd: boolean
+  consentimento_nivel: string | null
   ativo: boolean
 }
 
@@ -33,6 +34,18 @@ const LABEL_MOTIVO: Record<string, string> = {
   gestante: "Gestante",
   pcd: "PCD",
   outro: "Prioritário",
+}
+
+const LABEL_LGPD: Record<string, string> = {
+  completo: "Completo",
+  parcial: "Parcial",
+  negado: "Negado",
+}
+
+const CORES_LGPD: Record<string, string> = {
+  completo: "bg-green-100 text-green-800 border-green-300",
+  parcial: "bg-amber-100 text-amber-800 border-amber-300",
+  negado: "bg-red-100 text-red-800 border-red-300",
 }
 
 export function ListaConsulentes({
@@ -202,11 +215,14 @@ export function ListaConsulentes({
                     )}
                   </td>
                   <td className="p-3">
-                    {c.consentimento_lgpd ? (
-                      <Badge variant="secondary">OK</Badge>
-                    ) : (
-                      <Badge variant="outline">Pendente</Badge>
-                    )}
+                    <Badge
+                      variant="outline"
+                      className={
+                        CORES_LGPD[c.consentimento_nivel ?? "negado"] ?? ""
+                      }
+                    >
+                      {LABEL_LGPD[c.consentimento_nivel ?? "negado"] ?? "—"}
+                    </Badge>
                   </td>
                   <td className="p-3 text-right">
                     <Button

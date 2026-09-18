@@ -31,7 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Loader2, Search, HelpCircle, Star } from "lucide-react"
+import { Loader2, Search, HelpCircle, Star, AlertTriangle } from "lucide-react"
 import type { Consulente } from "./lista-consulentes"
 
 const MOTIVOS_PRIORIDADE = [
@@ -39,6 +39,24 @@ const MOTIVOS_PRIORIDADE = [
   { valor: "gestante", label: "Gestante" },
   { valor: "pcd", label: "Pessoa com Deficiência (PCD)" },
   { valor: "outro", label: "Outro" },
+]
+
+const NIVEIS_LGPD = [
+  {
+    valor: "completo",
+    label: "Completo",
+    desc: "Autorizo armazenar dados e histórico de atendimentos",
+  },
+  {
+    valor: "parcial",
+    label: "Parcial",
+    desc: "Autorizo armazenar apenas meus dados de contato (sem atendimentos)",
+  },
+  {
+    valor: "negado",
+    label: "Negado",
+    desc: "Não autorizo armazenar histórico de atendimentos",
+  },
 ]
 
 const schema = z.object({
@@ -56,7 +74,7 @@ const schema = z.object({
   estado: z.string().optional(),
   prioridade: z.boolean(),
   motivo_prioridade: z.string().optional(),
-  consentimento_lgpd: z.boolean(),
+  consentimento_nivel: z.enum(["completo", "parcial", "negado"]),
   ativo: z.boolean(),
 })
 
@@ -115,7 +133,7 @@ export function FormConsulente({
       estado: "",
       prioridade: false,
       motivo_prioridade: "",
-      consentimento_lgpd: true,
+      consentimento_nivel: "completo",
       ativo: true,
     },
   })
@@ -124,7 +142,7 @@ export function FormConsulente({
   const dataNascimento = watch("data_nascimento")
   const prioridade = watch("prioridade")
   const motivoPrioridade = watch("motivo_prioridade")
-  const consentimento = watch("consentimento_lgpd")
+  const consentimentoNivel = watch("consentimento_nivel")
   const ativo = watch("ativo")
   const sexo = watch("sexo")
 
@@ -160,7 +178,11 @@ export function FormConsulente({
         estado: consulenteParaEditar.estado ?? "",
         prioridade: consulenteParaEditar.prioridade,
         motivo_prioridade: consulenteParaEditar.motivo_prioridade ?? "",
-        consentimento_lgpd: consulenteParaEditar.consentimento_lgpd,
+        consentimento_nivel:
+          (consulenteParaEditar.consentimento_nivel as
+            | "completo"
+            | "parcial"
+            | "negado") ?? "completo",
         ativo: consulenteParaEditar.ativo,
       })
       if (consulenteParaEditar.data_nascimento) {
@@ -182,7 +204,7 @@ export function FormConsulente({
         estado: "",
         prioridade: false,
         motivo_prioridade: "",
-        consentimento_lgpd: true,
+        consentimento_nivel: "completo",
         ativo: true,
       })
       setIdadeCalculada(null)
@@ -220,14 +242,6 @@ export function FormConsulente({
   }
 
   async function onSubmit(data: FormData) {
-    if (!data.consentimento_lgpd) {
-      setErro(
-        "É necessário o consentimento LGPD para cadastrar. Ligue o switch de 'Consentimento LGPD'."
-      )
-      window.scrollTo({ top: 0, behavior: "smooth" })
-      return
-    }
-
     if (data.prioridade && !data.motivo_prioridade) {
       setErro("Selecione o motivo da prioridade")
       window.scrollTo({ top: 0, behavior: "smooth" })
@@ -261,6 +275,8 @@ export function FormConsulente({
       return
     }
 
+    const consentimentoLgpd = data.consentimento_nivel !== "negado"
+
     const payload = {
       nome: data.nome,
       email: data.email,
@@ -278,7 +294,8 @@ export function FormConsulente({
       motivo_prioridade: data.prioridade
         ? data.motivo_prioridade || null
         : null,
-      consentimento_lgpd: true,
+      consentimento_lgpd: consentimentoLgpd,
+      consentimento_nivel: data.consentimento_nivel,
       ativo: data.ativo,
     }
 
@@ -303,7 +320,9 @@ export function FormConsulente({
         .from("consulentes")
         .insert({
           ...payload,
-          consentimento_em: new Date().toISOString(),
+          consentimento_em: consentimentoLgpd
+            ? new Date().toISOString()
+            : null,
           terreiro_id: meuMembro.terreiro_id,
         })
         .select()
@@ -535,46 +554,75 @@ export function FormConsulente({
                 </Select>
               </div>
             )}
+          </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor="consentimento_lgpd"
-                  className={
-                    consentimento ? "text-green-600" : "text-amber-600"
-                  }
-                >
-                  Consentimento LGPD *
-                </Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      <p className="text-xs">
-                        A LGPD exige consentimento explícito do consulente para
-                        armazenar dados pessoais e registros de atendimento. O
-                        consulente pode solicitar a exclusão dos dados a
-                        qualquer momento.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </div>
-              <Switch
-                id="consentimento_lgpd"
-                checked={consentimento}
-                onCheckedChange={(v) => setValue("consentimento_lgpd", v)}
-              />
+          <div className="border-t pt-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-medium">Consentimento LGPD *</h3>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p className="text-xs">
+                      A LGPD exige consentimento explícito do consulente.
+                      Escolha o nível conforme a autorização dada pela pessoa.
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
 
-            {!consentimento && (
-              <p className="text-xs text-amber-600">
-                ⚠️ O consentimento é obrigatório para prosseguir
-              </p>
-            )}
+            <div className="space-y-2">
+              {NIVEIS_LGPD.map((n) => (
+                <label
+                  key={n.valor}
+                  className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3 transition-colors ${
+                    consentimentoNivel === n.valor
+                      ? n.valor === "completo"
+                        ? "border-green-500 bg-green-50 dark:bg-green-950"
+                        : n.valor === "parcial"
+                        ? "border-amber-500 bg-amber-50 dark:bg-amber-950"
+                        : "border-red-500 bg-red-50 dark:bg-red-950"
+                      : "border-border hover:bg-accent/50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="consentimento_nivel"
+                    value={n.valor}
+                    checked={consentimentoNivel === n.valor}
+                    onChange={() =>
+                      setValue(
+                        "consentimento_nivel",
+                        n.valor as "completo" | "parcial" | "negado"
+                      )
+                    }
+                    className="mt-0.5"
+                  />
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">{n.label}</p>
+                    <p className="text-xs text-muted-foreground">{n.desc}</p>
+                  </div>
+                </label>
+              ))}
+            </div>
 
+            {consentimentoNivel !== "completo" && (
+              <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-3">
+                <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+                <p className="text-xs text-amber-800 dark:text-amber-200">
+                  Este consulente{" "}
+                  <strong>não poderá ter atendimentos registrados</strong>{" "}
+                  enquanto o consentimento for{" "}
+                  {consentimentoNivel === "parcial" ? "parcial" : "negado"}.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t pt-4">
             <div className="flex items-center justify-between">
               <Label htmlFor="ativo">Ativo</Label>
               <Switch

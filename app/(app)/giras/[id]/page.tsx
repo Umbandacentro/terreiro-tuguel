@@ -50,14 +50,14 @@ export default async function GiraDetalhePage({
     .from("reservas")
     .select(`
       id, numero, horario, status, observacoes,
-      consulentes:consulente_id (id, nome, sexo, telefone, email, prioridade)
+      consulentes:consulente_id (id, nome, sexo, telefone, email, prioridade, motivo_prioridade, consentimento_nivel)
     `)
     .eq("gira_id", id)
     .order("numero", { ascending: true })
 
   const { data: todosConsulentes } = await supabase
     .from("consulentes")
-    .select("id, nome, sexo, telefone, email, prioridade")
+    .select("id, nome, sexo, telefone, email, prioridade, motivo_prioridade, consentimento_nivel")
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
