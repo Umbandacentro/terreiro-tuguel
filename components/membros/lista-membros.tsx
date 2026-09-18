@@ -30,6 +30,12 @@ export type Membro = {
   telefone: string | null
   sexo: string | null
   cep: string | null
+  logradouro: string | null
+  numero: string | null
+  complemento: string | null
+  bairro: string | null
+  cidade: string | null
+  estado: string | null
   is_admin: boolean
   ativo: boolean
   pode_incorporar: boolean
@@ -162,8 +168,7 @@ export function ListaMembros({
       </div>
 
       <div className="text-sm text-muted-foreground">
-        {filtrados.length}{" "}
-        {filtrados.length === 1 ? "membro" : "membros"}
+        {filtrados.length} {filtrados.length === 1 ? "membro" : "membros"}
       </div>
 
       {filtrados.length === 0 ? (

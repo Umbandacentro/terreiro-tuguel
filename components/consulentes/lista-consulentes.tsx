@@ -23,6 +23,7 @@ export type Consulente = {
   data_nascimento: string | null
   prioridade: boolean
   motivo_prioridade: string | null
+  is_membro: boolean
   consentimento_lgpd: boolean
   ativo: boolean
 }
@@ -41,6 +42,9 @@ export function ListaConsulentes({
 }) {
   const [consulentes, setConsulentes] = useState(consulentesIniciais)
   const [busca, setBusca] = useState("")
+  const [filtroTipo, setFiltroTipo] = useState<"todos" | "externos" | "membros">(
+    "todos"
+  )
   const [modalAberto, setModalAberto] = useState(false)
   const [consulenteEditando, setConsulenteEditando] =
     useState<Consulente | null>(null)
@@ -48,6 +52,8 @@ export function ListaConsulentes({
   const filtrados = useMemo(() => {
     return consulentes.filter((c) => {
       if (!c.ativo) return false
+      if (filtroTipo === "externos" && c.is_membro) return false
+      if (filtroTipo === "membros" && !c.is_membro) return false
       if (busca) {
         const b = busca.toLowerCase()
         return (
@@ -58,7 +64,7 @@ export function ListaConsulentes({
       }
       return true
     })
-  }, [consulentes, busca])
+  }, [consulentes, busca, filtroTipo])
 
   function handleSalvo(novo: Consulente, editando: boolean) {
     if (editando) {
@@ -94,14 +100,27 @@ export function ListaConsulentes({
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar por nome, e-mail ou telefone..."
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-1 gap-2 max-w-xl">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por nome, e-mail ou telefone..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <select
+            value={filtroTipo}
+            onChange={(e) =>
+              setFiltroTipo(e.target.value as typeof filtroTipo)
+            }
+            className="border rounded-md px-3 text-sm bg-background"
+          >
+            <option value="todos">Todos</option>
+            <option value="externos">Externos</option>
+            <option value="membros">Membros</option>
+          </select>
         </div>
 
         <Button onClick={handleNovo}>
@@ -112,7 +131,7 @@ export function ListaConsulentes({
 
       <div className="text-sm text-muted-foreground">
         {filtrados.length}{" "}
-        {filtrados.length === 1 ? "consulente ativo" : "consulentes ativos"}
+        {filtrados.length === 1 ? "consulente" : "consulentes"}
       </div>
 
       {filtrados.length === 0 ? (
@@ -148,7 +167,16 @@ export function ListaConsulentes({
             <tbody>
               {filtrados.map((c) => (
                 <tr key={c.id} className="border-b last:border-0">
-                  <td className="p-3 font-medium">{c.nome}</td>
+                  <td className="p-3 font-medium">
+                    <div className="flex items-center gap-2">
+                      {c.nome}
+                      {c.is_membro && (
+                        <Badge variant="secondary" className="text-xs">
+                          Membro
+                        </Badge>
+                      )}
+                    </div>
+                  </td>
                   <td className="p-3 text-muted-foreground">
                     {c.email ?? "—"}
                   </td>

@@ -25,7 +25,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Loader2, Search } from "lucide-react"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { Loader2, Search, HelpCircle } from "lucide-react"
 import type { Membro } from "./lista-membros"
 
 const schema = z.object({
@@ -44,6 +50,7 @@ const schema = z.object({
   pode_cambonear: z.boolean(),
   is_admin: z.boolean(),
   ativo: z.boolean(),
+  tambem_consulente: z.boolean(),
 })
 
 type FormData = z.infer<typeof schema>
@@ -101,6 +108,7 @@ export function FormMembro({
       pode_cambonear: true,
       is_admin: false,
       ativo: true,
+      tambem_consulente: true,
     },
   })
 
@@ -110,6 +118,7 @@ export function FormMembro({
   const podeCambonear = watch("pode_cambonear")
   const isAdmin = watch("is_admin")
   const ativo = watch("ativo")
+  const tambemConsulente = watch("tambem_consulente")
 
   // Carrega entidades e vínculos quando abre
   useEffect(() => {
@@ -183,6 +192,7 @@ export function FormMembro({
         pode_cambonear: membroParaEditar.pode_cambonear,
         is_admin: membroParaEditar.is_admin,
         ativo: membroParaEditar.ativo,
+        tambem_consulente: true,
       })
     } else if (aberto && !membroParaEditar) {
       reset({
@@ -201,6 +211,7 @@ export function FormMembro({
         pode_cambonear: true,
         is_admin: false,
         ativo: true,
+        tambem_consulente: true,
       })
     }
   }, [aberto, membroParaEditar, reset])
@@ -239,6 +250,80 @@ export function FormMembro({
     setEntidadesSelecionadas((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     )
+  }
+
+  async function sincronizarConsulente(
+    supabase: ReturnType<typeof createClient>,
+    dados: {
+      nome: string
+      email: string
+      sexo: string
+      telefone: string | null
+      cep: string | null
+      logradouro: string | null
+      numero: string | null
+      complemento: string | null
+      bairro: string | null
+      cidade: string | null
+      estado: string | null
+      ativo: boolean
+    },
+    terreiroId: string,
+    userId: string | null
+  ) {
+    // Verifica se já existe consulente com esse e-mail
+    const { data: existente } = await supabase
+      .from("consulentes")
+      .select("id, user_id")
+      .eq("terreiro_id", terreiroId)
+      .eq("email", dados.email)
+      .maybeSingle()
+
+    if (existente) {
+      // Atualiza (sincroniza)
+      await supabase
+        .from("consulentes")
+        .update({
+          nome: dados.nome,
+          sexo: dados.sexo,
+          telefone: dados.telefone,
+          cep: dados.cep,
+          logradouro: dados.logradouro,
+          numero: dados.numero,
+          complemento: dados.complemento,
+          bairro: dados.bairro,
+          cidade: dados.cidade,
+          estado: dados.estado,
+          ativo: dados.ativo,
+          is_membro: true,
+          // Só preenche user_id se estiver vazio (não sobrescreve)
+          ...(existente.user_id === null && userId
+            ? { user_id: userId }
+            : {}),
+        })
+        .eq("id", existente.id)
+    } else {
+      // Cria novo
+      await supabase.from("consulentes").insert({
+        terreiro_id: terreiroId,
+        user_id: userId,
+        nome: dados.nome,
+        email: dados.email,
+        sexo: dados.sexo,
+        telefone: dados.telefone,
+        cep: dados.cep,
+        logradouro: dados.logradouro,
+        numero: dados.numero,
+        complemento: dados.complemento,
+        bairro: dados.bairro,
+        cidade: dados.cidade,
+        estado: dados.estado,
+        ativo: dados.ativo,
+        is_membro: true,
+        consentimento_lgpd: true,
+        consentimento_em: new Date().toISOString(),
+      })
+    }
   }
 
   async function onSubmit(data: FormData) {
@@ -288,6 +373,7 @@ export function FormMembro({
     }
 
     let membroSalvo: Membro
+    let userIdMembro: string | null = null
 
     if (editando && membroParaEditar) {
       const { data: atualizado, error } = await supabase
@@ -304,6 +390,15 @@ export function FormMembro({
       }
       membroSalvo = atualizado as Membro
 
+      // Busca o user_id do membro atualizado
+      const { data: membroComUserId } = await supabase
+        .from("membros")
+        .select("user_id")
+        .eq("id", membroParaEditar.id)
+        .single()
+
+      userIdMembro = membroComUserId?.user_id ?? null
+
       await supabase
         .from("membro_entidades")
         .delete()
@@ -315,6 +410,29 @@ export function FormMembro({
             membro_id: membroParaEditar.id,
             entidade_id: eid,
           }))
+        )
+      }
+
+      // Sincroniza consulente se marcado
+      if (data.tambem_consulente) {
+        await sincronizarConsulente(
+          supabase,
+          {
+            nome: data.nome,
+            email: data.email,
+            sexo: data.sexo,
+            telefone: data.telefone || null,
+            cep: data.cep || null,
+            logradouro: data.logradouro || null,
+            numero: data.numero || null,
+            complemento: data.complemento || null,
+            bairro: data.bairro || null,
+            cidade: data.cidade || null,
+            estado: data.estado || null,
+            ativo: data.ativo,
+          },
+          meuMembro.terreiro_id,
+          userIdMembro
         )
       }
     } else {
@@ -333,6 +451,7 @@ export function FormMembro({
         return
       }
       membroSalvo = novo as Membro
+      userIdMembro = novo.user_id ?? null
 
       if (entidadesSelecionadas.length > 0) {
         await supabase.from("membro_entidades").insert(
@@ -340,6 +459,29 @@ export function FormMembro({
             membro_id: novo.id,
             entidade_id: eid,
           }))
+        )
+      }
+
+      // Cria consulente se marcado
+      if (data.tambem_consulente) {
+        await sincronizarConsulente(
+          supabase,
+          {
+            nome: data.nome,
+            email: data.email,
+            sexo: data.sexo,
+            telefone: data.telefone || null,
+            cep: data.cep || null,
+            logradouro: data.logradouro || null,
+            numero: data.numero || null,
+            complemento: data.complemento || null,
+            bairro: data.bairro || null,
+            cidade: data.cidade || null,
+            estado: data.estado || null,
+            ativo: data.ativo,
+          },
+          meuMembro.terreiro_id,
+          userIdMembro
         )
       }
     }
@@ -575,6 +717,35 @@ export function FormMembro({
               )}
             </div>
           )}
+
+          <div className="border-t pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="tambem_consulente">
+                  Também é consulente
+                </Label>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      <p className="text-xs">
+                        Cria automaticamente um registro de consulente com os
+                        mesmos dados (se ainda não existir). Assim esta pessoa
+                        pode ser reservada e atendida numa gira.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <Switch
+                id="tambem_consulente"
+                checked={tambemConsulente}
+                onCheckedChange={(v) => setValue("tambem_consulente", v)}
+              />
+            </div>
+          </div>
 
           {erro && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
