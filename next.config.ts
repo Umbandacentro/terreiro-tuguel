@@ -2,12 +2,8 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   typescript: {
-    // Desabilita verificação de tipos durante o build
-    // (o Next.js em dev não verifica, mas na Vercel sim)
+    // Ignora erros de tipo no build (Next.js 16 não permite mais 'eslint' aqui)
     ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
 }
 

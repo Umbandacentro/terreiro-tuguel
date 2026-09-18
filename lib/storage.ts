@@ -46,6 +46,48 @@ export async function uploadImagem(
   }
 }
 
+export async function uploadAudio(
+  arquivo: File,
+  terreiroId: string
+): Promise<{ url: string; path: string; duracaoSeg: number } | null> {
+  try {
+    const supabase = createClient()
+
+    // Limite de 10MB para áudio
+    if (arquivo.size > 10 * 1024 * 1024) {
+      console.error("Áudio muito grande (máx 10MB)")
+      return null
+    }
+
+    const ext = arquivo.name.split(".").pop()?.toLowerCase() || "mp3"
+    const nomeArquivo = `${crypto.randomUUID()}.${ext}`
+    const path = `pontos-cantados/${terreiroId}/${nomeArquivo}`
+
+    const { error } = await supabase.storage
+      .from("imagens")
+      .upload(path, arquivo, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: arquivo.type,
+      })
+
+    if (error) {
+      console.error("Erro no upload de áudio:", error)
+      return null
+    }
+
+    const { data } = supabase.storage.from("imagens").getPublicUrl(path)
+
+    // Tenta descobrir a duração
+    const duracaoSeg = await obterDuracaoAudio(data.publicUrl)
+
+    return { url: data.publicUrl, path, duracaoSeg }
+  } catch (err) {
+    console.error("Erro ao processar áudio:", err)
+    return null
+  }
+}
+
 export async function deletarImagem(path: string): Promise<boolean> {
   try {
     const supabase = createClient()
@@ -61,4 +103,23 @@ export function pathFromUrl(url: string): string | null {
   const idx = url.indexOf(marker)
   if (idx === -1) return null
   return url.substring(idx + marker.length)
+}
+
+function obterDuracaoAudio(url: string): Promise<number> {
+  return new Promise((resolve) => {
+    const audio = new Audio()
+    audio.preload = "metadata"
+    audio.onloadedmetadata = () => {
+      resolve(Math.round(audio.duration || 0))
+    }
+    audio.onerror = () => resolve(0)
+    audio.src = url
+  })
+}
+
+export function formatarDuracao(seg: number): string {
+  if (!seg) return ""
+  const min = Math.floor(seg / 60)
+  const s = seg % 60
+  return `${min}:${s.toString().padStart(2, "0")}`
 }
