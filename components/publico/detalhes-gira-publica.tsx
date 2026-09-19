@@ -7,6 +7,8 @@ import {
   reservarComoLogado,
   type ReservaPublicaResult,
 } from "@/app/gira/[id]/actions"
+import { compartilhar } from "@/lib/share"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -34,6 +36,7 @@ import {
   Check,
   X,
   Info,
+  Share2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -120,6 +123,24 @@ export function DetalhesGiraPublica({
     return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`
   }
 
+  async function handleShare() {
+    const url = typeof window !== "undefined" ? window.location.href : ""
+
+    const resultado = await compartilhar({
+      title: gira.titulo,
+      text: `Confira esta gira: ${gira.titulo}`,
+      url,
+    })
+
+    if (resultado === "copiado") {
+      toast.success("Link copiado!", {
+        description: "Cole onde quiser compartilhar.",
+      })
+    } else if (resultado === "erro") {
+      toast.error("Não foi possível compartilhar")
+    }
+  }
+
   async function handleSubmitPublico(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -180,7 +201,7 @@ export function DetalhesGiraPublica({
 
   if (sucesso) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-screen bg-transparent flex items-center justify-center p-4">
         <Card className="max-w-md w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-green-600">
@@ -231,11 +252,11 @@ export function DetalhesGiraPublica({
 
             <div className="space-y-2 pt-2">
               {consulenteLogado ? (
-                <Button asChild className="w-full">
+                <Button asChild className="w-full bg-green-600 hover:bg-green-700">
                   <Link href="/minhas-reservas">Ver minhas reservas</Link>
                 </Button>
               ) : (
-                <Button asChild className="w-full">
+                <Button asChild className="w-full bg-green-600 hover:bg-green-700">
                   <Link href="/login">Ir para o login</Link>
                 </Button>
               )}
@@ -250,16 +271,30 @@ export function DetalhesGiraPublica({
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-transparent">
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Voltar para giras
-        </Link>
+        {/* TOPO: Voltar + Compartilhar */}
+        <div className="flex items-center justify-between gap-2">
+          <Button variant="outline" size="default" asChild className="shrink-0">
+            <Link href="/">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              <span className="hidden sm:inline">Voltar para giras</span>
+              <span className="sm:hidden">Voltar</span>
+            </Link>
+          </Button>
 
+          <Button
+            onClick={handleShare}
+            className="bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+            size="default"
+            title="Compartilhar esta gira"
+          >
+            <Share2 className="h-4 w-4 mr-2" />
+            Compartilhar
+          </Button>
+        </div>
+
+        {/* Cabeçalho da gira */}
         <div className="flex flex-col sm:flex-row gap-4 items-start">
           {gira.imagem_divulgacao_url ? (
             <div className="w-full sm:w-48 aspect-square sm:aspect-auto sm:h-48 rounded-lg overflow-hidden bg-muted shrink-0">
@@ -336,8 +371,10 @@ export function DetalhesGiraPublica({
           </div>
         </div>
 
+        {/* Conteúdo principal */}
         {podeReservar && !lotada ? (
           logadoSemConsulente ? (
+            // ============ ADMIN/MEMBRO LOGADO ============
             <Card>
               <CardContent className="p-6 space-y-3">
                 <div className="flex items-start gap-3">
@@ -360,6 +397,7 @@ export function DetalhesGiraPublica({
               </CardContent>
             </Card>
           ) : consulenteLogado ? (
+            // ============ CONSULENTE LOGADO ============
             <Card>
               <CardHeader>
                 <CardTitle>Olá, {consulenteLogado.nome}!</CardTitle>
@@ -408,7 +446,7 @@ export function DetalhesGiraPublica({
 
                     <Button
                       onClick={handleReservarLogado}
-                      className="w-full"
+                      className="w-full bg-green-600 hover:bg-green-700"
                       size="lg"
                       disabled={salvando}
                     >
@@ -426,6 +464,7 @@ export function DetalhesGiraPublica({
               </CardContent>
             </Card>
           ) : (
+            // ============ VISITANTE (form de cadastro) ============
             <Card>
               <CardHeader>
                 <CardTitle>Reservar atendimento</CardTitle>
@@ -587,7 +626,7 @@ export function DetalhesGiraPublica({
 
                   <Button
                     type="submit"
-                    className="w-full"
+                    className="w-full bg-green-600 hover:bg-green-700"
                     size="lg"
                     disabled={salvando || !consentimento || !senhaValida}
                   >
@@ -615,6 +654,7 @@ export function DetalhesGiraPublica({
             </Card>
           )
         ) : (
+          // ============ GIRA FECHADA/LOTADA ============
           <Card>
             <CardContent className="p-8 text-center space-y-2">
               <Lock className="h-12 w-12 mx-auto text-muted-foreground" />
