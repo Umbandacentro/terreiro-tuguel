@@ -63,7 +63,6 @@ export default async function GiraPublicaPage({
     }
   }
 
-  // Se NÃO tá logado E não tá no modo cadastro → manda pro login
   if (!user && cadastro !== "1") {
     redirect(`/login?next=/gira/${id}`)
   }

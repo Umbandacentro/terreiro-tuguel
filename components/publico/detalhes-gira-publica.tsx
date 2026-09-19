@@ -100,7 +100,6 @@ export function DetalhesGiraPublica({
   const reqNumero = /[0-9]/.test(senha)
   const senhaValida = reqTamanho && reqLetra && reqNumero
 
-  // Admin/membro logado (não é consulente)
   const logadoSemConsulente = !!userLogado && !consulenteLogado
 
   function formatarData(data: string) {
@@ -220,6 +219,16 @@ export function DetalhesGiraPublica({
               </div>
             )}
 
+            {!consulenteLogado && (
+              <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
+                <p className="text-xs text-blue-800 dark:text-blue-200">
+                  💡 <strong>Guarde sua senha!</strong> Você vai precisar dela
+                  pra entrar da próxima vez. Se esquecer, clique em{" "}
+                  <strong>"Esqueci minha senha"</strong> na tela de login.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-2 pt-2">
               {consulenteLogado ? (
                 <Button asChild className="w-full">
@@ -329,9 +338,6 @@ export function DetalhesGiraPublica({
 
         {podeReservar && !lotada ? (
           logadoSemConsulente ? (
-            // ============================================================
-            // Admin/membro logado (não é consulente)
-            // ============================================================
             <Card>
               <CardContent className="p-6 space-y-3">
                 <div className="flex items-start gap-3">
@@ -343,21 +349,17 @@ export function DetalhesGiraPublica({
                     <p className="text-sm text-muted-foreground">
                       Esta reserva é para <strong>consulentes</strong>. Se você
                       quer reservar como consulente (para ser atendido por uma
-                      entidade), use uma conta de consulente ou peça pra alguém
-                      do terreiro fazer o cadastro.
+                      entidade), use uma conta de consulente ou peça pra
+                      alguém do terreiro fazer o cadastro.
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Logado como:{" "}
-                      <strong>{userLogado?.email}</strong>
+                      Logado como: <strong>{userLogado?.email}</strong>
                     </p>
                   </div>
                 </div>
               </CardContent>
             </Card>
           ) : consulenteLogado ? (
-            // ============================================================
-            // Consulente logado
-            // ============================================================
             <Card>
               <CardHeader>
                 <CardTitle>Olá, {consulenteLogado.nome}!</CardTitle>
@@ -424,9 +426,6 @@ export function DetalhesGiraPublica({
               </CardContent>
             </Card>
           ) : (
-            // ============================================================
-            // Visitante (não logado) — form de cadastro
-            // ============================================================
             <Card>
               <CardHeader>
                 <CardTitle>Reservar atendimento</CardTitle>
@@ -535,6 +534,11 @@ export function DetalhesGiraPublica({
                           texto="Pelo menos 1 número (0-9)"
                         />
                       </div>
+
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Guarde bem essa senha. Você vai usar ela pra acessar
+                        a sua conta da próxima vez.
+                      </p>
                     </div>
                   </div>
 
