@@ -74,6 +74,7 @@ export default async function GiraPublicaPage({
       totalReservas={totalReservas ?? 0}
       consulenteLogado={consulenteLogado}
       jaTemReserva={jaTemReserva}
+      userLogado={user ? { email: user.email ?? "" } : null}
     />
   )
 }

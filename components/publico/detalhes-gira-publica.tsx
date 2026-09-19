@@ -33,6 +33,7 @@ import {
   EyeOff,
   Check,
   X,
+  Info,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -73,11 +74,13 @@ export function DetalhesGiraPublica({
   totalReservas,
   consulenteLogado,
   jaTemReserva,
+  userLogado,
 }: {
   gira: Gira
   totalReservas: number
   consulenteLogado: ConsulenteLogado | null
   jaTemReserva: boolean
+  userLogado: { email: string } | null
 }) {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -97,6 +100,9 @@ export function DetalhesGiraPublica({
   const reqNumero = /[0-9]/.test(senha)
   const senhaValida = reqTamanho && reqLetra && reqNumero
 
+  // Admin/membro logado (não é consulente)
+  const logadoSemConsulente = !!userLogado && !consulenteLogado
+
   function formatarData(data: string) {
     const [ano, mes, dia] = data.split("-")
     const meses = [
@@ -115,7 +121,6 @@ export function DetalhesGiraPublica({
     return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`
   }
 
-  // ============ Fluxo do VISITANTE (não logado) ============
   async function handleSubmitPublico(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -148,7 +153,6 @@ export function DetalhesGiraPublica({
     })
   }
 
-  // ============ Fluxo do CONSULENTE LOGADO ============
   async function handleReservarLogado() {
     setSalvando(true)
     setErro(null)
@@ -175,7 +179,6 @@ export function DetalhesGiraPublica({
     gira.capacidade_atendimentos !== null &&
     totalReservas >= gira.capacidade_atendimentos
 
-  // Tela de sucesso
   if (sucesso) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -217,16 +220,6 @@ export function DetalhesGiraPublica({
               </div>
             )}
 
-            {!consulenteLogado && (
-              <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
-                <p className="text-xs text-blue-800 dark:text-blue-200">
-                  💡 <strong>Guarde sua senha!</strong> Você vai precisar dela
-                  pra entrar da próxima vez. Se esquecer, clique em{" "}
-                  <strong>"Esqueci minha senha"</strong> na tela de login.
-                </p>
-              </div>
-            )}
-
             <div className="space-y-2 pt-2">
               {consulenteLogado ? (
                 <Button asChild className="w-full">
@@ -258,7 +251,6 @@ export function DetalhesGiraPublica({
           Voltar para giras
         </Link>
 
-        {/* Header da gira */}
         <div className="flex flex-col sm:flex-row gap-4 items-start">
           {gira.imagem_divulgacao_url ? (
             <div className="w-full sm:w-48 aspect-square sm:aspect-auto sm:h-48 rounded-lg overflow-hidden bg-muted shrink-0">
@@ -335,12 +327,37 @@ export function DetalhesGiraPublica({
           </div>
         </div>
 
-        {/* Conteúdo principal */}
         {podeReservar && !lotada ? (
-          // ============================================================
-          // CASO 1: Consulente logado
-          // ============================================================
-          consulenteLogado ? (
+          logadoSemConsulente ? (
+            // ============================================================
+            // Admin/membro logado (não é consulente)
+            // ============================================================
+            <Card>
+              <CardContent className="p-6 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Info className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+                  <div className="space-y-2">
+                    <p className="font-medium">
+                      Você está logado como admin/membro
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Esta reserva é para <strong>consulentes</strong>. Se você
+                      quer reservar como consulente (para ser atendido por uma
+                      entidade), use uma conta de consulente ou peça pra alguém
+                      do terreiro fazer o cadastro.
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Logado como:{" "}
+                      <strong>{userLogado?.email}</strong>
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ) : consulenteLogado ? (
+            // ============================================================
+            // Consulente logado
+            // ============================================================
             <Card>
               <CardHeader>
                 <CardTitle>Olá, {consulenteLogado.nome}!</CardTitle>
@@ -408,7 +425,7 @@ export function DetalhesGiraPublica({
             </Card>
           ) : (
             // ============================================================
-            // CASO 2: Visitante (não logado)
+            // Visitante (não logado) — form de cadastro
             // ============================================================
             <Card>
               <CardHeader>
@@ -518,11 +535,6 @@ export function DetalhesGiraPublica({
                           texto="Pelo menos 1 número (0-9)"
                         />
                       </div>
-
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Guarde bem essa senha. Você vai usar ela pra acessar
-                        a sua conta da próxima vez.
-                      </p>
                     </div>
                   </div>
 

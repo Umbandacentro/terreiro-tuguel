@@ -27,8 +27,6 @@ function LoginContent() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  // Se next é uma gira, monta o link de cadastro pra aquela gira
-  // Senão vai pra home
   const linkCadastro = nextUrl.startsWith("/gira/")
     ? `${nextUrl}?cadastro=1`
     : "/"
@@ -58,7 +56,6 @@ function LoginContent() {
       return
     }
 
-    // Login OK → redireciona pra next (ou pra raiz)
     router.push(nextUrl)
     router.refresh()
   }
@@ -137,16 +134,11 @@ function LoginContent() {
             </div>
 
             <div className="border-t pt-4 text-center">
-              <p className="text-xs text-muted-foreground mb-2">
-                Ainda não tem cadastro?
-              </p>
               <Link
                 href={linkCadastro}
-                className="text-sm font-medium text-primary hover:underline"
+                className="text-sm font-bold text-primary hover:underline"
               >
-                {nextUrl.startsWith("/gira/")
-                  ? "Criar conta e reservar esta gira"
-                  : "Reserve uma gira pra se cadastrar"}
+                Não tem cadastro - clique aqui
               </Link>
             </div>
           </form>
