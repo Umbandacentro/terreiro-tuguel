@@ -1,48 +1,26 @@
-{
-  "name": "Terreiro — App",
-  "short_name": "Terreiro",
-  "description": "App do terreiro de Umbanda — giras, reservas, pontos cantados e portal do consulente.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#FFFBEB",
-  "theme_color": "#B45309",
-  "lang": "pt-BR",
-  "dir": "ltr",
-  "categories": ["lifestyle", "education"],
-  "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512-maskable.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+'use client'
+
+import { useEffect } from 'react'
+
+export function RegistrarSW() {
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (!('serviceWorker' in navigator)) return
+
+    // Registra só em produção pra não atrapalhar o dev (Turbopack HMR)
+    if (process.env.NODE_ENV !== 'production') return
+
+    const onLoad = () => {
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/' })
+        .catch((err) => console.warn('[PWA] SW register falhou:', err))
     }
-  ],
-  "shortcuts": [
-    {
-      "name": "Próximas giras",
-      "short_name": "Giras",
-      "url": "/",
-      "description": "Ver giras abertas"
-    },
-    {
-      "name": "Minhas reservas",
-      "short_name": "Reservas",
-      "url": "/minhas-reservas",
-      "description": "Ver minhas reservas"
-    }
-  ]
+
+    if (document.readyState === 'complete') onLoad()
+    else window.addEventListener('load', onLoad)
+
+    return () => window.removeEventListener('load', onLoad)
+  }, [])
+
+  return null
 }
