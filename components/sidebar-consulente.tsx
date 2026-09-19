@@ -2,8 +2,10 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MENUS_POR_PERFIL } from "@/lib/menus"
+import { sair } from "@/lib/auth"
 
 export function SidebarConsulente() {
   const pathname = usePathname()
@@ -35,6 +37,16 @@ export function SidebarConsulente() {
           )
         })}
       </nav>
+      <div className="border-t p-4">
+        <button
+          type="button"
+          onClick={sair}
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+        >
+          <LogOut className="h-4 w-4" />
+          Sair
+        </button>
+      </div>
     </aside>
   )
 }
