@@ -12,11 +12,11 @@ export function SidebarConsulente() {
   const items = MENUS_POR_PERFIL.consulente
 
   return (
-    <aside className="hidden md:flex w-64 flex-col border-r bg-card">
-      <div className="h-16 flex items-center px-6 border-b">
+    <aside className="hidden md:flex w-64 flex-col border-r bg-card sticky top-0 h-screen">
+      <div className="h-16 flex items-center px-6 border-b shrink-0">
         <span className="font-bold text-lg">Terreiro</span>
       </div>
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {items.map((item) => {
           const Icon = item.icon
           const active = pathname === item.href
@@ -37,7 +37,7 @@ export function SidebarConsulente() {
           )
         })}
       </nav>
-      <div className="border-t p-4">
+      <div className="border-t p-4 shrink-0">
         <button
           type="button"
           onClick={sair}
