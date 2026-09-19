@@ -1,22 +1,27 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card'
+} from "@/components/ui/card"
+import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('')
+  const router = useRouter()
+  const [email, setEmail] = useState("")
+  const [senha, setSenha] = useState("")
+  const [mostrarSenha, setMostrarSenha] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [enviado, setEnviado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
   async function handleLogin(e: React.FormEvent) {
@@ -26,85 +31,116 @@ export default function LoginPage() {
 
     const supabase = createClient()
 
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password: senha,
     })
 
     if (error) {
-      setErro(error.message)
+      if (
+        error.message.includes("Invalid login") ||
+        error.message.includes("invalid_credentials")
+      ) {
+        setErro("E-mail ou senha incorretos. Verifique e tente novamente.")
+      } else {
+        setErro(error.message)
+      }
       setLoading(false)
       return
     }
 
-    setEnviado(true)
-    setLoading(false)
+    // Login OK → redireciona pra raiz (que decide o perfil)
+    router.push("/")
+    router.refresh()
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Acesso ao Terreiro</CardTitle>
+          <CardTitle className="text-2xl">Acesso ao Terreiro</CardTitle>
           <CardDescription>
-            Digite seu e-mail para receber um link de acesso
+            Entre com seu e-mail e senha
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {enviado ? (
-            <div className="space-y-4">
-              <div className="rounded-lg bg-green-50 dark:bg-green-950 p-4 text-sm">
-                <p className="font-medium text-green-900 dark:text-green-100">
-                  Link enviado!
-                </p>
-                <p className="text-green-800 dark:text-green-200 mt-1">
-                  Confira seu e-mail <strong>{email}</strong> e clique no link
-                  para entrar.
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setEnviado(false)
-                  setEmail('')
-                }}
-              >
-                Usar outro e-mail
-              </Button>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">E-mail</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                disabled={loading}
+                autoComplete="email"
+              />
             </div>
-          ) : (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email">E-mail</Label>
+
+            <div className="space-y-2">
+              <Label htmlFor="senha">Senha</Label>
+              <div className="relative">
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  id="senha"
+                  type={mostrarSenha ? "text" : "password"}
+                  placeholder="Sua senha"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
                   required
                   disabled={loading}
+                  autoComplete="current-password"
+                  className="pr-10"
                 />
+                <button
+                  type="button"
+                  onClick={() => setMostrarSenha(!mostrarSenha)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  tabIndex={-1}
+                >
+                  {mostrarSenha ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
               </div>
+            </div>
 
-              {erro && (
-                <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
-                  {erro}
-                </div>
-              )}
+            {erro && (
+              <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200 flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>{erro}</span>
+              </div>
+            )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Enviando...' : 'Receber link de acesso'}
-              </Button>
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Entrar
+            </Button>
 
-              <p className="text-xs text-muted-foreground text-center">
-                Sem senha. Você recebe um link no e-mail e clica pra entrar.
+            <div className="text-center">
+              <Link
+                href="/esqueci-senha"
+                className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
+
+            <div className="border-t pt-4 text-center">
+              <p className="text-xs text-muted-foreground mb-2">
+                Ainda não tem cadastro?
               </p>
-            </form>
-          )}
+              <Link
+                href="/"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                Reserve uma gira pra se cadastrar
+              </Link>
+            </div>
+          </form>
         </CardContent>
       </Card>
     </div>

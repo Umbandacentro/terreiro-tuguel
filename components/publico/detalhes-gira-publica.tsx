@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { reservarPublico, type ReservaPublicaResult } from "@/app/gira/[id]/actions"
-import { formatarCEP } from "@/lib/cep"
+import {
+  reservarPublico,
+  type ReservaPublicaResult,
+} from "@/app/gira/[id]/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -26,6 +28,8 @@ import {
   Loader2,
   HelpCircle,
   Lock,
+  Eye,
+  EyeOff,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -66,10 +70,12 @@ export function DetalhesGiraPublica({
   const [sucesso, setSucesso] = useState<{
     numero: number
     jaExistia: boolean
+    email: string
   } | null>(null)
 
   const [telefone, setTelefone] = useState("")
   const [consentimento, setConsentimento] = useState(true)
+  const [mostrarSenha, setMostrarSenha] = useState(false)
 
   function formatarData(data: string) {
     const [ano, mes, dia] = data.split("-")
@@ -111,6 +117,7 @@ export function DetalhesGiraPublica({
     setSucesso({
       numero: resultado.numero,
       jaExistia: resultado.jaExistia,
+      email: resultado.email,
     })
   }
 
@@ -133,8 +140,8 @@ export function DetalhesGiraPublica({
                 : "Reserva confirmada!"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4 text-center">
-            <div>
+          <CardContent className="space-y-4">
+            <div className="text-center">
               <p className="text-sm text-muted-foreground mb-2">
                 Seu número de reserva é
               </p>
@@ -143,20 +150,41 @@ export function DetalhesGiraPublica({
               </p>
             </div>
 
-            <div className="border-t pt-4 space-y-2 text-sm text-left">
+            <div className="border-t pt-4 space-y-3">
               <p className="font-medium">O que acontece agora?</p>
-              <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+              <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
                 <li>
-                  Enviamos um <strong>link de acesso</strong> para seu e-mail
+                  Enviamos um e-mail de confirmação para{" "}
+                  <strong className="text-foreground">{sucesso.email}</strong>
                 </li>
-                <li>Clique no link para acessar sua área</li>
-                <li>Lá você vê suas reservas e histórico</li>
+                <li>
+                  Pra acessar sua conta depois, use seu{" "}
+                  <strong className="text-foreground">e-mail</strong> e a{" "}
+                  <strong className="text-foreground">senha</strong> que você
+                  escolheu
+                </li>
+                <li>
+                  Lá você vê suas reservas e o histórico de atendimentos
+                </li>
               </ol>
             </div>
 
-            <Button asChild className="w-full">
-              <Link href="/">Voltar para a lista de giras</Link>
-            </Button>
+            <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
+              <p className="text-xs text-blue-800 dark:text-blue-200">
+                💡 <strong>Guarde sua senha!</strong> Você vai precisar dela
+                pra entrar da próxima vez. Se esquecer, clique em{" "}
+                <strong>"Esqueci minha senha"</strong> na tela de login.
+              </p>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <Button asChild className="w-full">
+                <Link href="/login">Ir para o login</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link href="/">Voltar para as giras</Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -182,7 +210,7 @@ export function DetalhesGiraPublica({
               <img
                 src={gira.imagem_divulgacao_url}
                 alt={gira.titulo}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </div>
           ) : (
@@ -257,8 +285,8 @@ export function DetalhesGiraPublica({
             <CardHeader>
               <CardTitle>Reservar atendimento</CardTitle>
               <p className="text-sm text-muted-foreground">
-                Preencha seus dados. Você receberá um link de acesso por e-mail
-                para acompanhar sua reserva.
+                Preencha seus dados. Você vai usar o e-mail e a senha pra
+                acessar sua conta depois.
               </p>
             </CardHeader>
             <CardContent>
@@ -272,6 +300,7 @@ export function DetalhesGiraPublica({
                       placeholder="Seu nome"
                       required
                       disabled={salvando}
+                      autoComplete="name"
                     />
                   </div>
 
@@ -284,10 +313,8 @@ export function DetalhesGiraPublica({
                       placeholder="seu@email.com"
                       required
                       disabled={salvando}
+                      autoComplete="email"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Você receberá o link de acesso neste e-mail
-                    </p>
                   </div>
 
                   <div>
@@ -296,10 +323,13 @@ export function DetalhesGiraPublica({
                       id="telefone"
                       name="telefone"
                       value={telefone}
-                      onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
+                      onChange={(e) =>
+                        setTelefone(formatarTelefone(e.target.value))
+                      }
                       placeholder="(11) 99999-9999"
                       required
                       disabled={salvando}
+                      autoComplete="tel"
                     />
                   </div>
 
@@ -314,6 +344,44 @@ export function DetalhesGiraPublica({
                       required
                       disabled={salvando}
                     />
+                  </div>
+
+                  <div className="md:col-span-2 border-t pt-4">
+                    <Label htmlFor="senha">
+                      Crie uma senha *{" "}
+                      <span className="text-xs text-muted-foreground font-normal">
+                        (mínimo 6 caracteres)
+                      </span>
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="senha"
+                        name="senha"
+                        type={mostrarSenha ? "text" : "password"}
+                        placeholder="Sua senha de acesso"
+                        required
+                        minLength={6}
+                        disabled={salvando}
+                        autoComplete="new-password"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setMostrarSenha(!mostrarSenha)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        tabIndex={-1}
+                      >
+                        {mostrarSenha ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Guarde bem essa senha. Você vai usar ela pra acessar a
+                      sua conta da próxima vez.
+                    </p>
                   </div>
                 </div>
 
