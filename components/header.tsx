@@ -1,32 +1,94 @@
-'use client'
+"use client"
 
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { LogOut, User } from 'lucide-react'
+import { useState } from "react"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { LogOut, User, Menu } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { MENUS_POR_PERFIL, type Perfil } from "@/lib/menus"
 
-export function Header({ nome, perfil }: { nome: string; perfil: string }) {
+export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const [menuAberto, setMenuAberto] = useState(false)
+
+  const items = MENUS_POR_PERFIL[perfil] ?? []
 
   async function handleLogout() {
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push('/login')
+    router.push("/login")
     router.refresh()
   }
 
   return (
-    <header className="h-16 border-b bg-card flex items-center justify-between px-6">
-      <div className="flex items-center gap-2 text-sm">
-        <User className="h-4 w-4 text-muted-foreground" />
-        <span className="font-medium">{nome}</span>
-        <span className="text-muted-foreground text-xs capitalize">
-          ({perfil})
-        </span>
+    <header className="h-16 border-b bg-card flex items-center justify-between px-4 sm:px-6">
+      <div className="flex items-center gap-2">
+        {/* Botão menu mobile */}
+        <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Abrir menu"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64">
+            <SheetHeader className="h-16 px-6 border-b flex flex-row items-center justify-start space-y-0">
+              <SheetTitle className="font-bold text-lg">Terreiro</SheetTitle>
+            </SheetHeader>
+            <nav className="p-4 space-y-1">
+              {items.map((item) => {
+                const Icon = item.icon
+                const active = pathname === item.href
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuAberto(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "hover:bg-accent hover:text-accent-foreground"
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                )
+              })}
+            </nav>
+          </SheetContent>
+        </Sheet>
+
+        {/* Nome do usuário */}
+        <div className="flex items-center gap-2 text-sm">
+          <User className="h-4 w-4 text-muted-foreground hidden sm:inline" />
+          <span className="font-medium truncate max-w-[140px] sm:max-w-none">
+            {nome}
+          </span>
+          <span className="text-muted-foreground text-xs capitalize hidden sm:inline">
+            ({perfil})
+          </span>
+        </div>
       </div>
+
       <Button variant="ghost" size="sm" onClick={handleLogout}>
-        <LogOut className="h-4 w-4 mr-2" />
-        Sair
+        <LogOut className="h-4 w-4 sm:mr-2" />
+        <span className="hidden sm:inline">Sair</span>
       </Button>
     </header>
   )

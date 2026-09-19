@@ -1,0 +1,53 @@
+import {
+  LayoutDashboard,
+  Users,
+  Sparkles,
+  Sun,
+  HeartHandshake,
+  CalendarDays,
+  Music,
+  ScrollText,
+  CalendarPlus,
+  CalendarCheck,
+  User,
+  type LucideIcon,
+} from "lucide-react"
+
+export type Perfil = "admin" | "membro" | "consulente"
+
+export type MenuItem = {
+  href: string
+  label: string
+  icon: LucideIcon
+}
+
+export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
+  admin: [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/membros", label: "Membros", icon: Users },
+    { href: "/entidades", label: "Entidades", icon: Sparkles },
+    { href: "/orixas", label: "Orixás", icon: Sun },
+    { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
+    { href: "/giras", label: "Giras", icon: CalendarDays },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
+    { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+  ],
+  membro: [
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  ],
+  consulente: [
+    {
+      href: "/meus-atendimentos",
+      label: "Meus Atendimentos",
+      icon: ScrollText,
+    },
+    { href: "/reservar", label: "Reservar", icon: CalendarPlus },
+    {
+      href: "/minhas-reservas",
+      label: "Minhas Reservas",
+      icon: CalendarCheck,
+    },
+    { href: "/pontos", label: "Pontos Cantados", icon: Music },
+    { href: "/meu-perfil", label: "Meu Perfil", icon: User },
+  ],
+}

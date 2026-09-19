@@ -13,6 +13,41 @@ function calcularIdade(dataNascimento: string): number {
   return idade
 }
 
+function validarSenha(senha: string): string | null {
+  if (senha.length < 6) {
+    return "A senha precisa ter no mínimo 6 caracteres"
+  }
+  if (!/[a-zA-Z]/.test(senha)) {
+    return "A senha precisa ter pelo menos 1 letra"
+  }
+  if (!/[0-9]/.test(senha)) {
+    return "A senha precisa ter pelo menos 1 número"
+  }
+  return null
+}
+
+function traduzirErroAuth(mensagem: string): string {
+  const m = mensagem.toLowerCase()
+
+  if (m.includes("password should contain")) {
+    return "A senha precisa ter letras e números. Ex: terreiro2026"
+  }
+  if (m.includes("password") && m.includes("least")) {
+    return "A senha não atende os requisitos mínimos"
+  }
+  if (m.includes("already registered") || m.includes("already exists")) {
+    return "Este e-mail já tem uma conta. Volte ao login e entre com sua senha."
+  }
+  if (m.includes("invalid email")) {
+    return "E-mail inválido"
+  }
+  if (m.includes("rate limit") || m.includes("too many")) {
+    return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+  }
+
+  return mensagem
+}
+
 export type ReservaPublicaResult =
   | {
       success: true
@@ -22,6 +57,9 @@ export type ReservaPublicaResult =
     }
   | { error: string }
 
+// ============================================================
+// RESERVA — visitante (não logado) — cria conta + consulente + reserva
+// ============================================================
 export async function reservarPublico(
   formData: FormData
 ): Promise<ReservaPublicaResult> {
@@ -37,8 +75,11 @@ export async function reservarPublico(
   if (!email || !email.includes("@")) return { error: "E-mail inválido" }
   if (!telefone) return { error: "Telefone é obrigatório" }
   if (!dataNascimento) return { error: "Data de nascimento é obrigatória" }
-  if (!senha || senha.length < 6)
-    return { error: "Senha muito curta (mínimo 6 caracteres)" }
+  if (!senha) return { error: "Senha é obrigatória" }
+
+  const erroSenha = validarSenha(senha)
+  if (erroSenha) return { error: erroSenha }
+
   if (!consentimento)
     return { error: "É necessário aceitar o consentimento LGPD" }
 
@@ -62,19 +103,19 @@ export async function reservarPublico(
   const hoje = new Date().toISOString().split("T")[0]
   if (gira.data < hoje) return { error: "Esta gira já aconteceu" }
 
-  // 1. Tenta criar conta no Auth (signUp)
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
     password: senha,
     options: { data: { nome } },
   })
 
-  // Se já existe conta com esse e-mail → trata
   if (authError) {
+    const msg = authError.message.toLowerCase()
+
     if (
-      authError.message.toLowerCase().includes("already registered") ||
-      authError.message.toLowerCase().includes("user already registered") ||
-      authError.message.toLowerCase().includes("already exists")
+      msg.includes("already registered") ||
+      msg.includes("user already registered") ||
+      msg.includes("already exists")
     ) {
       const { data: consulenteExistente } = await supabase
         .from("consulentes")
@@ -133,7 +174,7 @@ export async function reservarPublico(
       }
     }
 
-    return { error: `Erro ao criar acesso: ${authError.message}` }
+    return { error: traduzirErroAuth(authError.message) }
   }
 
   if (!authData.user) {
@@ -142,7 +183,6 @@ export async function reservarPublico(
 
   const userId = authData.user.id
 
-  // 2. Cria/busca consulente
   const { data: consulenteExistente } = await supabase
     .from("consulentes")
     .select("id")
@@ -193,7 +233,6 @@ export async function reservarPublico(
     consulenteId = novoConsulente.id
   }
 
-  // 3. Cria reserva
   const { data: reservaExistente } = await supabase
     .from("reservas")
     .select("numero")
@@ -232,5 +271,101 @@ export async function reservarPublico(
     numero: novaReserva.numero ?? 0,
     jaExistia: false,
     email,
+  }
+}
+
+// ============================================================
+// RESERVA — consulente JÁ LOGADO — só cria reserva
+// ============================================================
+export async function reservarComoLogado(
+  giraId: string
+): Promise<ReservaPublicaResult> {
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: "Você precisa estar logado. Faça login e tente novamente." }
+  }
+
+  // Confirma que é consulente
+  const { data: consulente } = await supabase
+    .from("consulentes")
+    .select("id, email, terreiro_id")
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (!consulente) {
+    return {
+      error:
+        "Você não tem cadastro como consulente. Entre em contato com o terreiro.",
+    }
+  }
+
+  // Busca a gira
+  const { data: gira } = await supabase
+    .from("giras")
+    .select("id, terreiro_id, status, data")
+    .eq("id", giraId)
+    .single()
+
+  if (!gira) return { error: "Gira não encontrada" }
+
+  if (gira.terreiro_id !== consulente.terreiro_id) {
+    return { error: "Esta gira não é do seu terreiro." }
+  }
+
+  if (gira.status !== "aberta") {
+    return {
+      error:
+        "Esta gira não está mais aberta para reservas. Entre em contato com o terreiro.",
+    }
+  }
+
+  const hoje = new Date().toISOString().split("T")[0]
+  if (gira.data < hoje) return { error: "Esta gira já aconteceu" }
+
+  // Verifica se já tem reserva
+  const { data: reservaExistente } = await supabase
+    .from("reservas")
+    .select("numero")
+    .eq("gira_id", giraId)
+    .eq("consulente_id", consulente.id)
+    .maybeSingle()
+
+  if (reservaExistente) {
+    return {
+      success: true,
+      numero: reservaExistente.numero ?? 0,
+      jaExistia: true,
+      email: consulente.email ?? "",
+    }
+  }
+
+  // Cria reserva
+  const { data: novaReserva, error: erroReserva } = await supabase
+    .from("reservas")
+    .insert({
+      terreiro_id: gira.terreiro_id,
+      gira_id: giraId,
+      consulente_id: consulente.id,
+      status: "confirmada",
+    })
+    .select("numero")
+    .single()
+
+  if (erroReserva || !novaReserva) {
+    return {
+      error: `Erro ao criar reserva: ${erroReserva?.message ?? "sem dados"}`,
+    }
+  }
+
+  return {
+    success: true,
+    numero: novaReserva.numero ?? 0,
+    jaExistia: false,
+    email: consulente.email ?? "",
   }
 }

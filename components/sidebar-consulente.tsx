@@ -3,26 +3,11 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import {
-  ScrollText,
-  CalendarPlus,
-  CalendarCheck,
-  User,
-} from "lucide-react"
-
-const menus = [
-  {
-    href: "/meus-atendimentos",
-    label: "Meus Atendimentos",
-    icon: ScrollText,
-  },
-  { href: "/reservar", label: "Reservar", icon: CalendarPlus },
-  { href: "/minhas-reservas", label: "Minhas Reservas", icon: CalendarCheck },
-  { href: "/meu-perfil", label: "Meu Perfil", icon: User },
-]
+import { MENUS_POR_PERFIL } from "@/lib/menus"
 
 export function SidebarConsulente() {
   const pathname = usePathname()
+  const items = MENUS_POR_PERFIL.consulente
 
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
@@ -30,7 +15,7 @@ export function SidebarConsulente() {
         <span className="font-bold text-lg">Terreiro</span>
       </div>
       <nav className="flex-1 p-4 space-y-1">
-        {menus.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon
           const active = pathname === item.href
           return (

@@ -1,13 +1,16 @@
 import { createClient } from "@/lib/supabase/server"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { DetalhesGiraPublica } from "@/components/publico/detalhes-gira-publica"
 
 export default async function GiraPublicaPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ cadastro?: string }>
 }) {
   const { id } = await params
+  const { cadastro } = await searchParams
   const supabase = await createClient()
 
   const { data: gira } = await supabase
@@ -25,17 +28,52 @@ export default async function GiraPublicaPage({
     notFound()
   }
 
-  // Quantas reservas já tem
   const { count: totalReservas } = await supabase
     .from("reservas")
     .select("*", { count: "exact", head: true })
     .eq("gira_id", id)
     .neq("status", "cancelada")
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  let consulenteLogado = null
+  let jaTemReserva = false
+
+  if (user) {
+    const { data } = await supabase
+      .from("consulentes")
+      .select("id, nome, email, telefone")
+      .eq("user_id", user.id)
+      .maybeSingle()
+
+    consulenteLogado = data
+
+    if (consulenteLogado) {
+      const { data: reserva } = await supabase
+        .from("reservas")
+        .select("numero")
+        .eq("gira_id", id)
+        .eq("consulente_id", consulenteLogado.id)
+        .neq("status", "cancelada")
+        .maybeSingle()
+
+      jaTemReserva = !!reserva
+    }
+  }
+
+  // Se NÃO tá logado E não tá no modo cadastro → manda pro login
+  if (!user && cadastro !== "1") {
+    redirect(`/login?next=/gira/${id}`)
+  }
+
   return (
     <DetalhesGiraPublica
       gira={gira}
       totalReservas={totalReservas ?? 0}
+      consulenteLogado={consulenteLogado}
+      jaTemReserva={jaTemReserva}
     />
   )
 }

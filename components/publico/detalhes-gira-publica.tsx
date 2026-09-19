@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import {
   reservarPublico,
+  reservarComoLogado,
   type ReservaPublicaResult,
 } from "@/app/gira/[id]/actions"
 import { Button } from "@/components/ui/button"
@@ -30,6 +31,8 @@ import {
   Lock,
   Eye,
   EyeOff,
+  Check,
+  X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -50,6 +53,13 @@ type Gira = {
   orixas: { id: string; nome: string; imagem_url: string | null } | null
 }
 
+type ConsulenteLogado = {
+  id: string
+  nome: string
+  email: string
+  telefone: string | null
+}
+
 const CORES_STATUS: Record<string, string> = {
   planejada: "bg-gray-100 text-gray-800 border-gray-300",
   aberta: "bg-green-100 text-green-800 border-green-300",
@@ -61,9 +71,13 @@ const CORES_STATUS: Record<string, string> = {
 export function DetalhesGiraPublica({
   gira,
   totalReservas,
+  consulenteLogado,
+  jaTemReserva,
 }: {
   gira: Gira
   totalReservas: number
+  consulenteLogado: ConsulenteLogado | null
+  jaTemReserva: boolean
 }) {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -76,6 +90,12 @@ export function DetalhesGiraPublica({
   const [telefone, setTelefone] = useState("")
   const [consentimento, setConsentimento] = useState(true)
   const [mostrarSenha, setMostrarSenha] = useState(false)
+  const [senha, setSenha] = useState("")
+
+  const reqTamanho = senha.length >= 6
+  const reqLetra = /[a-zA-Z]/.test(senha)
+  const reqNumero = /[0-9]/.test(senha)
+  const senhaValida = reqTamanho && reqLetra && reqNumero
 
   function formatarData(data: string) {
     const [ano, mes, dia] = data.split("-")
@@ -95,8 +115,15 @@ export function DetalhesGiraPublica({
     return `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  // ============ Fluxo do VISITANTE (não logado) ============
+  async function handleSubmitPublico(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+
+    if (!senhaValida) {
+      setErro("A senha precisa atender todos os requisitos abaixo.")
+      return
+    }
+
     setSalvando(true)
     setErro(null)
 
@@ -106,6 +133,27 @@ export function DetalhesGiraPublica({
     formData.set("consentimento", consentimento ? "on" : "off")
 
     const resultado: ReservaPublicaResult = await reservarPublico(formData)
+
+    setSalvando(false)
+
+    if ("error" in resultado) {
+      setErro(resultado.error)
+      return
+    }
+
+    setSucesso({
+      numero: resultado.numero,
+      jaExistia: resultado.jaExistia,
+      email: resultado.email,
+    })
+  }
+
+  // ============ Fluxo do CONSULENTE LOGADO ============
+  async function handleReservarLogado() {
+    setSalvando(true)
+    setErro(null)
+
+    const resultado = await reservarComoLogado(gira.id)
 
     setSalvando(false)
 
@@ -150,37 +198,45 @@ export function DetalhesGiraPublica({
               </p>
             </div>
 
-            <div className="border-t pt-4 space-y-3">
-              <p className="font-medium">Como acessar depois</p>
-              <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                <li>
-                  Acesse <strong className="text-foreground">/login</strong>{" "}
-                  quando quiser ver suas reservas
-                </li>
-                <li>
-                  Use seu e-mail:{" "}
-                  <strong className="text-foreground break-all">
-                    {sucesso.email}
-                  </strong>
-                </li>
-                <li>
-                  E a senha que você acabou de criar
-                </li>
-              </ol>
-            </div>
+            {!consulenteLogado && (
+              <div className="border-t pt-4 space-y-3">
+                <p className="font-medium">Como acessar depois</p>
+                <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
+                  <li>
+                    Acesse <strong className="text-foreground">/login</strong>{" "}
+                    quando quiser ver suas reservas
+                  </li>
+                  <li>
+                    Use seu e-mail:{" "}
+                    <strong className="text-foreground break-all">
+                      {sucesso.email}
+                    </strong>
+                  </li>
+                  <li>E a senha que você acabou de criar</li>
+                </ol>
+              </div>
+            )}
 
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
-              <p className="text-xs text-blue-800 dark:text-blue-200">
-                💡 <strong>Guarde sua senha!</strong> Você vai precisar dela
-                pra entrar da próxima vez. Se esquecer, clique em{" "}
-                <strong>"Esqueci minha senha"</strong> na tela de login.
-              </p>
-            </div>
+            {!consulenteLogado && (
+              <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
+                <p className="text-xs text-blue-800 dark:text-blue-200">
+                  💡 <strong>Guarde sua senha!</strong> Você vai precisar dela
+                  pra entrar da próxima vez. Se esquecer, clique em{" "}
+                  <strong>"Esqueci minha senha"</strong> na tela de login.
+                </p>
+              </div>
+            )}
 
             <div className="space-y-2 pt-2">
-              <Button asChild className="w-full">
-                <Link href="/login">Ir para o login</Link>
-              </Button>
+              {consulenteLogado ? (
+                <Button asChild className="w-full">
+                  <Link href="/minhas-reservas">Ver minhas reservas</Link>
+                </Button>
+              ) : (
+                <Button asChild className="w-full">
+                  <Link href="/login">Ir para o login</Link>
+                </Button>
+              )}
               <Button asChild variant="outline" className="w-full">
                 <Link href="/">Voltar para as giras</Link>
               </Button>
@@ -279,171 +335,269 @@ export function DetalhesGiraPublica({
           </div>
         </div>
 
-        {/* Form de reserva ou aviso */}
+        {/* Conteúdo principal */}
         {podeReservar && !lotada ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Reservar atendimento</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Preencha seus dados. Você vai usar o e-mail e a senha pra
-                acessar sua conta depois.
-              </p>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
-                    <Label htmlFor="nome">Nome completo *</Label>
-                    <Input
-                      id="nome"
-                      name="nome"
-                      placeholder="Seu nome"
-                      required
-                      disabled={salvando}
-                      autoComplete="name"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="email">E-mail *</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      placeholder="seu@email.com"
-                      required
-                      disabled={salvando}
-                      autoComplete="email"
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="telefone">Telefone *</Label>
-                    <Input
-                      id="telefone"
-                      name="telefone"
-                      value={telefone}
-                      onChange={(e) =>
-                        setTelefone(formatarTelefone(e.target.value))
-                      }
-                      placeholder="(11) 99999-9999"
-                      required
-                      disabled={salvando}
-                      autoComplete="tel"
-                    />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <Label htmlFor="data_nascimento">
-                      Data de nascimento *
-                    </Label>
-                    <Input
-                      id="data_nascimento"
-                      name="data_nascimento"
-                      type="date"
-                      required
-                      disabled={salvando}
-                    />
-                  </div>
-
-                  <div className="md:col-span-2 border-t pt-4">
-                    <Label htmlFor="senha">
-                      Crie uma senha *{" "}
-                      <span className="text-xs text-muted-foreground font-normal">
-                        (mínimo 6 caracteres)
-                      </span>
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="senha"
-                        name="senha"
-                        type={mostrarSenha ? "text" : "password"}
-                        placeholder="Sua senha de acesso"
-                        required
-                        minLength={6}
-                        disabled={salvando}
-                        autoComplete="new-password"
-                        className="pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setMostrarSenha(!mostrarSenha)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        tabIndex={-1}
+          // ============================================================
+          // CASO 1: Consulente logado
+          // ============================================================
+          consulenteLogado ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Olá, {consulenteLogado.nome}!</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {jaTemReserva
+                    ? "Você já tem reserva nesta gira."
+                    : "Confirme sua reserva para esta gira."}
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {jaTemReserva ? (
+                  <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
+                    <p className="text-sm text-blue-800 dark:text-blue-200">
+                      Você já reservou um horário para esta gira. Confira em{" "}
+                      <Link
+                        href="/minhas-reservas"
+                        className="font-medium underline"
                       >
-                        {mostrarSenha ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Guarde bem essa senha. Você vai usar ela pra acessar a
-                      sua conta da próxima vez.
+                        Minhas Reservas
+                      </Link>
+                      .
                     </p>
                   </div>
-                </div>
-
-                <div className="border-t pt-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Label
-                        htmlFor="consentimento"
-                        className={
-                          consentimento ? "text-green-600" : "text-amber-600"
-                        }
-                      >
-                        Consentimento LGPD *
-                      </Label>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs">
-                            <p className="text-xs">
-                              A LGPD exige consentimento explícito para
-                              armazenar seus dados pessoais e os registros de
-                              atendimento. Você pode solicitar a exclusão dos
-                              dados a qualquer momento.
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                ) : (
+                  <>
+                    <div className="text-sm space-y-1">
+                      <p className="text-muted-foreground">
+                        Reserva em nome de:
+                      </p>
+                      <p className="font-medium">{consulenteLogado.nome}</p>
+                      <p className="text-muted-foreground">
+                        {consulenteLogado.email}
+                      </p>
+                      {consulenteLogado.telefone && (
+                        <p className="text-muted-foreground">
+                          {consulenteLogado.telefone}
+                        </p>
+                      )}
                     </div>
-                    <Switch
-                      id="consentimento"
-                      checked={consentimento}
-                      onCheckedChange={setConsentimento}
-                    />
-                  </div>
-                </div>
 
-                {erro && (
-                  <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
-                    {erro}
-                  </div>
+                    {erro && (
+                      <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
+                        {erro}
+                      </div>
+                    )}
+
+                    <Button
+                      onClick={handleReservarLogado}
+                      className="w-full"
+                      size="lg"
+                      disabled={salvando}
+                    >
+                      {salvando ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Reservando...
+                        </>
+                      ) : (
+                        "Confirmar reserva"
+                      )}
+                    </Button>
+                  </>
                 )}
+              </CardContent>
+            </Card>
+          ) : (
+            // ============================================================
+            // CASO 2: Visitante (não logado)
+            // ============================================================
+            <Card>
+              <CardHeader>
+                <CardTitle>Reservar atendimento</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  Preencha seus dados. Você vai usar o e-mail e a senha pra
+                  acessar sua conta depois.
+                </p>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmitPublico} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="md:col-span-2">
+                      <Label htmlFor="nome">Nome completo *</Label>
+                      <Input
+                        id="nome"
+                        name="nome"
+                        placeholder="Seu nome"
+                        required
+                        disabled={salvando}
+                        autoComplete="name"
+                      />
+                    </div>
 
-                <Button
-                  type="submit"
-                  className="w-full"
-                  size="lg"
-                  disabled={salvando || !consentimento}
-                >
-                  {salvando ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Reservando...
-                    </>
-                  ) : (
-                    "Confirmar reserva"
+                    <div>
+                      <Label htmlFor="email">E-mail *</Label>
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="seu@email.com"
+                        required
+                        disabled={salvando}
+                        autoComplete="email"
+                      />
+                    </div>
+
+                    <div>
+                      <Label htmlFor="telefone">Telefone *</Label>
+                      <Input
+                        id="telefone"
+                        name="telefone"
+                        value={telefone}
+                        onChange={(e) =>
+                          setTelefone(formatarTelefone(e.target.value))
+                        }
+                        placeholder="(11) 99999-9999"
+                        required
+                        disabled={salvando}
+                        autoComplete="tel"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Label htmlFor="data_nascimento">
+                        Data de nascimento *
+                      </Label>
+                      <Input
+                        id="data_nascimento"
+                        name="data_nascimento"
+                        type="date"
+                        required
+                        disabled={salvando}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2 border-t pt-4">
+                      <Label htmlFor="senha">Crie uma senha *</Label>
+                      <div className="relative">
+                        <Input
+                          id="senha"
+                          name="senha"
+                          type={mostrarSenha ? "text" : "password"}
+                          placeholder="Ex: terreiro2026"
+                          value={senha}
+                          onChange={(e) => setSenha(e.target.value)}
+                          required
+                          disabled={salvando}
+                          autoComplete="new-password"
+                          className="pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setMostrarSenha(!mostrarSenha)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          tabIndex={-1}
+                        >
+                          {mostrarSenha ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="mt-2 space-y-1">
+                        <Requisito
+                          ok={reqTamanho}
+                          texto="Pelo menos 6 caracteres"
+                        />
+                        <Requisito
+                          ok={reqLetra}
+                          texto="Pelo menos 1 letra (a-z)"
+                        />
+                        <Requisito
+                          ok={reqNumero}
+                          texto="Pelo menos 1 número (0-9)"
+                        />
+                      </div>
+
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Guarde bem essa senha. Você vai usar ela pra acessar
+                        a sua conta da próxima vez.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Label
+                          htmlFor="consentimento"
+                          className={
+                            consentimento
+                              ? "text-green-600"
+                              : "text-amber-600"
+                          }
+                        >
+                          Consentimento LGPD *
+                        </Label>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs">
+                              <p className="text-xs">
+                                A LGPD exige consentimento explícito para
+                                armazenar seus dados pessoais e os registros
+                                de atendimento. Você pode solicitar a exclusão
+                                dos dados a qualquer momento.
+                              </p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </div>
+                      <Switch
+                        id="consentimento"
+                        checked={consentimento}
+                        onCheckedChange={setConsentimento}
+                      />
+                    </div>
+                  </div>
+
+                  {erro && (
+                    <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
+                      {erro}
+                    </div>
                   )}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    size="lg"
+                    disabled={salvando || !consentimento || !senhaValida}
+                  >
+                    {salvando ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Reservando...
+                      </>
+                    ) : (
+                      "Confirmar reserva"
+                    )}
+                  </Button>
+
+                  <p className="text-xs text-muted-foreground text-center">
+                    Já tem cadastro?{" "}
+                    <Link
+                      href="/login"
+                      className="text-primary hover:underline font-medium"
+                    >
+                      Faça login
+                    </Link>
+                  </p>
+                </form>
+              </CardContent>
+            </Card>
+          )
         ) : (
           <Card>
             <CardContent className="p-8 text-center space-y-2">
@@ -467,6 +621,20 @@ export function DetalhesGiraPublica({
           </Card>
         )}
       </div>
+    </div>
+  )
+}
+
+function Requisito({ ok, texto }: { ok: boolean; texto: string }) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-2 text-xs",
+        ok ? "text-green-600" : "text-muted-foreground"
+      )}
+    >
+      {ok ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+      <span>{texto}</span>
     </div>
   )
 }

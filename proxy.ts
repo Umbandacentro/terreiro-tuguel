@@ -6,8 +6,13 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // Rotas públicas (não precisam de login)
-  const publicRoutes = ["/", "/login", "/auth", "/gira"]
+  const publicRoutes = [
+    "/",
+    "/login",
+    "/auth",
+    "/gira",
+    "/esqueci-senha",
+  ]
   const isPublic = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   )
@@ -18,7 +23,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // Logado tentando acessar /login → manda pra raiz
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone()
     url.pathname = "/"

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, Suspense } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,13 +16,22 @@ import {
 } from "@/components/ui/card"
 import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const nextUrl = searchParams.get("next") ?? "/"
+
   const [email, setEmail] = useState("")
   const [senha, setSenha] = useState("")
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+
+  // Se next é uma gira, monta o link de cadastro pra aquela gira
+  // Senão vai pra home
+  const linkCadastro = nextUrl.startsWith("/gira/")
+    ? `${nextUrl}?cadastro=1`
+    : "/"
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -49,8 +58,8 @@ export default function LoginPage() {
       return
     }
 
-    // Login OK → redireciona pra raiz (que decide o perfil)
-    router.push("/")
+    // Login OK → redireciona pra next (ou pra raiz)
+    router.push(nextUrl)
     router.refresh()
   }
 
@@ -59,9 +68,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Acesso ao Terreiro</CardTitle>
-          <CardDescription>
-            Entre com seu e-mail e senha
-          </CardDescription>
+          <CardDescription>Entre com seu e-mail e senha</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
@@ -134,15 +141,31 @@ export default function LoginPage() {
                 Ainda não tem cadastro?
               </p>
               <Link
-                href="/"
+                href={linkCadastro}
                 className="text-sm font-medium text-primary hover:underline"
               >
-                Reserve uma gira pra se cadastrar
+                {nextUrl.startsWith("/gira/")
+                  ? "Criar conta e reservar esta gira"
+                  : "Reserve uma gira pra se cadastrar"}
               </Link>
             </div>
           </form>
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   )
 }
