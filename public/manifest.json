@@ -38,7 +38,7 @@
       "url": "/",
       "description": "Ver giras abertas",
       "icons": [
-        { "src": "/shortcut-giras.png", "sizes": "96x96", "type": "image/png" }
+        { "src": "/shortcut-giras.png", "sizes": "192x192", "type": "image/png" }
       ]
     },
     {
@@ -47,7 +47,7 @@
       "url": "/minhas-reservas",
       "description": "Ver minhas reservas",
       "icons": [
-        { "src": "/shortcut-reservas.png", "sizes": "96x96", "type": "image/png" }
+        { "src": "/shortcut-reservas.png", "sizes": "192x192", "type": "image/png" }
       ]
     }
   ],
