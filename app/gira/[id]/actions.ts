@@ -62,22 +62,20 @@ export async function reservarPublico(
   const hoje = new Date().toISOString().split("T")[0]
   if (gira.data < hoje) return { error: "Esta gira já aconteceu" }
 
-  // 1. Verifica se já existe conta (auth.users) com esse e-mail
-  //    Faz signUp PRIMEIRO pra descobrir isso
+  // 1. Tenta criar conta no Auth (signUp)
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
     password: senha,
     options: { data: { nome } },
   })
 
-  // Se o e-mail já existe → pede pra logar
+  // Se já existe conta com esse e-mail → trata
   if (authError) {
     if (
       authError.message.toLowerCase().includes("already registered") ||
       authError.message.toLowerCase().includes("user already registered") ||
       authError.message.toLowerCase().includes("already exists")
     ) {
-      // Verifica se tem reserva nessa gira
       const { data: consulenteExistente } = await supabase
         .from("consulentes")
         .select("id")
@@ -102,7 +100,6 @@ export async function reservarPublico(
           }
         }
 
-        // Cria reserva nova pra ele
         const { data: novaReserva, error: erroReserva } = await supabase
           .from("reservas")
           .insert({
@@ -115,7 +112,11 @@ export async function reservarPublico(
           .single()
 
         if (erroReserva || !novaReserva) {
-          return { error: "Erro ao criar reserva. Tente novamente." }
+          return {
+            error: `Erro ao criar reserva: ${
+              erroReserva?.message ?? "sem dados"
+            }`,
+          }
         }
 
         return {
@@ -126,14 +127,13 @@ export async function reservarPublico(
         }
       }
 
-      // E-mail já tem conta, mas sem consulente → pede login
       return {
         error:
           "Este e-mail já tem uma conta. Volte ao login e entre com sua senha.",
       }
     }
 
-    return { error: "Erro ao criar acesso: " + authError.message }
+    return { error: `Erro ao criar acesso: ${authError.message}` }
   }
 
   if (!authData.user) {
@@ -142,7 +142,7 @@ export async function reservarPublico(
 
   const userId = authData.user.id
 
-  // 2. Agora o client tá authenticated. Cria/busca consulente.
+  // 2. Cria/busca consulente
   const { data: consulenteExistente } = await supabase
     .from("consulentes")
     .select("id")
@@ -154,11 +154,14 @@ export async function reservarPublico(
 
   if (consulenteExistente) {
     consulenteId = consulenteExistente.id
-    // Vincula user_id
-    await supabase
+    const { error: updateError } = await supabase
       .from("consulentes")
       .update({ user_id: userId })
       .eq("id", consulenteId)
+
+    if (updateError) {
+      return { error: `Erro ao vincular conta: ${updateError.message}` }
+    }
   } else {
     const idade = calcularIdade(dataNascimento)
     const ehPrioridade = idade >= 60
@@ -183,8 +186,7 @@ export async function reservarPublico(
 
     if (erroCriar || !novoConsulente) {
       return {
-        error:
-          "Erro ao criar cadastro. Tente novamente em instantes.",
+        error: `Erro ao criar cadastro: ${erroCriar?.message ?? "sem dados"}`,
       }
     }
 
@@ -220,7 +222,9 @@ export async function reservarPublico(
     .single()
 
   if (erroReserva || !novaReserva) {
-    return { error: "Erro ao criar reserva. Tente novamente." }
+    return {
+      error: `Erro ao criar reserva: ${erroReserva?.message ?? "sem dados"}`,
+    }
   }
 
   return {

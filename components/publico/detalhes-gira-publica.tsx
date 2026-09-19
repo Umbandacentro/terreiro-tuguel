@@ -151,20 +151,20 @@ export function DetalhesGiraPublica({
             </div>
 
             <div className="border-t pt-4 space-y-3">
-              <p className="font-medium">O que acontece agora?</p>
+              <p className="font-medium">Como acessar depois</p>
               <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
                 <li>
-                  Enviamos um e-mail de confirmação para{" "}
-                  <strong className="text-foreground">{sucesso.email}</strong>
+                  Acesse <strong className="text-foreground">/login</strong>{" "}
+                  quando quiser ver suas reservas
                 </li>
                 <li>
-                  Pra acessar sua conta depois, use seu{" "}
-                  <strong className="text-foreground">e-mail</strong> e a{" "}
-                  <strong className="text-foreground">senha</strong> que você
-                  escolheu
+                  Use seu e-mail:{" "}
+                  <strong className="text-foreground break-all">
+                    {sucesso.email}
+                  </strong>
                 </li>
                 <li>
-                  Lá você vê suas reservas e o histórico de atendimentos
+                  E a senha que você acabou de criar
                 </li>
               </ol>
             </div>
