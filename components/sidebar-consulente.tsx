@@ -7,9 +7,16 @@ import { cn } from "@/lib/utils"
 import { MENUS_POR_PERFIL } from "@/lib/menus"
 import { sair } from "@/lib/auth"
 
-export function SidebarConsulente() {
+export function SidebarConsulente({
+  flags = {},
+}: {
+  flags?: Record<string, boolean>
+}) {
   const pathname = usePathname()
-  const items = MENUS_POR_PERFIL.consulente
+  const items = MENUS_POR_PERFIL.consulente.filter((item) => {
+    if (!item.requerFlag) return true
+    return flags[item.requerFlag] === true
+  })
 
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card sticky top-0 h-screen">

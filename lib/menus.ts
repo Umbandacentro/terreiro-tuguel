@@ -11,6 +11,7 @@ import {
   CalendarCheck,
   User,
   HelpCircle,
+  Settings,
   type LucideIcon,
 } from "lucide-react"
 
@@ -20,6 +21,8 @@ export type MenuItem = {
   href: string
   label: string
   icon: LucideIcon
+  /** Se preenchido, o item só aparece quando essa flag está ligada */
+  requerFlag?: "orixas_visiveis_logados"
 }
 
 export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
@@ -32,6 +35,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/giras", label: "Giras", icon: CalendarDays },
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+    { href: "/configuracoes", label: "Configurações", icon: Settings },
     { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
   ],
   membro: [
@@ -49,6 +53,12 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
       href: "/minhas-reservas",
       label: "Minhas Reservas",
       icon: CalendarCheck,
+    },
+    {
+      href: "/meus-orixas",
+      label: "Orixás",
+      icon: Sun,
+      requerFlag: "orixas_visiveis_logados",
     },
     { href: "/pontos", label: "Pontos Cantados", icon: Music },
     { href: "/meu-perfil", label: "Meu Perfil", icon: User },
