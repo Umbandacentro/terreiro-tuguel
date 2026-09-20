@@ -22,6 +22,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
   CalendarDays,
   Clock,
   MapPin,
@@ -618,15 +626,89 @@ export function DetalhesGiraPublica({
                       />
                     </div>
 
-                    <Link
-                      href="/ajuda/lgpd"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs text-amber-700 hover:text-amber-900 hover:underline transition-colors"
-                    >
-                      <ShieldCheck className="h-3 w-3" />
-                      Por que pedimos isso?
-                    </Link>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 text-xs text-amber-700 hover:text-amber-900 hover:underline transition-colors"
+                        >
+                          <ShieldCheck className="h-3 w-3" />
+                          Por que pedimos isso?
+                        </button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2 text-amber-800">
+                            <ShieldCheck className="h-5 w-5" />
+                            Por que pedimos seus dados?
+                          </DialogTitle>
+                          <DialogDescription>
+                            Entenda como protegemos suas informações (LGPD).
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <div className="space-y-4 text-sm">
+                          <section>
+                            <h3 className="font-semibold text-amber-800 mb-1">
+                              🌿 O que é a LGPD?
+                            </h3>
+                            <p className="text-muted-foreground leading-relaxed">
+                              A <strong>Lei Geral de Proteção de Dados</strong>{" "}
+                              garante que você saiba quais dados seus são
+                              coletados, para quê, e que possa pedir a exclusão
+                              a qualquer momento.
+                            </p>
+                          </section>
+
+                          <section>
+                            <h3 className="font-semibold text-amber-800 mb-1">
+                              📋 Que dados pedimos?
+                            </h3>
+                            <ul className="text-muted-foreground space-y-1 list-disc pl-5">
+                              <li>
+                                <strong>Nome e e-mail</strong> — para
+                                identificação e acesso ao app
+                              </li>
+                              <li>
+                                <strong>Telefone</strong> — para avisos sobre
+                                giras
+                              </li>
+                              <li>
+                                <strong>Data de nascimento</strong> — para
+                                prioridade 60+
+                              </li>
+                            </ul>
+                          </section>
+
+                          <section>
+                            <h3 className="font-semibold text-amber-800 mb-1">
+                              🔒 Como protegemos
+                            </h3>
+                            <ul className="text-muted-foreground space-y-1 list-disc pl-5">
+                              <li>Senha criptografada — ninguém vê, nem o admin</li>
+                              <li>Servidor no Brasil (São Paulo)</li>
+                              <li>Só você acessa seus dados pessoais</li>
+                              <li>Você pode pedir exclusão a qualquer momento</li>
+                            </ul>
+                          </section>
+
+                          <section className="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                            <p className="text-amber-900 text-xs">
+                              <strong>💡 Dica:</strong> se quiser ler a
+                              explicação completa (com os 3 níveis de
+                              consentimento), acesse{" "}
+                              <Link
+                                href="/ajuda/lgpd"
+                                className="underline font-medium"
+                              >
+                                a página de ajuda
+                              </Link>{" "}
+                              depois que terminar seu cadastro.
+                            </p>
+                          </section>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </div>
 
                   {erro && (
