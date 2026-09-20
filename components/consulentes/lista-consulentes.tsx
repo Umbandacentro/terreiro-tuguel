@@ -4,8 +4,9 @@ import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Plus, Search, HeartHandshake, Star, Pencil } from "lucide-react"
+import { Plus, Search, HeartHandshake, Star, Pencil, KeyRound } from "lucide-react"
 import { FormConsulente } from "./form-consulente"
+import { ModalResetarSenha } from "./modal-resetar-senha"
 
 export type Consulente = {
   id: string
@@ -60,6 +61,8 @@ export function ListaConsulentes({
   )
   const [modalAberto, setModalAberto] = useState(false)
   const [consulenteEditando, setConsulenteEditando] =
+    useState<Consulente | null>(null)
+  const [consulenteResetando, setConsulenteResetando] =
     useState<Consulente | null>(null)
 
   const filtrados = useMemo(() => {
@@ -174,7 +177,7 @@ export function ListaConsulentes({
                 <th className="text-left p-3 font-medium">Nascimento</th>
                 <th className="text-left p-3 font-medium">Prioridade</th>
                 <th className="text-left p-3 font-medium">LGPD</th>
-                <th className="text-right p-3 font-medium w-20">Ações</th>
+                <th className="text-right p-3 font-medium w-24">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -225,14 +228,24 @@ export function ListaConsulentes({
                     </Badge>
                   </td>
                   <td className="p-3 text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEditar(c)}
-                      title="Editar"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setConsulenteResetando(c)}
+                        title="Resetar senha"
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEditar(c)}
+                        title="Editar"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -246,6 +259,12 @@ export function ListaConsulentes({
         onFechar={handleFechar}
         onSalvo={handleSalvo}
         consulenteParaEditar={consulenteEditando}
+      />
+
+      <ModalResetarSenha
+        aberto={!!consulenteResetando}
+        onFechar={() => setConsulenteResetando(null)}
+        consulente={consulenteResetando}
       />
     </div>
   )
