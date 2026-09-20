@@ -14,7 +14,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react"
+import {
+  Loader2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  ShieldCheck,
+} from "lucide-react"
 
 function LoginContent() {
   const router = useRouter()
@@ -62,88 +69,109 @@ function LoginContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">Acesso ao Terreiro</CardTitle>
-          <CardDescription>Entre com seu e-mail e senha</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">E-mail</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-                autoComplete="email"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="senha">Senha</Label>
-              <div className="relative">
+      <div className="w-full max-w-md space-y-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Acesso ao Terreiro</CardTitle>
+            <CardDescription>Entre com seu e-mail e senha</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="email">E-mail</Label>
                 <Input
-                  id="senha"
-                  type={mostrarSenha ? "text" : "password"}
-                  placeholder="Sua senha"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                   disabled={loading}
-                  autoComplete="current-password"
-                  className="pr-10"
+                  autoComplete="email"
                 />
-                <button
-                  type="button"
-                  onClick={() => setMostrarSenha(!mostrarSenha)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  tabIndex={-1}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="senha">Senha</Label>
+                <div className="relative">
+                  <Input
+                    id="senha"
+                    type={mostrarSenha ? "text" : "password"}
+                    placeholder="Sua senha"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    required
+                    disabled={loading}
+                    autoComplete="current-password"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMostrarSenha(!mostrarSenha)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    tabIndex={-1}
+                  >
+                    {mostrarSenha ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {erro && (
+                <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200 flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <span>{erro}</span>
+                </div>
+              )}
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                Entrar
+              </Button>
+
+              <div className="text-center">
+                <Link
+                  href="/esqueci-senha"
+                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
                 >
-                  {mostrarSenha ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+                  Esqueci minha senha
+                </Link>
               </div>
-            </div>
 
-            {erro && (
-              <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200 flex items-start gap-2">
-                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                <span>{erro}</span>
+              <div className="border-t pt-4 text-center">
+                <Link
+                  href={linkCadastro}
+                  className="text-sm font-bold text-primary hover:underline"
+                >
+                  Não tem cadastro - clique aqui
+                </Link>
               </div>
-            )}
+            </form>
+          </CardContent>
+        </Card>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              Entrar
-            </Button>
-
-            <div className="text-center">
-              <Link
-                href="/esqueci-senha"
-                className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-              >
-                Esqueci minha senha
-              </Link>
-            </div>
-
-            <div className="border-t pt-4 text-center">
-              <Link
-                href={linkCadastro}
-                className="text-sm font-bold text-primary hover:underline"
-              >
-                Não tem cadastro - clique aqui
-              </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+        {/* 🆕 Rodapé com links de ajuda */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-muted-foreground">
+          <Link
+            href="/ajuda"
+            className="inline-flex items-center gap-1.5 hover:text-amber-700 hover:underline transition-colors"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            Como funciona o app
+          </Link>
+          <span className="hidden sm:inline text-muted-foreground/40">·</span>
+          <Link
+            href="/ajuda/lgpd"
+            className="inline-flex items-center gap-1.5 hover:text-amber-700 hover:underline transition-colors"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Privacidade e LGPD
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }

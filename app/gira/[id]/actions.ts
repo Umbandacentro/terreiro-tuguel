@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { enviarEmail } from "@/lib/email"
+import { templateBoasVindas } from "@/lib/emails/boas-vindas"
 
 function calcularIdade(dataNascimento: string): number {
   const nascimento = new Date(dataNascimento)
@@ -231,6 +233,13 @@ export async function reservarPublico(
     }
 
     consulenteId = novoConsulente.id
+
+    // 🆕 Envia e-mail de boas-vindas (não bloqueia se falhar)
+    await enviarEmail({
+      to: email,
+      subject: "Bem-vindo(a) ao Terreiro Só Toyota 🌿",
+      html: templateBoasVindas(nome),
+    })
   }
 
   const { data: reservaExistente } = await supabase

@@ -10,6 +10,7 @@ import {
   CalendarPlus,
   CalendarCheck,
   User,
+  HelpCircle,
   type LucideIcon,
 } from "lucide-react"
 
@@ -31,9 +32,11 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/giras", label: "Giras", icon: CalendarDays },
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+    { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
   ],
   membro: [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
   ],
   consulente: [
     {
@@ -49,5 +52,6 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     },
     { href: "/pontos", label: "Pontos Cantados", icon: Music },
     { href: "/meu-perfil", label: "Meu Perfil", icon: User },
+    { href: "/ajuda/consulente", label: "Ajuda", icon: HelpCircle },
   ],
 }

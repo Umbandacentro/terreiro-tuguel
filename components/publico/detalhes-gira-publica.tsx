@@ -37,6 +37,7 @@ import {
   X,
   Info,
   Share2,
+  ShieldCheck,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -581,7 +582,7 @@ export function DetalhesGiraPublica({
                     </div>
                   </div>
 
-                  <div className="border-t pt-4">
+                  <div className="border-t pt-4 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Label
@@ -616,6 +617,16 @@ export function DetalhesGiraPublica({
                         onCheckedChange={setConsentimento}
                       />
                     </div>
+
+                    <Link
+                      href="/ajuda/lgpd"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-amber-700 hover:text-amber-900 hover:underline transition-colors"
+                    >
+                      <ShieldCheck className="h-3 w-3" />
+                      Por que pedimos isso?
+                    </Link>
                   </div>
 
                   {erro && (
