@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { ListaGiras } from "@/components/giras/lista-giras"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function GirasPage() {
   const supabase = await createClient()
@@ -20,6 +21,12 @@ export default async function GirasPage() {
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
+  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
+  const girasNormalizadas = (giras ?? []).map((g) => ({
+    ...g,
+    orixas: um(g.orixas),
+  }))
+
   return (
     <div className="space-y-6">
       <div>
@@ -29,7 +36,7 @@ export default async function GirasPage() {
         </p>
       </div>
 
-      <ListaGiras girasIniciais={giras ?? []} orixas={orixas ?? []} />
+      <ListaGiras girasIniciais={girasNormalizadas} orixas={orixas ?? []} />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { um } from "@/lib/supabase/normalizar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
@@ -139,7 +140,13 @@ export function EscalaGira({
       .eq("gira_id", giraId)
       .order("created_at", { ascending: true })
 
-    setEscalados(data ?? [])
+    // Normaliza: Supabase retorna relação como array, tipo espera objeto
+    const normalizados = (data ?? []).map((e) => ({
+      ...e,
+      membros: um(e.membros),
+    }))
+
+    setEscalados(normalizados)
   }
 
   async function handleAdicionarMembro(membroId: string, funcao: string) {

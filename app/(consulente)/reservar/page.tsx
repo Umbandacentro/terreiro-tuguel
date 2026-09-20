@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { ListaReservar } from "@/components/consulente/lista-reservar"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function ReservarPage() {
   const supabase = await createClient()
@@ -52,6 +53,12 @@ export default async function ReservarPage() {
     .select("gira_id, status")
     .in("status", ["pendente", "confirmada"])
 
+  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
+  const girasNormalizadas = (giras ?? []).map((g) => ({
+    ...g,
+    orixas: um(g.orixas),
+  }))
+
   return (
     <div className="space-y-6">
       <div>
@@ -64,7 +71,7 @@ export default async function ReservarPage() {
       <ListaReservar
         consulenteId={consulente.id}
         prioridade={consulente.prioridade}
-        girasIniciais={giras ?? []}
+        girasIniciais={girasNormalizadas}
         minhasReservasIniciais={reservas ?? []}
         todasReservas={todasReservas ?? []}
       />

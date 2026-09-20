@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { ListaGirasPublica } from "@/components/publico/lista-giras-publica"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function Home() {
   const supabase = await createClient()
@@ -53,6 +54,17 @@ export default async function Home() {
     .order("data", { ascending: false })
     .limit(10)
 
+  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
+  const girasAbertasNormalizadas = (girasAbertas ?? []).map((g) => ({
+    ...g,
+    orixas: um(g.orixas),
+  }))
+
+  const girasPassadasNormalizadas = (girasPassadas ?? []).map((g) => ({
+    ...g,
+    orixas: um(g.orixas),
+  }))
+
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-4 pt-2 pb-4 space-y-2">
@@ -64,8 +76,8 @@ export default async function Home() {
         </div>
 
         <ListaGirasPublica
-          girasAbertasIniciais={girasAbertas ?? []}
-          girasPassadasIniciais={girasPassadas ?? []}
+          girasAbertasIniciais={girasAbertasNormalizadas}
+          girasPassadasIniciais={girasPassadasNormalizadas}
         />
 
         <div className="text-center text-xs text-muted-foreground pt-3">

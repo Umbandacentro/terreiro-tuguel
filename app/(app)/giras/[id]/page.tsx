@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { notFound } from "next/navigation"
 import { DetalhesGira } from "@/components/giras/detalhes-gira"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function GiraDetalhePage({
   params,
@@ -83,15 +84,39 @@ export default async function GiraDetalhePage({
     .from("membro_entidades")
     .select("membro_id, entidade_id")
 
+  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
+  const giraNormalizada = {
+    ...gira,
+    orixas: um(gira.orixas),
+  }
+
+  const escaladosNormalizados = (escalados ?? []).map((e) => ({
+    ...e,
+    membros: um(e.membros),
+  }))
+
+  const reservasNormalizadas = (reservas ?? []).map((r) => ({
+    ...r,
+    consulentes: um(r.consulentes),
+  }))
+
+  const atendimentosNormalizados = (atendimentos ?? []).map((a) => ({
+    ...a,
+    consulente: um(a.consulente),
+    medium: um(a.medium),
+    entidade: um(a.entidade),
+    cambone: um(a.cambone),
+  }))
+
   return (
     <DetalhesGira
-      gira={gira}
-      escaladosIniciais={escalados ?? []}
+      gira={giraNormalizada}
+      escaladosIniciais={escaladosNormalizados}
       todosMembros={todosMembros ?? []}
       orixas={orixas ?? []}
-      reservasIniciais={reservas ?? []}
+      reservasIniciais={reservasNormalizadas}
       todosConsulentes={todosConsulentes ?? []}
-      atendimentosIniciais={atendimentos ?? []}
+      atendimentosIniciais={atendimentosNormalizados}
       todasEntidades={entidades ?? []}
       membroEntidades={membroEntidades ?? []}
     />

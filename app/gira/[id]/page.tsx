@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { notFound, redirect } from "next/navigation"
 import { DetalhesGiraPublica } from "@/components/publico/detalhes-gira-publica"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function GiraPublicaPage({
   params,
@@ -67,9 +68,15 @@ export default async function GiraPublicaPage({
     redirect(`/login?next=/gira/${id}`)
   }
 
+  // Normaliza: Supabase retorna relação como array, componente espera objeto
+  const giraNormalizada = {
+    ...gira,
+    orixas: um(gira.orixas),
+  }
+
   return (
     <DetalhesGiraPublica
-      gira={gira}
+      gira={giraNormalizada}
       totalReservas={totalReservas ?? 0}
       consulenteLogado={consulenteLogado}
       jaTemReserva={jaTemReserva}

@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { um } from "@/lib/supabase/normalizar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -146,7 +147,13 @@ export function ReservasGira({
       .eq("gira_id", giraId)
       .order("numero", { ascending: true })
 
-    setReservas(data ?? [])
+    // Normaliza: Supabase retorna relação como array, tipo espera objeto
+    const normalizadas = (data ?? []).map((r) => ({
+      ...r,
+      consulentes: um(r.consulentes),
+    }))
+
+    setReservas(normalizadas)
   }
 
   async function handleAdicionar(

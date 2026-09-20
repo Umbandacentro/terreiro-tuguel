@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/client"
+import { um } from "@/lib/supabase/normalizar"
 import { uploadImagem, pathFromUrl, deletarImagem } from "@/lib/storage"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -315,7 +316,12 @@ export function FormGira({
         setSalvando(false)
         return
       }
-      giraSalva = atualizada as Gira
+
+      // Normaliza: Supabase retorna relação como array, tipo espera objeto
+      giraSalva = {
+        ...(atualizada as unknown as Gira),
+        orixas: um(atualizada.orixas),
+      }
     } else {
       const { data: nova, error } = await supabase
         .from("giras")
@@ -336,7 +342,12 @@ export function FormGira({
         setSalvando(false)
         return
       }
-      giraSalva = nova as Gira
+
+      // Normaliza: Supabase retorna relação como array, tipo espera objeto
+      giraSalva = {
+        ...(nova as unknown as Gira),
+        orixas: um(nova.orixas),
+      }
     }
 
     setSalvando(false)

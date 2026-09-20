@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { ListaAtendimentos } from "@/components/atendimentos/lista-atendimentos"
+import { um } from "@/lib/supabase/normalizar"
 
 export default async function AtendimentosPage() {
   const supabase = await createClient()
@@ -23,6 +24,16 @@ export default async function AtendimentosPage() {
     .order("data", { ascending: false })
     .limit(50)
 
+  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
+  const atendimentosNormalizados = (atendimentos ?? []).map((a) => ({
+    ...a,
+    consulente: um(a.consulente),
+    medium: um(a.medium),
+    entidade: um(a.entidade),
+    cambone: um(a.cambone),
+    gira: um(a.gira),
+  }))
+
   return (
     <div className="space-y-6">
       <div>
@@ -33,7 +44,7 @@ export default async function AtendimentosPage() {
       </div>
 
       <ListaAtendimentos
-        atendimentosIniciais={atendimentos ?? []}
+        atendimentosIniciais={atendimentosNormalizados}
         giras={giras ?? []}
       />
     </div>
