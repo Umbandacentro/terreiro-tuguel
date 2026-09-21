@@ -1,5 +1,5 @@
 // public/sw.js
-const CACHE = 'terreiro-v1';
+const CACHE = 'terreiro-v2';
 const PRECACHE = ['/', '/login', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {

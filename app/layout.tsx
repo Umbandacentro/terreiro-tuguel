@@ -4,6 +4,7 @@ import "./globals.css"
 import { Toaster } from "@/components/ui/sonner"
 import { RegistrarSW } from "@/components/pwa/registrar-sw"
 import { AvisoPopup } from "@/components/avisos/aviso-popup"
+import { ErrorBoundary } from "@/components/error-boundary"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -67,7 +68,10 @@ export default function RootLayout({
         {children}
         <Toaster position="top-center" richColors />
         <RegistrarSW />
-        <AvisoPopup />
+        {/* Envolvido em ErrorBoundary: se quebrar, não derruba a página */}
+        <ErrorBoundary>
+          <AvisoPopup />
+        </ErrorBoundary>
       </body>
     </html>
   )
