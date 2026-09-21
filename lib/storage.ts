@@ -7,6 +7,7 @@ export type PastaStorage =
   | "entidades"
   | "membros"
   | "pontos-cantados"
+  | "avisos"
 
 export type FonteAudio = "upload" | "youtube" | "soundcloud"
 

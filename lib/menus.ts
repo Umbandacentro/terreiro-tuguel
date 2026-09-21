@@ -12,6 +12,7 @@ import {
   User,
   HelpCircle,
   Settings,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react"
 
@@ -35,6 +36,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/giras", label: "Giras", icon: CalendarDays },
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+    { href: "/avisos", label: "Avisos", icon: Megaphone },
     { href: "/configuracoes", label: "Configurações", icon: Settings },
     { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
   ],
