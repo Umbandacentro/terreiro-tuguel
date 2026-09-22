@@ -1,0 +1,219 @@
+.imprimir-wrapper {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1f2937;
+  background: #f9fafb;
+  padding: 24px;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+.imprimir-folha {
+  max-width: 800px;
+  margin: 0 auto;
+  background: white;
+  padding: 40px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.imprimir-cabecalho {
+  border-bottom: 3px solid #b45309;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+}
+.imprimir-cabecalho h1 {
+  color: #b45309;
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+.imprimir-cabecalho h2 {
+  color: #1f2937;
+  font-size: 16px;
+  font-weight: 500;
+  margin: 12px 0 0;
+}
+.imprimir-cabecalho .info {
+  color: #6b7280;
+  font-size: 13px;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.imprimir-secao-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 28px 0 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.imprimir-secao-prioritarios {
+  background: #fef3c7;
+  color: #92400e;
+  border-left: 4px solid #d97706;
+}
+.imprimir-secao-demais {
+  background: #f3f4f6;
+  color: #374151;
+  border-left: 4px solid #6b7280;
+}
+.imprimir-secao-titulo .contador {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.imprimir-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.imprimir-tabela th,
+.imprimir-tabela td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.imprimir-tabela th {
+  background: #fffbeb;
+  color: #92400e;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.imprimir-tabela td.num {
+  font-family: monospace;
+  font-weight: bold;
+  color: #1f2937;
+  width: 50px;
+}
+.imprimir-tabela td.nome {
+  font-weight: 500;
+}
+.imprimir-tabela td.check {
+  text-align: center;
+  width: 40px;
+}
+
+.imprimir-tag-motivo {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 6px;
+}
+.imprimir-checkbox {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #9ca3af;
+  border-radius: 3px;
+}
+
+.imprimir-totais {
+  display: flex;
+  gap: 24px;
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: #374151;
+  flex-wrap: wrap;
+}
+.imprimir-totais strong {
+  color: #b45309;
+}
+
+.imprimir-rodape {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 12px;
+  color: #6b7280;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.imprimir-barra-acoes {
+  max-width: 800px;
+  margin: 0 auto 16px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.imprimir-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #b45309;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+}
+.imprimir-btn:hover {
+  background: #92400e;
+}
+.imprimir-btn-outline {
+  background: white;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+.imprimir-btn-outline:hover {
+  background: #f9fafb;
+  color: #1f2937;
+}
+
+.imprimir-vazio {
+  text-align: center;
+  padding: 40px;
+  color: #6b7280;
+  font-style: italic;
+}
+
+@media print {
+  .imprimir-wrapper {
+    background: white;
+    padding: 0;
+    font-size: 11pt;
+    min-height: auto;
+  }
+  .imprimir-folha {
+    box-shadow: none;
+    padding: 0;
+    max-width: 100%;
+    border-radius: 0;
+  }
+  .imprimir-barra-acoes {
+    display: none !important;
+  }
+  .imprimir-tabela {
+    font-size: 10pt;
+  }
+  .imprimir-tabela th {
+    background: #fffbeb !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .imprimir-secao-titulo,
+  .imprimir-tag-motivo {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -23,6 +23,9 @@ import {
   MoreVertical,
   Trash2,
   XCircle,
+  Printer,
+  ListOrdered,
+  Star,
 } from "lucide-react"
 import { FormGira } from "./form-gira"
 import { EscalaGira } from "./escala-gira"
@@ -274,6 +277,57 @@ export function DetalhesGira({
           <div className="flex items-start justify-between gap-2">
             <h1 className="text-2xl font-bold">{gira.titulo}</h1>
             <div className="flex items-center gap-2">
+              {/* 🆕 Dropdown Imprimir lista */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    title="Escolher formato da lista"
+                  >
+                    <Printer className="h-4 w-4 mr-2" />
+                    <span className="hidden sm:inline">Imprimir lista</span>
+                    <span className="sm:hidden">Imprimir</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuItem asChild>
+                    <a
+                      href={`/imprimir/gira/${gira.id}?modo=prioritarios`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-3 cursor-pointer"
+                    >
+                      <Star className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-medium">
+                          Prioritários primeiro
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          2 seções separadas
+                        </span>
+                      </div>
+                    </a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a
+                      href={`/imprimir/gira/${gira.id}?modo=todos`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-start gap-3 cursor-pointer"
+                    >
+                      <ListOrdered className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-medium">Tudo junto</span>
+                        <span className="text-xs text-muted-foreground">
+                          Uma lista só, por número
+                        </span>
+                      </div>
+                    </a>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <Button
                 variant="outline"
                 size="sm"
