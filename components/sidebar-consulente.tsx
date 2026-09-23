@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MENUS_POR_PERFIL } from "@/lib/menus"
-import { sair } from "@/lib/auth"
+import { sairAction } from "@/lib/actions/auth"
 
 export function SidebarConsulente({
   flags = {},
@@ -45,14 +45,15 @@ export function SidebarConsulente({
         })}
       </nav>
       <div className="border-t p-4 shrink-0">
-        <button
-          type="button"
-          onClick={sair}
-          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-        >
-          <LogOut className="h-4 w-4" />
-          Sair
-        </button>
+        <form action={sairAction}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          >
+            <LogOut className="h-4 w-4" />
+            Sair
+          </button>
+        </form>
       </div>
     </aside>
   )

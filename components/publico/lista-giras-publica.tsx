@@ -1,15 +1,13 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
 import {
   CalendarDays,
   Clock,
   MapPin,
   Lock,
-  Search,
   ChevronDown,
   ChevronUp,
 } from "lucide-react"
@@ -45,35 +43,9 @@ export function ListaGirasPublica({
   girasAbertasIniciais: Gira[]
   girasPassadasIniciais: Gira[]
 }) {
-  const [busca, setBusca] = useState("")
   const [mostrarPassadas, setMostrarPassadas] = useState(false)
 
   const hoje = new Date().toISOString().split("T")[0]
-
-  const girasAbertas = useMemo(() => {
-    return girasAbertasIniciais.filter((g) => {
-      if (!busca) return true
-      const b = busca.toLowerCase()
-      return (
-        g.titulo.toLowerCase().includes(b) ||
-        (g.local?.toLowerCase().includes(b) ?? false) ||
-        (g.orixas?.nome.toLowerCase().includes(b) ?? false) ||
-        (g.linhas_dedicadas?.some((l) => l.toLowerCase().includes(b)) ?? false)
-      )
-    })
-  }, [girasAbertasIniciais, busca])
-
-  const girasPassadas = useMemo(() => {
-    return girasPassadasIniciais.filter((g) => {
-      if (!busca) return true
-      const b = busca.toLowerCase()
-      return (
-        g.titulo.toLowerCase().includes(b) ||
-        (g.local?.toLowerCase().includes(b) ?? false) ||
-        (g.orixas?.nome.toLowerCase().includes(b) ?? false)
-      )
-    })
-  }, [girasPassadasIniciais, busca])
 
   function formatarData(data: string) {
     const [ano, mes, dia] = data.split("-")
@@ -198,45 +170,34 @@ export function ListaGirasPublica({
     )
   }
 
-  const umaAberta = girasAbertas.length === 1
+  const umaAberta = girasAbertasIniciais.length === 1
 
   return (
     <div className="space-y-3">
-      <div className="relative max-w-md mx-auto">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por título, orixá, linha ou local..."
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          className="pl-9"
-        />
-      </div>
-
       {/* GIRAS ABERTAS */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-bold">Próximas Giras</h2>
           <Badge className="bg-green-600 text-white text-xs">
-            {girasAbertas.length} aberta{girasAbertas.length !== 1 ? "s" : ""}
+            {girasAbertasIniciais.length} aberta
+            {girasAbertasIniciais.length !== 1 ? "s" : ""}
           </Badge>
         </div>
 
-        {girasAbertas.length === 0 ? (
+        {girasAbertasIniciais.length === 0 ? (
           <div className="border rounded-lg p-6 text-center space-y-2">
             <CalendarDays className="h-10 w-10 mx-auto text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              {busca
-                ? "Nenhuma gira aberta encontrada com essa busca."
-                : "Nenhuma gira com inscrições abertas no momento."}
+              Nenhuma gira com inscrições abertas no momento.
             </p>
           </div>
         ) : umaAberta ? (
           <div className="max-w-sm mx-auto">
-            <CardGira g={girasAbertas[0]} destaque />
+            <CardGira g={girasAbertasIniciais[0]} destaque />
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {girasAbertas.map((g) => (
+            {girasAbertasIniciais.map((g) => (
               <CardGira key={g.id} g={g} destaque />
             ))}
           </div>
@@ -253,7 +214,7 @@ export function ListaGirasPublica({
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-left">Giras Anteriores</h2>
             <Badge variant="outline" className="text-xs">
-              últimas {girasPassadas.length}
+              últimas {girasPassadasIniciais.length}
             </Badge>
           </div>
           <div className="text-muted-foreground group-hover:text-foreground transition-colors">
@@ -267,23 +228,21 @@ export function ListaGirasPublica({
 
         {mostrarPassadas && (
           <>
-            {girasPassadas.length === 0 ? (
+            {girasPassadasIniciais.length === 0 ? (
               <div className="border rounded-lg p-4 text-center">
                 <p className="text-xs text-muted-foreground">
-                  {busca
-                    ? "Nenhuma gira passada encontrada."
-                    : "Nenhuma gira realizada ainda."}
+                  Nenhuma gira realizada ainda.
                 </p>
               </div>
             ) : (
               <div
                 className={cn(
-                  girasPassadas.length === 1
+                  girasPassadasIniciais.length === 1
                     ? "max-w-sm mx-auto"
                     : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"
                 )}
               >
-                {girasPassadas.map((g) => (
+                {girasPassadasIniciais.map((g) => (
                   <CardGira key={g.id} g={g} />
                 ))}
               </div>

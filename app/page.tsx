@@ -1,33 +1,42 @@
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { ListaGirasPublica } from "@/components/publico/lista-giras-publica"
 import { um } from "@/lib/supabase/normalizar"
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ saiu?: string }>
+}) {
+  const { saiu } = await searchParams
   const supabase = await createClient()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Se acabou de sair (?saiu=1), não redireciona — mostra a home pública
+  if (saiu !== "1") {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
 
-  if (user) {
-    await supabase.rpc("vincular_usuario_logado")
+    if (user) {
+      await supabase.rpc("vincular_usuario_logado")
 
-    const { data: membro } = await supabase
-      .from("membros")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle()
+      const { data: membro } = await supabase
+        .from("membros")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle()
 
-    if (membro) redirect("/dashboard")
+      if (membro) redirect("/dashboard")
 
-    const { data: consulente } = await supabase
-      .from("consulentes")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle()
+      const { data: consulente } = await supabase
+        .from("consulentes")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle()
 
-    if (consulente) redirect("/meus-atendimentos")
+      if (consulente) redirect("/meus-atendimentos")
+    }
   }
 
   const hoje = new Date().toISOString().split("T")[0]
@@ -67,12 +76,16 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 pt-2 pb-4 space-y-2">
-        <div className="text-center space-y-0">
+      <div className="max-w-5xl mx-auto px-4 pt-3 pb-4 space-y-2">
+        {/* Topo: título centralizado + Sobre Nós no canto direito */}
+        <div className="relative flex items-center justify-center">
           <h1 className="text-2xl font-bold leading-tight">Terreiro</h1>
-          <p className="text-xs text-muted-foreground">
-            Confira as próximas giras e reserve seu atendimento
-          </p>
+          <Link
+            href="/sobre"
+            className="absolute right-0 top-1/2 -translate-y-1/2 text-sm font-medium text-amber-800 underline underline-offset-4 transition-colors hover:text-amber-600"
+          >
+            Sobre Nós
+          </Link>
         </div>
 
         <ListaGirasPublica

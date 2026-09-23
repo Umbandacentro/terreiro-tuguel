@@ -16,6 +16,7 @@ export async function proxy(request: NextRequest) {
     "/ajuda",
     "/ajuda/consulente",
     "/ajuda/lgpd",
+    "/sobre",
   ]
   const isPublic = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")

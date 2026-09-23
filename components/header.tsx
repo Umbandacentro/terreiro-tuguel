@@ -26,7 +26,7 @@ export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
   async function handleLogout() {
     const supabase = createClient()
     await supabase.auth.signOut()
-    router.push("/login")
+    router.push("/?saiu=1")
     router.refresh()
   }
 

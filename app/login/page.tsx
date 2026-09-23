@@ -132,15 +132,7 @@ function LoginContent() {
                 Entrar
               </Button>
 
-              <div className="text-center">
-                <Link
-                  href="/esqueci-senha"
-                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  Esqueci minha senha
-                </Link>
-              </div>
-
+              {/* 🆕 Cadastro primeiro, em destaque */}
               <div className="border-t pt-4 text-center">
                 <Link
                   href={linkCadastro}
@@ -149,11 +141,21 @@ function LoginContent() {
                   Não tem cadastro - clique aqui
                 </Link>
               </div>
+
+              {/* Esqueci senha depois, mais discreto */}
+              <div className="text-center">
+                <Link
+                  href="/esqueci-senha"
+                  className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+                >
+                  Esqueci minha senha
+                </Link>
+              </div>
             </form>
           </CardContent>
         </Card>
 
-        {/* 🆕 Rodapé com links de ajuda */}
+        {/* Rodapé com links de ajuda */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-muted-foreground">
           <Link
             href="/ajuda"

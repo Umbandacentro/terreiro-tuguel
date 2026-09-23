@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { ToggleOrixas } from "@/components/configuracoes/toggle-orixas"
+import { SecaoSobre } from "@/components/configuracoes/secao-sobre"
 
 export default async function ConfiguracoesPage() {
   const supabase = await createClient()
@@ -14,13 +15,18 @@ export default async function ConfiguracoesPage() {
   const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
   if (!terreiroId) redirect("/dashboard")
 
-  // Só admin pode acessar
   const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
   if (!ehAdmin) redirect("/dashboard")
 
   const { data: config } = await supabase
     .from("configuracoes_terreiro")
     .select("orixas_visiveis_logados")
+    .eq("terreiro_id", terreiroId)
+    .maybeSingle()
+
+  const { data: sobre } = await supabase
+    .from("sobre_terreiro")
+    .select("titulo, historia, imagem_url, imagem_storage_path")
     .eq("terreiro_id", terreiroId)
     .maybeSingle()
 
@@ -39,6 +45,14 @@ export default async function ConfiguracoesPage() {
         </h2>
 
         <ToggleOrixas inicial={config?.orixas_visiveis_logados ?? false} />
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          Sobre o Terreiro
+        </h2>
+
+        <SecaoSobre inicial={sobre ?? null} />
       </div>
     </div>
   )
