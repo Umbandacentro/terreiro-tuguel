@@ -91,6 +91,37 @@ function calcularIdade(dataNascimento: string): number {
   return idade
 }
 
+// Wrapper uniforme para cada campo (label + input + erro)
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && (
+        <p className="text-xs text-muted-foreground">{dica}</p>
+      )}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
+
 export function FormConsulente({
   aberto,
   onFechar,
@@ -146,7 +177,6 @@ export function FormConsulente({
   const ativo = watch("ativo")
   const sexo = watch("sexo")
 
-  // Detecta automaticamente 60+
   useEffect(() => {
     if (dataNascimento) {
       const idade = calcularIdade(dataNascimento)
@@ -160,7 +190,6 @@ export function FormConsulente({
     }
   }, [dataNascimento, setValue, editando])
 
-  // Carrega dados quando editando
   useEffect(() => {
     if (aberto && consulenteParaEditar) {
       reset({
@@ -244,7 +273,6 @@ export function FormConsulente({
   async function onSubmit(data: FormData) {
     if (data.prioridade && !data.motivo_prioridade) {
       setErro("Selecione o motivo da prioridade")
-      window.scrollTo({ top: 0, behavior: "smooth" })
       return
     }
 
@@ -351,9 +379,9 @@ export function FormConsulente({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar consulente" : "Novo consulente"}
           </DialogTitle>
           <DialogDescription>
@@ -363,163 +391,200 @@ export function FormConsulente({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <Label htmlFor="nome">Nome *</Label>
-              <Input id="nome" {...register("nome")} />
-              {errors.nome && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.nome.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="email">E-mail *</Label>
-              <Input id="email" type="email" {...register("email")} />
-              {errors.email && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="telefone">Telefone</Label>
-              <Input id="telefone" {...register("telefone")} />
-            </div>
-
-            <div>
-              <Label>Sexo *</Label>
-              <Select
-                value={sexo ?? ""}
-                onValueChange={(v) => setValue("sexo", v as "M" | "F")}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="M">Masculino</SelectItem>
-                  <SelectItem value="F">Feminino</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.sexo && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.sexo.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="data_nascimento">Data de nascimento</Label>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* DADOS PESSOAIS */}
+          <div className="space-y-4">
+            <Campo label="Nome completo" htmlFor="nome" erro={errors.nome?.message} obrigatorio>
               <Input
-                id="data_nascimento"
-                type="date"
-                {...register("data_nascimento")}
+                id="nome"
+                {...register("nome")}
+                className="h-11 text-base"
+                placeholder="Ex: Maria da Silva"
               />
-              {idadeCalculada !== null && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  {idadeCalculada} anos
-                  {idadeCalculada >= 60 && (
-                    <span className="text-amber-600 ml-2 font-medium">
-                      ⭐ Prioridade aplicada automaticamente
-                    </span>
-                  )}
-                </p>
-              )}
+            </Campo>
+
+            <Campo label="E-mail" htmlFor="email" erro={errors.email?.message} obrigatorio>
+              <Input
+                id="email"
+                type="email"
+                {...register("email")}
+                className="h-11 text-base"
+                placeholder="exemplo@email.com"
+                autoComplete="email"
+              />
+            </Campo>
+
+            <Campo label="Telefone" htmlFor="telefone" dica="Com DDD. Ex: (11) 99999-9999">
+              <Input
+                id="telefone"
+                {...register("telefone")}
+                className="h-11 text-base"
+                placeholder="(11) 99999-9999"
+                autoComplete="tel"
+              />
+            </Campo>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo label="Sexo" erro={errors.sexo?.message} obrigatorio>
+                <Select
+                  value={sexo ?? ""}
+                  onValueChange={(v) => setValue("sexo", v as "M" | "F")}
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="M">Masculino</SelectItem>
+                    <SelectItem value="F">Feminino</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Campo>
+
+              <Campo
+                label="Data de nascimento"
+                htmlFor="data_nascimento"
+                dica={
+                  idadeCalculada !== null
+                    ? `${idadeCalculada} anos${
+                        idadeCalculada >= 60
+                          ? " ⭐ prioridade aplicada"
+                          : ""
+                      }`
+                    : undefined
+                }
+              >
+                <Input
+                  id="data_nascimento"
+                  type="date"
+                  {...register("data_nascimento")}
+                  className="h-11 text-base"
+                />
+              </Campo>
             </div>
           </div>
 
-          <div className="border-t pt-4">
-            <h3 className="text-sm font-medium mb-3">Endereço</h3>
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-              <div className="md:col-span-2">
-                <Label htmlFor="cep">CEP</Label>
-                <div className="flex gap-2">
+          {/* ENDEREÇO */}
+          <div className="border-t pt-5 space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Endereço (opcional)
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-2">
+                <Campo label="CEP" htmlFor="cep" dica="Preenche o resto automaticamente">
+                  <div className="flex gap-2">
+                    <Input
+                      id="cep"
+                      value={cep ?? ""}
+                      onChange={(e) => handleCepChange(e.target.value)}
+                      placeholder="00000-000"
+                      maxLength={9}
+                      className="h-11 text-base"
+                      inputMode="numeric"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleBuscarCep()}
+                      disabled={buscandoCep || !cep}
+                      className="h-11 w-11 shrink-0"
+                    >
+                      {buscandoCep ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Search className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </Campo>
+              </div>
+
+              <Campo label="Número" htmlFor="numero">
+                <Input
+                  id="numero"
+                  {...register("numero")}
+                  className="h-11 text-base"
+                />
+              </Campo>
+            </div>
+
+            <Campo label="Logradouro (rua/avenida)" htmlFor="logradouro">
+              <Input
+                id="logradouro"
+                {...register("logradouro")}
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <Campo label="Complemento" htmlFor="complemento">
+              <Input
+                id="complemento"
+                {...register("complemento")}
+                className="h-11 text-base"
+                placeholder="Apto, bloco, casa..."
+              />
+            </Campo>
+
+            <Campo label="Bairro" htmlFor="bairro">
+              <Input
+                id="bairro"
+                {...register("bairro")}
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="sm:col-span-3">
+                <Campo label="Cidade" htmlFor="cidade">
                   <Input
-                    id="cep"
-                    value={cep ?? ""}
-                    onChange={(e) => handleCepChange(e.target.value)}
-                    placeholder="00000-000"
-                    maxLength={9}
+                    id="cidade"
+                    {...register("cidade")}
+                    className="h-11 text-base"
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleBuscarCep()}
-                    disabled={buscandoCep || !cep}
-                  >
-                    {buscandoCep ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Search className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Busca automática ao completar 8 dígitos
-                </p>
+                </Campo>
               </div>
-
-              <div className="md:col-span-4">
-                <Label htmlFor="logradouro">Logradouro</Label>
-                <Input id="logradouro" {...register("logradouro")} />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label htmlFor="numero">Número</Label>
-                <Input id="numero" {...register("numero")} />
-              </div>
-
-              <div className="md:col-span-4">
-                <Label htmlFor="complemento">Complemento</Label>
-                <Input id="complemento" {...register("complemento")} />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label htmlFor="bairro">Bairro</Label>
-                <Input id="bairro" {...register("bairro")} />
-              </div>
-
-              <div className="md:col-span-3">
-                <Label htmlFor="cidade">Cidade</Label>
-                <Input id="cidade" {...register("cidade")} />
-              </div>
-
-              <div className="md:col-span-1">
-                <Label htmlFor="estado">UF</Label>
-                <Input id="estado" maxLength={2} {...register("estado")} />
-              </div>
+              <Campo label="UF" htmlFor="estado">
+                <Input
+                  id="estado"
+                  maxLength={2}
+                  {...register("estado")}
+                  className="h-11 text-base uppercase"
+                  placeholder="SP"
+                />
+              </Campo>
             </div>
           </div>
 
-          <div className="border-t pt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+          {/* PRIORIDADE */}
+          <div className="border-t pt-5 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
                 <Label
                   htmlFor="prioridade"
-                  className={prioridade ? "text-amber-600 font-medium" : ""}
+                  className={`text-sm font-medium cursor-pointer ${
+                    prioridade ? "text-amber-600" : ""
+                  }`}
                 >
                   Prioridade
                 </Label>
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                      <button type="button" className="shrink-0">
+                        <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                      </button>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <p className="text-xs">
-                        Prioridade na fila de atendimento. Marque para idosos
-                        (60+), gestantes, pessoas com deficiência ou outras
-                        situações que exigem atendimento preferencial.
+                        Prioridade na fila de atendimento. Para idosos (60+),
+                        gestantes, PCD ou outras situações.
                       </p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
                 {prioridade && (
-                  <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                  <Star className="h-4 w-4 text-amber-500 fill-amber-500 shrink-0" />
                 )}
               </div>
               <Switch
@@ -533,15 +598,12 @@ export function FormConsulente({
             </div>
 
             {prioridade && (
-              <div>
-                <Label htmlFor="motivo_prioridade">
-                  Motivo da prioridade *
-                </Label>
+              <Campo label="Motivo da prioridade" obrigatorio>
                 <Select
                   value={motivoPrioridade ?? ""}
                   onValueChange={(v) => setValue("motivo_prioridade", v)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue placeholder="Selecione o motivo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -552,22 +614,25 @@ export function FormConsulente({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Campo>
             )}
           </div>
 
-          <div className="border-t pt-4 space-y-3">
+          {/* LGPD */}
+          <div className="border-t pt-5 space-y-3">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium">Consentimento LGPD *</h3>
+              <h3 className="text-sm font-semibold">Consentimento LGPD</h3>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+                    <button type="button">
+                      <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                    </button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
                     <p className="text-xs">
-                      A LGPD exige consentimento explícito do consulente.
-                      Escolha o nível conforme a autorização dada pela pessoa.
+                      A LGPD exige consentimento explícito. Escolha conforme a
+                      autorização dada pela pessoa.
                     </p>
                   </TooltipContent>
                 </Tooltip>
@@ -578,7 +643,7 @@ export function FormConsulente({
               {NIVEIS_LGPD.map((n) => (
                 <label
                   key={n.valor}
-                  className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3 transition-colors ${
+                  className={`flex items-start gap-3 cursor-pointer rounded-lg border p-3.5 transition-colors ${
                     consentimentoNivel === n.valor
                       ? n.valor === "completo"
                         ? "border-green-500 bg-green-50 dark:bg-green-950"
@@ -599,9 +664,9 @@ export function FormConsulente({
                         n.valor as "completo" | "parcial" | "negado"
                       )
                     }
-                    className="mt-0.5"
+                    className="mt-1 h-4 w-4 shrink-0"
                   />
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium">{n.label}</p>
                     <p className="text-xs text-muted-foreground">{n.desc}</p>
                   </div>
@@ -622,9 +687,20 @@ export function FormConsulente({
             )}
           </div>
 
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="ativo">Ativo</Label>
+          {/* ATIVO */}
+          <div className="border-t pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <Label
+                  htmlFor="ativo"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Consulente ativo
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desmarque para ocultar da lista (sem deletar)
+                </p>
+              </div>
               <Switch
                 id="ativo"
                 checked={ativo}
@@ -639,13 +715,22 @@ export function FormConsulente({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando}>
+            <Button
+              type="submit"
+              disabled={salvando}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {editando ? "Salvar alterações" : "Cadastrar"}
+              {editando ? "Salvar alterações" : "Cadastrar consulente"}
             </Button>
           </DialogFooter>
         </form>

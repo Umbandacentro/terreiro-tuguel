@@ -34,9 +34,11 @@ function LoginContent() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
+  // Se veio de uma gira específica, leva pra ela (com cadastro embutido)
+  // Senão, leva pra página /cadastro dedicada
   const linkCadastro = nextUrl.startsWith("/gira/")
     ? `${nextUrl}?cadastro=1`
-    : "/"
+    : "/cadastro"
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -88,6 +90,7 @@ function LoginContent() {
                   required
                   disabled={loading}
                   autoComplete="email"
+                  className="h-11 text-base"
                 />
               </div>
 
@@ -103,18 +106,19 @@ function LoginContent() {
                     required
                     disabled={loading}
                     autoComplete="current-password"
-                    className="pr-10"
+                    className="h-11 text-base pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setMostrarSenha(!mostrarSenha)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
                     tabIndex={-1}
+                    aria-label={mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
                   >
                     {mostrarSenha ? (
-                      <EyeOff className="h-4 w-4" />
+                      <EyeOff className="h-5 w-5" />
                     ) : (
-                      <Eye className="h-4 w-4" />
+                      <Eye className="h-5 w-5" />
                     )}
                   </button>
                 </div>
@@ -127,12 +131,15 @@ function LoginContent() {
                 </div>
               )}
 
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button
+                type="submit"
+                className="w-full h-11"
+                disabled={loading}
+              >
                 {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Entrar
               </Button>
 
-              {/* 🆕 Cadastro primeiro, em destaque */}
               <div className="border-t pt-4 text-center">
                 <Link
                   href={linkCadastro}
@@ -142,7 +149,6 @@ function LoginContent() {
                 </Link>
               </div>
 
-              {/* Esqueci senha depois, mais discreto */}
               <div className="text-center">
                 <Link
                   href="/esqueci-senha"
@@ -155,7 +161,6 @@ function LoginContent() {
           </CardContent>
         </Card>
 
-        {/* Rodapé com links de ajuda */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-muted-foreground">
           <Link
             href="/ajuda"
