@@ -78,6 +78,34 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && <p className="text-xs text-muted-foreground">{dica}</p>}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
+
 export function FormGira({
   aberto,
   onFechar,
@@ -215,11 +243,7 @@ export function FormGira({
       return
     }
 
-    const resultado = await uploadImagem(
-      arquivo,
-      "giras",
-      meuMembro.terreiro_id
-    )
+    const resultado = await uploadImagem(arquivo, "giras", meuMembro.terreiro_id)
 
     if (!resultado) {
       setErro("Erro ao enviar imagem")
@@ -317,7 +341,6 @@ export function FormGira({
         return
       }
 
-      // Normaliza: Supabase retorna relação como array, tipo espera objeto
       giraSalva = {
         ...(atualizada as unknown as Gira),
         orixas: um(atualizada.orixas),
@@ -343,7 +366,6 @@ export function FormGira({
         return
       }
 
-      // Normaliza: Supabase retorna relação como array, tipo espera objeto
       giraSalva = {
         ...(nova as unknown as Gira),
         orixas: um(nova.orixas),
@@ -369,9 +391,9 @@ export function FormGira({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar gira" : "Nova gira"}
           </DialogTitle>
           <DialogDescription>
@@ -381,11 +403,12 @@ export function FormGira({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* IMAGEM */}
           <div>
-            <Label>Imagem de divulgação</Label>
-            <div className="mt-2 flex items-start gap-4">
-              <div className="w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
+            <Label className="text-sm font-medium">Imagem de divulgação</Label>
+            <div className="mt-2 flex flex-col sm:flex-row items-start gap-4">
+              <div className="w-full sm:w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
                 {imagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -397,7 +420,7 @@ export function FormGira({
                   <ImageIcon className="h-12 w-12 text-muted-foreground/30" />
                 )}
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-2 w-full">
                 <input
                   ref={inputFileRef}
                   type="file"
@@ -412,6 +435,7 @@ export function FormGira({
                     size="sm"
                     onClick={() => inputFileRef.current?.click()}
                     disabled={enviandoImagem}
+                    className="h-10"
                   >
                     {enviandoImagem ? (
                       <>
@@ -431,6 +455,7 @@ export function FormGira({
                       variant="ghost"
                       size="sm"
                       onClick={handleRemoverImagem}
+                      className="h-10"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Remover
@@ -444,162 +469,165 @@ export function FormGira({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <Label htmlFor="titulo">Título *</Label>
+          {/* DADOS PRINCIPAIS */}
+          <div className="border-t pt-5 space-y-4">
+            <Campo label="Título" htmlFor="titulo" erro={errors.titulo?.message} obrigatorio>
               <Input
                 id="titulo"
                 {...register("titulo")}
                 placeholder="Ex: Gira de Ogum"
+                className="h-11 text-base"
               />
-              {errors.titulo && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.titulo.message}
-                </p>
-              )}
+            </Campo>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo label="Data" htmlFor="data" erro={errors.data?.message} obrigatorio>
+                <Input
+                  id="data"
+                  type="date"
+                  {...register("data")}
+                  className="h-11 text-base"
+                />
+              </Campo>
+
+              <Campo label="Orixá homenageado">
+                <Select
+                  value={orixaId || "__nenhum__"}
+                  onValueChange={(v) =>
+                    setValue("orixa_id", v === "__nenhum__" ? "" : v)
+                  }
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__nenhum__">
+                      <span className="text-muted-foreground">
+                        Sem homenagem
+                      </span>
+                    </SelectItem>
+                    {orixas.length === 0 ? (
+                      <div className="p-2 text-xs text-muted-foreground">
+                        Nenhum orixá cadastrado
+                      </div>
+                    ) : (
+                      orixas.map((o) => (
+                        <SelectItem key={o.id} value={o.id}>
+                          {o.nome}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </Campo>
             </div>
 
-            <div>
-              <Label htmlFor="data">Data *</Label>
-              <Input id="data" type="date" {...register("data")} />
-              {errors.data && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.data.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label>Orixá homenageado</Label>
-              <Select
-                value={orixaId || "__nenhum__"}
-                onValueChange={(v) =>
-                  setValue("orixa_id", v === "__nenhum__" ? "" : v)
-                }
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo
+                label="Hora de início"
+                htmlFor="hora_inicio"
+                erro={errors.hora_inicio?.message}
+                obrigatorio
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__nenhum__">
-                    <span className="text-muted-foreground">
-                      Sem homenagem
-                    </span>
-                  </SelectItem>
-                  {orixas.length === 0 ? (
-                    <div className="p-2 text-xs text-muted-foreground">
-                      Nenhum orixá cadastrado
-                    </div>
-                  ) : (
-                    orixas.map((o) => (
-                      <SelectItem key={o.id} value={o.id}>
-                        {o.nome}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+                <Input
+                  id="hora_inicio"
+                  type="time"
+                  {...register("hora_inicio")}
+                  className="h-11 text-base"
+                />
+              </Campo>
+
+              <Campo label="Hora de término" htmlFor="hora_fim">
+                <Input
+                  id="hora_fim"
+                  type="time"
+                  {...register("hora_fim")}
+                  className="h-11 text-base"
+                />
+              </Campo>
             </div>
 
-            <div>
-              <Label htmlFor="hora_inicio">Hora de início *</Label>
-              <Input
-                id="hora_inicio"
-                type="time"
-                {...register("hora_inicio")}
-              />
-              {errors.hora_inicio && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.hora_inicio.message}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor="hora_fim">Hora de término</Label>
-              <Input id="hora_fim" type="time" {...register("hora_fim")} />
-            </div>
-
-            <div className="md:col-span-2">
-              <Label htmlFor="local">Local</Label>
+            <Campo label="Local" htmlFor="local">
               <Input
                 id="local"
                 {...register("local")}
                 placeholder="Ex: Terreiro Sede"
+                className="h-11 text-base"
               />
-            </div>
+            </Campo>
+          </div>
 
-            <div>
-              <Label>Tipo *</Label>
-              <Select
-                value={tipo || ""}
-                onValueChange={(v) => setValue("tipo", v)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIPOS.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.tipo && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.tipo.message}
-                </p>
-              )}
+          {/* TIPO E STATUS */}
+          <div className="border-t pt-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo label="Tipo de gira" erro={errors.tipo?.message} obrigatorio>
+                <Select
+                  value={tipo || ""}
+                  onValueChange={(v) => setValue("tipo", v)}
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIPOS.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {t}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Campo>
+
+              <Campo label="Status">
+                <Select
+                  value={status || "planejada"}
+                  onValueChange={(v) => setValue("status", v)}
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Campo>
             </div>
 
             {tipo === "Outra" && (
-              <div>
-                <Label htmlFor="tipo_outra">Qual tipo? *</Label>
+              <Campo label="Qual tipo?" htmlFor="tipo_outra" obrigatorio>
                 <Input
                   id="tipo_outra"
                   {...register("tipo_outra")}
                   placeholder="Ex: Gira de Cura"
+                  className="h-11 text-base"
                 />
-              </div>
+              </Campo>
             )}
 
-            <div>
-              <Label>Status</Label>
-              <Select
-                value={status || "planejada"}
-                onValueChange={(v) => setValue("status", v)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS.map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {s.charAt(0).toUpperCase() + s.slice(1)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label htmlFor="capacidade_atendimentos">
-                Capacidade de atendimentos
-              </Label>
+            <Campo
+              label="Capacidade de atendimentos"
+              htmlFor="capacidade_atendimentos"
+              dica="Número máximo de pessoas que podem ser atendidas"
+            >
               <Input
                 id="capacidade_atendimentos"
                 type="number"
+                inputMode="numeric"
                 {...register("capacidade_atendimentos")}
                 placeholder="Ex: 150"
+                className="h-11 text-base"
               />
-            </div>
+            </Campo>
           </div>
 
-          {/* Linhas dedicadas */}
-          <div className="border-t pt-4">
-            <Label>Linhas dedicadas</Label>
-            <p className="text-xs text-muted-foreground mb-2">
+          {/* LINHAS DEDICADAS */}
+          <div className="border-t pt-5">
+            <Label className="text-sm font-medium">Linhas dedicadas</Label>
+            <p className="text-xs text-muted-foreground mb-3 mt-1">
               Ex: Gira de Pretos-Velhos, Gira de Exu e Pombagira. Usado pra
               convidar médiuns que incorporam entidades dessa(s) linha(s).
             </p>
@@ -609,6 +637,7 @@ export function FormGira({
                 value={linhaInput}
                 onChange={(e) => setLinhaInput(e.target.value)}
                 placeholder="Digite ou escolha uma linha"
+                className="h-11 text-base"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault()
@@ -621,20 +650,21 @@ export function FormGira({
                 variant="outline"
                 onClick={() => adicionarLinha(linhaInput)}
                 disabled={!linhaInput.trim()}
+                className="h-11 w-11 shrink-0"
               >
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
 
             {linhas.length > 0 && (
-              <div className="flex flex-wrap gap-1 mt-2">
+              <div className="flex flex-wrap gap-1.5 mt-3">
                 {linhas.map((l) => (
-                  <Badge key={l} variant="secondary" className="gap-1">
+                  <Badge key={l} variant="secondary" className="gap-1 py-1 px-2">
                     {l}
                     <button
                       type="button"
                       onClick={() => removerLinha(l)}
-                      className="hover:bg-black/10 rounded-full"
+                      className="hover:bg-black/10 rounded-full p-0.5"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -643,7 +673,7 @@ export function FormGira({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1 mt-2">
+            <div className="flex flex-wrap gap-1.5 mt-3">
               {LINHAS_SUGERIDAS.filter((l) => !linhas.includes(l))
                 .slice(0, 6)
                 .map((l) => (
@@ -651,7 +681,7 @@ export function FormGira({
                     key={l}
                     type="button"
                     onClick={() => adicionarLinha(l)}
-                    className="text-xs px-2 py-1 rounded-full border border-dashed hover:bg-accent"
+                    className="text-xs px-2.5 py-1.5 rounded-full border border-dashed hover:bg-accent transition-colors"
                   >
                     + {l}
                   </button>
@@ -659,14 +689,17 @@ export function FormGira({
             </div>
           </div>
 
-          <div className="border-t pt-4">
-            <Label htmlFor="observacoes">Observações</Label>
-            <Textarea
-              id="observacoes"
-              {...register("observacoes")}
-              rows={3}
-              placeholder="Informações adicionais..."
-            />
+          {/* OBSERVAÇÕES */}
+          <div className="border-t pt-5">
+            <Campo label="Observações" htmlFor="observacoes">
+              <Textarea
+                id="observacoes"
+                {...register("observacoes")}
+                rows={4}
+                placeholder="Informações adicionais..."
+                className="text-base resize-none"
+              />
+            </Campo>
           </div>
 
           {erro && (
@@ -675,11 +708,20 @@ export function FormGira({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando || enviandoImagem}>
+            <Button
+              type="submit"
+              disabled={salvando || enviandoImagem}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               {editando ? "Salvar alterações" : "Criar gira"}
             </Button>

@@ -53,6 +53,34 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>
 
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && <p className="text-xs text-muted-foreground">{dica}</p>}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
+
 export function FormEntidade({
   aberto,
   onFechar,
@@ -200,9 +228,9 @@ export function FormEntidade({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar entidade" : "Nova entidade"}
           </DialogTitle>
           <DialogDescription>
@@ -212,71 +240,95 @@ export function FormEntidade({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <Label htmlFor="nome">Nome *</Label>
-            <Input
-              id="nome"
-              {...register("nome")}
-              placeholder="Ex: Caboclo Sete Flechas"
-            />
-            {errors.nome && (
-              <p className="text-xs text-red-500 mt-1">{errors.nome.message}</p>
-            )}
-          </div>
-
-          <div>
-            <Label>Linha *</Label>
-            <Select
-              value={linha || ""}
-              onValueChange={(v) => setValue("linha", v)}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* IDENTIFICAÇÃO */}
+          <div className="space-y-4">
+            <Campo
+              label="Nome"
+              htmlFor="nome"
+              erro={errors.nome?.message}
+              obrigatorio
             >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione a linha" />
-              </SelectTrigger>
-              <SelectContent>
-                {LINHAS.map((l) => (
-                  <SelectItem key={l} value={l}>
-                    {l}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.linha && (
-              <p className="text-xs text-red-500 mt-1">
-                {errors.linha.message}
-              </p>
+              <Input
+                id="nome"
+                {...register("nome")}
+                placeholder="Ex: Caboclo Sete Flechas"
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <Campo label="Linha" erro={errors.linha?.message} obrigatorio>
+              <Select
+                value={linha || ""}
+                onValueChange={(v) => setValue("linha", v)}
+              >
+                <SelectTrigger className="h-11 text-base">
+                  <SelectValue placeholder="Selecione a linha" />
+                </SelectTrigger>
+                <SelectContent>
+                  {LINHAS.map((l) => (
+                    <SelectItem key={l} value={l}>
+                      {l}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Campo>
+
+            {linha === "Outra" && (
+              <Campo
+                label="Qual linha?"
+                htmlFor="linha_outra"
+                dica="Escreva o nome da linha espiritual"
+                obrigatorio
+              >
+                <Input
+                  id="linha_outra"
+                  {...register("linha_outra")}
+                  placeholder="Ex: Caboclo de Ogum"
+                  className="h-11 text-base"
+                />
+              </Campo>
             )}
           </div>
 
-          {linha === "Outra" && (
-            <div>
-              <Label htmlFor="linha_outra">Qual linha? *</Label>
-              <Input
-                id="linha_outra"
-                {...register("linha_outra")}
-                placeholder="Ex: Caboclo de Ogum"
+          {/* OBSERVAÇÕES */}
+          <div className="border-t pt-5">
+            <Campo
+              label="Observações"
+              htmlFor="observacoes"
+              dica="Informações adicionais sobre a entidade (opcional)"
+            >
+              <Textarea
+                id="observacoes"
+                {...register("observacoes")}
+                placeholder="Ex: entidade que trabalha com cura..."
+                rows={4}
+                className="text-base resize-none"
+              />
+            </Campo>
+          </div>
+
+          {/* ATIVO */}
+          <div className="border-t pt-5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div>
+                <Label
+                  htmlFor="ativo"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Entidade ativa
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desmarque para ocultar (sem deletar)
+                </p>
+              </div>
+              <Switch
+                id="ativo"
+                checked={ativo}
+                onCheckedChange={(v) => setValue("ativo", v)}
               />
             </div>
-          )}
-
-          <div>
-            <Label htmlFor="observacoes">Observações</Label>
-            <Textarea
-              id="observacoes"
-              {...register("observacoes")}
-              placeholder="Informações adicionais sobre a entidade..."
-              rows={3}
-            />
-          </div>
-
-          <div className="flex items-center justify-between border-t pt-4">
-            <Label htmlFor="ativo">Ativa</Label>
-            <Switch
-              id="ativo"
-              checked={ativo}
-              onCheckedChange={(v) => setValue("ativo", v)}
-            />
           </div>
 
           {erro && (
@@ -285,13 +337,22 @@ export function FormEntidade({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando}>
+            <Button
+              type="submit"
+              disabled={salvando}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {editando ? "Salvar alterações" : "Cadastrar"}
+              {editando ? "Salvar alterações" : "Cadastrar entidade"}
             </Button>
           </DialogFooter>
         </form>

@@ -61,6 +61,34 @@ type Entidade = {
   linha: string | null
 }
 
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && <p className="text-xs text-muted-foreground">{dica}</p>}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
+
 export function FormMembro({
   aberto,
   onFechar,
@@ -76,9 +104,7 @@ export function FormMembro({
   const [buscandoCep, setBuscandoCep] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [entidades, setEntidades] = useState<Entidade[]>([])
-  const [entidadesSelecionadas, setEntidadesSelecionadas] = useState<string[]>(
-    []
-  )
+  const [entidadesSelecionadas, setEntidadesSelecionadas] = useState<string[]>([])
   const [carregandoEntidades, setCarregandoEntidades] = useState(false)
 
   const editando = !!membroParaEditar
@@ -120,7 +146,6 @@ export function FormMembro({
   const ativo = watch("ativo")
   const tambemConsulente = watch("tambem_consulente")
 
-  // Carrega entidades e vínculos quando abre
   useEffect(() => {
     if (!aberto) return
 
@@ -173,7 +198,6 @@ export function FormMembro({
     carregar()
   }, [aberto, membroParaEditar])
 
-  // Carrega dados do membro no formulário
   useEffect(() => {
     if (aberto && membroParaEditar) {
       reset({
@@ -271,7 +295,6 @@ export function FormMembro({
     terreiroId: string,
     userId: string | null
   ) {
-    // Verifica se já existe consulente com esse e-mail
     const { data: existente } = await supabase
       .from("consulentes")
       .select("id, user_id")
@@ -280,7 +303,6 @@ export function FormMembro({
       .maybeSingle()
 
     if (existente) {
-      // Atualiza (sincroniza)
       await supabase
         .from("consulentes")
         .update({
@@ -296,14 +318,10 @@ export function FormMembro({
           estado: dados.estado,
           ativo: dados.ativo,
           is_membro: true,
-          // Só preenche user_id se estiver vazio (não sobrescreve)
-          ...(existente.user_id === null && userId
-            ? { user_id: userId }
-            : {}),
+          ...(existente.user_id === null && userId ? { user_id: userId } : {}),
         })
         .eq("id", existente.id)
     } else {
-      // Cria novo
       await supabase.from("consulentes").insert({
         terreiro_id: terreiroId,
         user_id: userId,
@@ -390,7 +408,6 @@ export function FormMembro({
       }
       membroSalvo = atualizado as Membro
 
-      // Busca o user_id do membro atualizado
       const { data: membroComUserId } = await supabase
         .from("membros")
         .select("user_id")
@@ -413,7 +430,6 @@ export function FormMembro({
         )
       }
 
-      // Sincroniza consulente se marcado
       if (data.tambem_consulente) {
         await sincronizarConsulente(
           supabase,
@@ -462,7 +478,6 @@ export function FormMembro({
         )
       }
 
-      // Cria consulente se marcado
       if (data.tambem_consulente) {
         await sincronizarConsulente(
           supabase,
@@ -500,9 +515,9 @@ export function FormMembro({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar membro" : "Novo membro"}
           </DialogTitle>
           <DialogDescription>
@@ -512,121 +527,165 @@ export function FormMembro({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <Label htmlFor="nome">Nome *</Label>
-              <Input id="nome" {...register("nome")} />
-              {errors.nome && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.nome.message}
-                </p>
-              )}
-            </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* DADOS PESSOAIS */}
+          <div className="space-y-4">
+            <Campo label="Nome completo" htmlFor="nome" erro={errors.nome?.message} obrigatorio>
+              <Input
+                id="nome"
+                {...register("nome")}
+                className="h-11 text-base"
+                placeholder="Ex: Carlos Silva"
+                autoComplete="name"
+              />
+            </Campo>
 
-            <div>
-              <Label htmlFor="email">E-mail *</Label>
-              <Input id="email" type="email" {...register("email")} />
-              {errors.email && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.email.message}
-                </p>
-              )}
-            </div>
+            <Campo label="E-mail" htmlFor="email" erro={errors.email?.message} obrigatorio>
+              <Input
+                id="email"
+                type="email"
+                {...register("email")}
+                className="h-11 text-base"
+                placeholder="exemplo@email.com"
+                autoComplete="email"
+              />
+            </Campo>
 
-            <div>
-              <Label htmlFor="telefone">Telefone</Label>
-              <Input id="telefone" {...register("telefone")} />
-            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo label="Telefone" htmlFor="telefone">
+                <Input
+                  id="telefone"
+                  {...register("telefone")}
+                  className="h-11 text-base"
+                  placeholder="(11) 99999-9999"
+                  autoComplete="tel"
+                  inputMode="tel"
+                />
+              </Campo>
 
-            <div>
-              <Label>Sexo *</Label>
-              <Select
-                value={sexo ?? ""}
-                onValueChange={(v) => setValue("sexo", v as "M" | "F")}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="M">Masculino</SelectItem>
-                  <SelectItem value="F">Feminino</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.sexo && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.sexo.message}
-                </p>
-              )}
+              <Campo label="Sexo" erro={errors.sexo?.message} obrigatorio>
+                <Select
+                  value={sexo ?? ""}
+                  onValueChange={(v) => setValue("sexo", v as "M" | "F")}
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="M">Masculino</SelectItem>
+                    <SelectItem value="F">Feminino</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Campo>
             </div>
           </div>
 
-          <div className="border-t pt-4">
-            <h3 className="text-sm font-medium mb-3">Endereço</h3>
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-              <div className="md:col-span-2">
-                <Label htmlFor="cep">CEP</Label>
-                <div className="flex gap-2">
+          {/* ENDEREÇO */}
+          <div className="border-t pt-5 space-y-4">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Endereço (opcional)
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-2">
+                <Campo label="CEP" htmlFor="cep" dica="Preenche o resto automaticamente">
+                  <div className="flex gap-2">
+                    <Input
+                      id="cep"
+                      value={cep ?? ""}
+                      onChange={(e) => handleCepChange(e.target.value)}
+                      placeholder="00000-000"
+                      maxLength={9}
+                      className="h-11 text-base"
+                      inputMode="numeric"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => handleBuscarCep()}
+                      disabled={buscandoCep || !cep}
+                      className="h-11 w-11 shrink-0"
+                    >
+                      {buscandoCep ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Search className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </Campo>
+              </div>
+
+              <Campo label="Número" htmlFor="numero">
+                <Input
+                  id="numero"
+                  {...register("numero")}
+                  className="h-11 text-base"
+                />
+              </Campo>
+            </div>
+
+            <Campo label="Logradouro (rua/avenida)" htmlFor="logradouro">
+              <Input
+                id="logradouro"
+                {...register("logradouro")}
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <Campo label="Complemento" htmlFor="complemento">
+              <Input
+                id="complemento"
+                {...register("complemento")}
+                className="h-11 text-base"
+                placeholder="Apto, bloco, casa..."
+              />
+            </Campo>
+
+            <Campo label="Bairro" htmlFor="bairro">
+              <Input
+                id="bairro"
+                {...register("bairro")}
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div className="sm:col-span-3">
+                <Campo label="Cidade" htmlFor="cidade">
                   <Input
-                    id="cep"
-                    value={cep ?? ""}
-                    onChange={(e) => handleCepChange(e.target.value)}
-                    placeholder="00000-000"
-                    maxLength={9}
+                    id="cidade"
+                    {...register("cidade")}
+                    className="h-11 text-base"
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleBuscarCep()}
-                    disabled={buscandoCep || !cep}
-                  >
-                    {buscandoCep ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Search className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
+                </Campo>
               </div>
-
-              <div className="md:col-span-4">
-                <Label htmlFor="logradouro">Logradouro</Label>
-                <Input id="logradouro" {...register("logradouro")} />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label htmlFor="numero">Número</Label>
-                <Input id="numero" {...register("numero")} />
-              </div>
-
-              <div className="md:col-span-4">
-                <Label htmlFor="complemento">Complemento</Label>
-                <Input id="complemento" {...register("complemento")} />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label htmlFor="bairro">Bairro</Label>
-                <Input id="bairro" {...register("bairro")} />
-              </div>
-
-              <div className="md:col-span-3">
-                <Label htmlFor="cidade">Cidade</Label>
-                <Input id="cidade" {...register("cidade")} />
-              </div>
-
-              <div className="md:col-span-1">
-                <Label htmlFor="estado">UF</Label>
-                <Input id="estado" maxLength={2} {...register("estado")} />
-              </div>
+              <Campo label="UF" htmlFor="estado">
+                <Input
+                  id="estado"
+                  maxLength={2}
+                  {...register("estado")}
+                  className="h-11 text-base uppercase"
+                  placeholder="SP"
+                />
+              </Campo>
             </div>
           </div>
 
-          <div className="border-t pt-4 space-y-3">
-            <h3 className="text-sm font-medium">Funções</h3>
+          {/* FUNÇÕES */}
+          <div className="border-t pt-5 space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Funções no terreiro
+            </h3>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="pode_incorporar">Pode incorporar</Label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <Label
+                htmlFor="pode_incorporar"
+                className="text-sm font-medium cursor-pointer flex-1"
+              >
+                Pode incorporar
+              </Label>
               <Switch
                 id="pode_incorporar"
                 checked={podeIncorporar}
@@ -634,8 +693,13 @@ export function FormMembro({
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="pode_cambonear">Pode cambonear</Label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <Label
+                htmlFor="pode_cambonear"
+                className="text-sm font-medium cursor-pointer flex-1"
+              >
+                Pode cambonear
+              </Label>
               <Switch
                 id="pode_cambonear"
                 checked={podeCambonear}
@@ -643,8 +707,13 @@ export function FormMembro({
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="is_admin">É admin do terreiro</Label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5 border-amber-200 bg-amber-50/50 dark:bg-amber-950/30">
+              <Label
+                htmlFor="is_admin"
+                className="text-sm font-medium cursor-pointer flex-1"
+              >
+                É admin do terreiro
+              </Label>
               <Switch
                 id="is_admin"
                 checked={isAdmin}
@@ -652,8 +721,13 @@ export function FormMembro({
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="ativo">Ativo</Label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <Label
+                htmlFor="ativo"
+                className="text-sm font-medium cursor-pointer flex-1"
+              >
+                Membro ativo
+              </Label>
               <Switch
                 id="ativo"
                 checked={ativo}
@@ -662,9 +736,10 @@ export function FormMembro({
             </div>
           </div>
 
+          {/* ENTIDADES */}
           {podeIncorporar && (
-            <div className="border-t pt-4">
-              <h3 className="text-sm font-medium mb-1">
+            <div className="border-t pt-5">
+              <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-1">
                 Entidades que incorpora
               </h3>
               <p className="text-xs text-muted-foreground mb-3">
@@ -682,19 +757,19 @@ export function FormMembro({
                   <strong>Entidades</strong> primeiro.
                 </p>
               ) : (
-                <div className="max-h-48 overflow-y-auto border rounded-lg p-3 space-y-2">
+                <div className="max-h-48 overflow-y-auto border rounded-lg p-2 space-y-1">
                   {entidades.map((e) => (
                     <label
                       key={e.id}
-                      className="flex items-center gap-3 cursor-pointer hover:bg-accent rounded p-2"
+                      className="flex items-center gap-3 cursor-pointer hover:bg-accent rounded-lg p-2.5 transition-colors"
                     >
                       <input
                         type="checkbox"
                         checked={entidadesSelecionadas.includes(e.id)}
                         onChange={() => toggleEntidade(e.id)}
-                        className="h-4 w-4"
+                        className="h-4 w-4 shrink-0"
                       />
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium">{e.nome}</span>
                         {e.linha && (
                           <span className="text-xs text-muted-foreground ml-2">
@@ -718,26 +793,37 @@ export function FormMembro({
             </div>
           )}
 
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="tambem_consulente">
-                  Também é consulente
-                </Label>
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      <p className="text-xs">
-                        Cria automaticamente um registro de consulente com os
-                        mesmos dados (se ainda não existir). Assim esta pessoa
-                        pode ser reservada e atendida numa gira.
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
+          {/* TAMBÉM CONSULENTE */}
+          <div className="border-t pt-5">
+            <div className="flex items-start justify-between gap-3 rounded-lg border p-3.5">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <Label
+                    htmlFor="tambem_consulente"
+                    className="text-sm font-medium cursor-pointer"
+                  >
+                    Também é consulente
+                  </Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button type="button" className="shrink-0">
+                          <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <p className="text-xs">
+                          Cria automaticamente um registro de consulente com os
+                          mesmos dados (se ainda não existir). Assim esta pessoa
+                          pode ser reservada e atendida numa gira.
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Aparece na lista de consulentes também
+                </p>
               </div>
               <Switch
                 id="tambem_consulente"
@@ -753,13 +839,22 @@ export function FormMembro({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando}>
+            <Button
+              type="submit"
+              disabled={salvando}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {editando ? "Salvar alterações" : "Cadastrar"}
+              {editando ? "Salvar alterações" : "Cadastrar membro"}
             </Button>
           </DialogFooter>
         </form>

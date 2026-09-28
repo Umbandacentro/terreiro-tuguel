@@ -63,6 +63,34 @@ const ABAS: { valor: FonteAudio; label: string; icon: React.ElementType }[] = [
   { valor: "soundcloud", label: "SoundCloud", icon: Cloud },
 ]
 
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && <p className="text-xs text-muted-foreground">{dica}</p>}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
+
 export function FormPonto({
   aberto,
   onFechar,
@@ -82,14 +110,12 @@ export function FormPonto({
   const [erro, setErro] = useState<string | null>(null)
   const [abaAudio, setAbaAudio] = useState<FonteAudio>("upload")
 
-  // Upload
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [audioPath, setAudioPath] = useState<string | null>(null)
   const [audioDuracao, setAudioDuracao] = useState<number | null>(null)
   const [enviandoAudio, setEnviandoAudio] = useState(false)
   const inputFileRef = useRef<HTMLInputElement>(null)
 
-  // Link (YouTube / SoundCloud)
   const [linkExterno, setLinkExterno] = useState("")
 
   const editando = !!pontoParaEditar
@@ -368,9 +394,9 @@ export function FormPonto({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar ponto" : "Novo ponto cantado"}
           </DialogTitle>
           <DialogDescription>
@@ -380,102 +406,110 @@ export function FormPonto({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <Label htmlFor="titulo">Título *</Label>
-            <Input
-              id="titulo"
-              {...register("titulo")}
-              placeholder="Ex: Ponto de Ogum"
-            />
-            {errors.titulo && (
-              <p className="text-xs text-red-500 mt-1">
-                {errors.titulo.message}
-              </p>
-            )}
-          </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* IDENTIFICAÇÃO */}
+          <div className="space-y-4">
+            <Campo
+              label="Título"
+              htmlFor="titulo"
+              erro={errors.titulo?.message}
+              obrigatorio
+            >
+              <Input
+                id="titulo"
+                {...register("titulo")}
+                placeholder="Ex: Ponto de Ogum"
+                className="h-11 text-base"
+              />
+            </Campo>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label>Linha</Label>
-              <Select
-                value={linha || "__nenhuma__"}
-                onValueChange={(v) => {
-                  setValue("linha", v === "__nenhuma__" ? "" : v)
-                  setValue("entidade_id", "")
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione a linha" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__nenhuma__">
-                    <span className="text-muted-foreground">Sem linha</span>
-                  </SelectItem>
-                  {linhasDisponiveis.length === 0 ? (
-                    <div className="p-2 text-xs text-muted-foreground">
-                      Cadastre entidades primeiro para ter linhas
-                    </div>
-                  ) : (
-                    linhasDisponiveis.map((l) => (
-                      <SelectItem key={l} value={l}>
-                        {l}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Campo label="Linha">
+                <Select
+                  value={linha || "__nenhuma__"}
+                  onValueChange={(v) => {
+                    setValue("linha", v === "__nenhuma__" ? "" : v)
+                    setValue("entidade_id", "")
+                  }}
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione a linha" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__nenhuma__">
+                      <span className="text-muted-foreground">Sem linha</span>
+                    </SelectItem>
+                    {linhasDisponiveis.length === 0 ? (
+                      <div className="p-2 text-xs text-muted-foreground">
+                        Cadastre entidades primeiro para ter linhas
+                      </div>
+                    ) : (
+                      linhasDisponiveis.map((l) => (
+                        <SelectItem key={l} value={l}>
+                          {l}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </Campo>
+
+              <Campo label="Entidade relacionada">
+                <Select
+                  value={entidadeId || "__nenhuma__"}
+                  onValueChange={(v) =>
+                    setValue("entidade_id", v === "__nenhuma__" ? "" : v)
+                  }
+                >
+                  <SelectTrigger className="h-11 text-base">
+                    <SelectValue placeholder="Selecione a entidade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__nenhuma__">
+                      <span className="text-muted-foreground">
+                        Sem entidade específica
+                      </span>
+                    </SelectItem>
+                    {entidadesFiltradas.length === 0 ? (
+                      <div className="p-2 text-xs text-muted-foreground">
+                        {linha
+                          ? `Nenhuma entidade da linha "${linha}"`
+                          : "Nenhuma entidade cadastrada"}
+                      </div>
+                    ) : (
+                      entidadesFiltradas.map((e) => (
+                        <SelectItem key={e.id} value={e.id}>
+                          {e.nome}
+                          {e.linha && ` (${e.linha})`}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </Campo>
             </div>
-
-            <div>
-              <Label>Entidade relacionada</Label>
-              <Select
-                value={entidadeId || "__nenhuma__"}
-                onValueChange={(v) =>
-                  setValue("entidade_id", v === "__nenhuma__" ? "" : v)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione a entidade" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__nenhuma__">
-                    <span className="text-muted-foreground">
-                      Sem entidade específica
-                    </span>
-                  </SelectItem>
-                  {entidadesFiltradas.length === 0 ? (
-                    <div className="p-2 text-xs text-muted-foreground">
-                      {linha
-                        ? `Nenhuma entidade da linha "${linha}"`
-                        : "Nenhuma entidade cadastrada"}
-                    </div>
-                  ) : (
-                    entidadesFiltradas.map((e) => (
-                      <SelectItem key={e.id} value={e.id}>
-                        {e.nome}
-                        {e.linha && ` (${e.linha})`}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
 
-          <div>
-            <Label htmlFor="letra">Letra do ponto</Label>
-            <Textarea
-              id="letra"
-              {...register("letra")}
-              rows={8}
-              placeholder="Cole aqui a letra do ponto..."
-              className="font-mono text-sm"
-            />
+          {/* LETRA */}
+          <div className="border-t pt-5">
+            <Campo
+              label="Letra do ponto"
+              htmlFor="letra"
+              dica="Cole a letra completa. Quebras de linha são preservadas."
+            >
+              <Textarea
+                id="letra"
+                {...register("letra")}
+                rows={8}
+                placeholder="Cole aqui a letra do ponto..."
+                className="font-mono text-sm resize-none"
+              />
+            </Campo>
           </div>
 
-          <div className="border-t pt-4">
-            <Label>Áudio (opcional)</Label>
+          {/* ÁUDIO */}
+          <div className="border-t pt-5">
+            <Label className="text-sm font-medium">Áudio (opcional)</Label>
 
             <div className="flex gap-1 mt-2 mb-3 border rounded-lg p-1 bg-muted/30">
               {ABAS.map((aba) => {
@@ -487,14 +521,14 @@ export function FormPonto({
                     type="button"
                     onClick={() => handleTrocarAba(aba.valor)}
                     className={cn(
-                      "flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                      "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 px-2 py-2.5 rounded-md text-xs sm:text-sm font-medium transition-colors",
                       ativa
                         ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <Icon className="h-4 w-4" />
-                    {aba.label}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{aba.label}</span>
                   </button>
                 )
               })}
@@ -508,9 +542,7 @@ export function FormPonto({
                       <div className="flex items-center gap-2 text-sm">
                         <Headphones className="h-4 w-4 text-muted-foreground" />
                         <span className="font-medium">
-                          {audioDuracao
-                            ? formatarDuracao(audioDuracao)
-                            : "Áudio"}
+                          {audioDuracao ? formatarDuracao(audioDuracao) : "Áudio"}
                         </span>
                       </div>
                       <Button
@@ -527,7 +559,7 @@ export function FormPonto({
                     <audio
                       controls
                       preload="metadata"
-                      className="w-full h-9"
+                      className="w-full h-10"
                       src={audioUrl}
                     >
                       Seu navegador não suporta áudio.
@@ -538,7 +570,7 @@ export function FormPonto({
                       size="sm"
                       onClick={() => inputFileRef.current?.click()}
                       disabled={enviandoAudio}
-                      className="w-full"
+                      className="w-full h-10"
                     >
                       <Upload className="h-4 w-4 mr-2" />
                       Trocar áudio
@@ -558,7 +590,7 @@ export function FormPonto({
                       variant="outline"
                       onClick={() => inputFileRef.current?.click()}
                       disabled={enviandoAudio}
-                      className="w-full"
+                      className="w-full h-11"
                     >
                       {enviandoAudio ? (
                         <>
@@ -586,6 +618,8 @@ export function FormPonto({
                   value={linkExterno}
                   onChange={(e) => setLinkExterno(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=..."
+                  className="h-11 text-base"
+                  inputMode="url"
                 />
                 <p className="text-xs text-muted-foreground">
                   Cole o link do vídeo. Aceita youtube.com/watch, youtu.be e
@@ -623,6 +657,8 @@ export function FormPonto({
                   value={linkExterno}
                   onChange={(e) => setLinkExterno(e.target.value)}
                   placeholder="https://soundcloud.com/..."
+                  className="h-11 text-base"
+                  inputMode="url"
                 />
                 <p className="text-xs text-muted-foreground">
                   Cole o link da faixa ou playlist do SoundCloud.
@@ -654,9 +690,20 @@ export function FormPonto({
             )}
           </div>
 
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="ativo">Ativo</Label>
+          {/* ATIVO */}
+          <div className="border-t pt-5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div>
+                <Label
+                  htmlFor="ativo"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Ponto ativo
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desmarque para ocultar (sem deletar)
+                </p>
+              </div>
               <Switch
                 id="ativo"
                 checked={ativo}
@@ -671,13 +718,22 @@ export function FormPonto({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando || enviandoAudio}>
+            <Button
+              type="submit"
+              disabled={salvando || enviandoAudio}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {editando ? "Salvar alterações" : "Cadastrar"}
+              {editando ? "Salvar alterações" : "Cadastrar ponto"}
             </Button>
           </DialogFooter>
         </form>
