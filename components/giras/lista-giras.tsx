@@ -112,21 +112,23 @@ export function ListaGiras({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 gap-2 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por título, local, orixá ou linha..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* Filtros */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por título, local, orixá ou linha..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="pl-9 h-11 text-base"
+          />
+        </div>
+
+        <div className="flex gap-2">
           <select
             value={filtroStatus}
             onChange={(e) => setFiltroStatus(e.target.value)}
-            className="border rounded-md px-3 text-sm bg-background"
+            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
           >
             <option value="todas">Todos</option>
             <option value="planejada">Planejada</option>
@@ -135,12 +137,13 @@ export function ListaGiras({
             <option value="realizada">Realizada</option>
             <option value="cancelada">Cancelada</option>
           </select>
-        </div>
 
-        <Button onClick={handleNovo}>
-          <Plus className="h-4 w-4 mr-2" />
-          Nova gira
-        </Button>
+          <Button onClick={handleNovo} className="h-11 shrink-0">
+            <Plus className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Nova gira</span>
+            <span className="sm:hidden">Nova</span>
+          </Button>
+        </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
@@ -156,7 +159,7 @@ export function ListaGiras({
               : "Nenhuma gira encontrada com esses filtros."}
           </p>
           {giras.length === 0 && (
-            <Button onClick={handleNovo} variant="outline">
+            <Button onClick={handleNovo} variant="outline" className="h-11">
               <Plus className="h-4 w-4 mr-2" />
               Criar primeira gira
             </Button>
@@ -168,10 +171,10 @@ export function ListaGiras({
             <Link
               key={g.id}
               href={`/giras/${g.id}`}
-              className="border rounded-lg p-4 flex gap-4 hover:bg-accent/50 transition-colors group cursor-pointer"
+              className="border rounded-lg p-3 sm:p-4 flex gap-3 sm:gap-4 hover:bg-accent/50 transition-colors group cursor-pointer"
             >
-              {/* Imagem de divulgação */}
-              <div className="w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0 flex items-center justify-center">
+              {/* Imagem */}
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-muted shrink-0 flex items-center justify-center">
                 {g.imagem_divulgacao_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -180,69 +183,76 @@ export function ListaGiras({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <CalendarDays className="h-10 w-10 text-muted-foreground/30" />
+                  <CalendarDays className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground/30" />
                 )}
               </div>
 
               {/* Conteúdo */}
-              <div className="flex-1 min-w-0 space-y-2">
+              <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-semibold truncate">{g.titulo}</h3>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-semibold text-sm sm:text-base leading-tight truncate">
+                      {g.titulo}
+                    </h3>
                     {g.orixas && (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
                         Homenagem: <strong>{g.orixas.nome}</strong>
                       </p>
                     )}
                   </div>
                   <Badge
                     variant="outline"
-                    className={`${CORES_STATUS[g.status] ?? ""} border shrink-0`}
+                    className={`${CORES_STATUS[g.status] ?? ""} border shrink-0 text-xs`}
                   >
                     {g.status}
                   </Badge>
                 </div>
 
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
-                    <CalendarDays className="h-3.5 w-3.5" />
+                    <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     {formatarData(g.data)}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
+                    <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     {formatarHora(g.hora_inicio)}
                     {g.hora_fim && ` - ${formatarHora(g.hora_fim)}`}
                   </span>
                   {g.local && (
                     <span className="flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {g.local}
+                      <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      <span className="truncate">{g.local}</span>
                     </span>
                   )}
                   {g.capacidade_atendimentos && (
                     <span className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
+                      <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                       {g.capacidade_atendimentos} vagas
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-1">
-                  {g.tipo && (
-                    <Badge variant="secondary" className="text-xs">
-                      {g.tipo}
-                    </Badge>
-                  )}
-                  {g.linhas_dedicadas && g.linhas_dedicadas.length > 0 && (
-                    <>
-                      {g.linhas_dedicadas.map((l) => (
+                {(g.tipo ||
+                  (g.linhas_dedicadas && g.linhas_dedicadas.length > 0)) && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {g.tipo && (
+                      <Badge variant="secondary" className="text-xs">
+                        {g.tipo}
+                      </Badge>
+                    )}
+                    {g.linhas_dedicadas &&
+                      g.linhas_dedicadas.slice(0, 2).map((l) => (
                         <Badge key={l} variant="outline" className="text-xs">
                           {l}
                         </Badge>
                       ))}
-                    </>
-                  )}
-                </div>
+                    {g.linhas_dedicadas && g.linhas_dedicadas.length > 2 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{g.linhas_dedicadas.length - 2}
+                      </Badge>
+                    )}
+                  </div>
+                )}
               </div>
             </Link>
           ))}

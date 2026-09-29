@@ -259,7 +259,7 @@ export function DetalhesGira({
 
       <div className="flex flex-col sm:flex-row gap-4 items-start">
         {gira.imagem_divulgacao_url ? (
-          <div className="w-32 h-32 rounded-lg overflow-hidden bg-muted shrink-0">
+          <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-lg overflow-hidden bg-muted shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={gira.imagem_divulgacao_url}
@@ -268,26 +268,30 @@ export function DetalhesGira({
             />
           </div>
         ) : (
-          <div className="w-32 h-32 rounded-lg bg-muted flex items-center justify-center shrink-0">
-            <CalendarDays className="h-12 w-12 text-muted-foreground/30" />
+          <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-lg bg-muted flex items-center justify-center shrink-0">
+            <CalendarDays className="h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground/30" />
           </div>
         )}
 
-        <div className="flex-1 min-w-0 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <h1 className="text-2xl font-bold">{gira.titulo}</h1>
-            <div className="flex items-center gap-2">
-              {/* 🆕 Dropdown Imprimir lista */}
+        <div className="flex-1 min-w-0 space-y-3 w-full">
+          {/* Título + botões: empilhados no mobile, lado a lado no desktop */}
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <h1 className="text-xl sm:text-2xl font-bold break-words">
+              {gira.titulo}
+            </h1>
+
+            {/* 🆕 Botões responsivos */}
+            <div className="flex items-center gap-2 flex-wrap">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
                     size="sm"
                     title="Escolher formato da lista"
+                    className="h-10"
                   >
                     <Printer className="h-4 w-4 mr-2" />
-                    <span className="hidden sm:inline">Imprimir lista</span>
-                    <span className="sm:hidden">Imprimir</span>
+                    Imprimir
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-64">
@@ -333,13 +337,20 @@ export function DetalhesGira({
                 size="sm"
                 onClick={() => setModalEditarAberto(true)}
                 disabled={processando}
+                className="h-10"
               >
                 <Pencil className="h-4 w-4 mr-2" />
                 Editar
               </Button>
+
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" disabled={processando}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={processando}
+                    className="h-10 w-10 shrink-0"
+                  >
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -366,31 +377,31 @@ export function DetalhesGira({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
-              <CalendarDays className="h-4 w-4" />
+              <CalendarDays className="h-4 w-4 shrink-0" />
               {formatarData(gira.data)}
             </span>
             <span className="flex items-center gap-1">
-              <Clock className="h-4 w-4" />
+              <Clock className="h-4 w-4 shrink-0" />
               {gira.hora_inicio.substring(0, 5)}
               {gira.hora_fim && ` - ${gira.hora_fim.substring(0, 5)}`}
             </span>
             {gira.local && (
               <span className="flex items-center gap-1">
-                <MapPin className="h-4 w-4" />
+                <MapPin className="h-4 w-4 shrink-0" />
                 {gira.local}
               </span>
             )}
             {gira.capacidade_atendimentos && (
               <span className="flex items-center gap-1">
-                <Users className="h-4 w-4" />
+                <Users className="h-4 w-4 shrink-0" />
                 {gira.capacidade_atendimentos} vagas
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <Badge
               variant="outline"
               className={cn("border", CORES_STATUS[gira.status])}
@@ -417,8 +428,9 @@ export function DetalhesGira({
         </div>
       </div>
 
-      <div className="border-b">
-        <div className="flex gap-4 overflow-x-auto">
+      {/* 🆕 Abas com scroll horizontal + indicador visual */}
+      <div className="border-b -mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="flex gap-4 overflow-x-auto scrollbar-thin">
           <TabButton ativo={aba === "dados"} onClick={() => setAba("dados")}>
             Dados
           </TabButton>
@@ -442,6 +454,8 @@ export function DetalhesGira({
               </Badge>
             )}
           </TabButton>
+          {/* Espaço extra pra rolar até a última aba */}
+          <div className="w-4 shrink-0" />
         </div>
       </div>
 
@@ -550,7 +564,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex items-center",
+        "pb-2 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex items-center shrink-0",
         ativo
           ? "border-primary text-foreground"
           : "border-transparent text-muted-foreground hover:text-foreground"
