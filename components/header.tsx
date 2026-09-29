@@ -34,21 +34,21 @@ export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
   }
 
   return (
-    <header className="h-16 border-b bg-card flex items-center justify-between gap-2 px-3 sm:px-6 shrink-0">
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+    <header className="h-16 border-b bg-card flex items-center justify-between px-3 sm:px-6">
+      <div className="flex items-center gap-2 min-w-0">
         {/* Botão menu mobile */}
         <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
           <SheetTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden shrink-0 h-10 w-10"
+              className="md:hidden shrink-0"
               aria-label="Abrir menu"
             >
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[280px] flex flex-col">
+          <SheetContent side="left" className="p-0 w-72 flex flex-col">
             <SheetHeader className="h-16 px-6 border-b flex flex-row items-center justify-start space-y-0 shrink-0">
               <SheetTitle className="font-bold text-lg">Terreiro</SheetTitle>
             </SheetHeader>
@@ -74,6 +74,7 @@ export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
                 )
               })}
             </nav>
+            {/* 🆕 Sair dentro do menu mobile */}
             <div className="border-t p-4 shrink-0">
               <button
                 type="button"
@@ -91,23 +92,27 @@ export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
         {/* Nome do usuário */}
         <div className="flex items-center gap-2 text-sm min-w-0">
           <User className="h-4 w-4 text-muted-foreground hidden sm:inline shrink-0" />
-          <span className="font-medium truncate">{nome}</span>
+          <span className="font-medium truncate">
+            {nome}
+          </span>
           <span className="text-muted-foreground text-xs capitalize hidden sm:inline shrink-0">
             ({perfil})
           </span>
         </div>
       </div>
 
-      {/* Botão Sair */}
+      {/* 🆕 Botão Sair com texto visível em TODOS os tamanhos */}
       <Button
         variant="ghost"
-        size="icon"
+        size="sm"
         onClick={handleLogout}
         disabled={saindo}
-        className="shrink-0 h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        title="Sair"
+        className="shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
       >
-        <LogOut className="h-4 w-4" />
+        <LogOut className="h-4 w-4 sm:mr-2" />
+        <span className="hidden sm:inline">
+          {saindo ? "Saindo..." : "Sair"}
+        </span>
       </Button>
     </header>
   )
