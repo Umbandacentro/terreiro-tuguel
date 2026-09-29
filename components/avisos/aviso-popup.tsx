@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Megaphone } from "lucide-react"
@@ -37,7 +38,7 @@ function marcarVisto(id: string) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(recentes))
     }
   } catch {
-    // Se localStorage não funcionar (modo privado extremo), ignora
+    // ignora
   }
 }
 
@@ -45,6 +46,12 @@ export function AvisoPopup() {
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [aberto, setAberto] = useState(false)
   const [imagemErro, setImagemErro] = useState(false)
+  const [montado, setMontado] = useState(false)
+
+  // Garante que só renderiza no cliente (createPortal precisa do document)
+  useEffect(() => {
+    setMontado(true)
+  }, [])
 
   useEffect(() => {
     let cancelado = false
@@ -79,7 +86,6 @@ export function AvisoPopup() {
         setAviso(naoVistos[0])
         setAberto(true)
       } catch (err) {
-        // Nunca deixa o popup quebrar a página
         console.warn("[AvisoPopup] falha ao buscar avisos:", err)
       }
     }
@@ -111,22 +117,28 @@ export function AvisoPopup() {
     }
   }, [aberto])
 
+  if (!montado) return null
   if (!aviso || !aberto) return null
 
-  return (
+  const conteudo = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="aviso-titulo"
       style={{
         position: "fixed",
-        inset: 0,
-        zIndex: 9999,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        zIndex: 2147483647,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: "16px",
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
+        backgroundColor: "rgba(0, 0, 0, 0.6)",
+        backdropFilter: "blur(2px)",
+        WebkitBackdropFilter: "blur(2px)",
       }}
       onClick={handleFechar}
     >
@@ -139,7 +151,8 @@ export function AvisoPopup() {
           width: "100%",
           maxHeight: "90vh",
           overflowY: "auto",
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1)",
+          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.3)",
+          position: "relative",
         }}
       >
         {aviso.imagem_url && !imagemErro && (
@@ -154,6 +167,8 @@ export function AvisoPopup() {
                 maxHeight: "360px",
                 objectFit: "contain",
                 display: "block",
+                borderTopLeftRadius: "12px",
+                borderTopRightRadius: "12px",
               }}
             />
           </div>
@@ -173,7 +188,12 @@ export function AvisoPopup() {
             }}
           >
             <Megaphone
-              style={{ width: "20px", height: "20px", color: "#D97706", flexShrink: 0 }}
+              style={{
+                width: "20px",
+                height: "20px",
+                color: "#D97706",
+                flexShrink: 0,
+              }}
             />
             {aviso.titulo}
           </h2>
@@ -199,4 +219,7 @@ export function AvisoPopup() {
       </div>
     </div>
   )
+
+  // 🆕 Renderiza FORA da árvore normal, direto no <body>
+  return createPortal(conteudo, document.body)
 }

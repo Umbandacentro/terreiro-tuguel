@@ -130,22 +130,8 @@
 }
 
 /* ============================================================
-   AJUSTES MOBILE — modais e overflow
-   Adicionado em: setembro/2026
+   TRAVA ANTI-OVERFLOW (mobile)
    ============================================================ */
-
-/* Força todos os dialogs a caber na tela em mobile */
-@media (max-width: 768px) {
-  [role="dialog"] {
-    max-width: calc(100vw - 1rem) !important;
-    max-height: 90vh !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    margin: 0 auto !important;
-  }
-}
-
-/* Evita overflow horizontal em qualquer página */
 body {
   overflow-x: hidden;
 }
