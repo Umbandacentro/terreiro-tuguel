@@ -63,12 +63,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR">
-      <body className={`${inter.className} bg-amber-50`}>
+    <html lang="pt-BR" suppressHydrationWarning>
+      <body className={`${inter.className} bg-amber-50`} suppressHydrationWarning>
         {children}
         <Toaster position="top-center" richColors />
         <RegistrarSW />
-        {/* Envolvido em ErrorBoundary: se quebrar, não derruba a página */}
         <ErrorBoundary>
           <AvisoPopup />
         </ErrorBoundary>
