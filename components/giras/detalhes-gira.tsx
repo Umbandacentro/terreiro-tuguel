@@ -274,109 +274,108 @@ export function DetalhesGira({
         )}
 
         <div className="flex-1 min-w-0 space-y-3 w-full">
-          {/* Título + botões: empilhados no mobile, lado a lado no desktop */}
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold break-words">
-              {gira.titulo}
-            </h1>
+          {/* Título */}
+          <h1 className="text-xl sm:text-2xl font-bold break-words">
+            {gira.titulo}
+          </h1>
 
-            {/* 🆕 Botões responsivos */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    title="Escolher formato da lista"
-                    className="h-10"
+          {/* Botões abaixo do título */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title="Escolher formato da lista"
+                  className="h-10"
+                >
+                  <Printer className="h-4 w-4 mr-2" />
+                  Imprimir
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-64">
+                <DropdownMenuItem asChild>
+                  <a
+                    href={`/imprimir/gira/${gira.id}?modo=prioritarios`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-3 cursor-pointer"
                   >
-                    <Printer className="h-4 w-4 mr-2" />
-                    Imprimir
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuItem asChild>
-                    <a
-                      href={`/imprimir/gira/${gira.id}?modo=prioritarios`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-start gap-3 cursor-pointer"
-                    >
-                      <Star className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">
-                          Prioritários primeiro
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          2 seções separadas
-                        </span>
-                      </div>
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a
-                      href={`/imprimir/gira/${gira.id}?modo=todos`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-start gap-3 cursor-pointer"
-                    >
-                      <ListOrdered className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-medium">Tudo junto</span>
-                        <span className="text-xs text-muted-foreground">
-                          Uma lista só, por número
-                        </span>
-                      </div>
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setModalEditarAberto(true)}
-                disabled={processando}
-                className="h-10"
-              >
-                <Pencil className="h-4 w-4 mr-2" />
-                Editar
-              </Button>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={processando}
-                    className="h-10 w-10 shrink-0"
+                    <Star className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">
+                        Prioritários primeiro
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        2 seções separadas
+                      </span>
+                    </div>
+                  </a>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <a
+                    href={`/imprimir/gira/${gira.id}?modo=todos`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-3 cursor-pointer"
                   >
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {gira.status !== "cancelada" && (
-                    <DropdownMenuItem
-                      onClick={handleCancelar}
-                      className="text-amber-600"
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Cancelar gira
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
+                    <ListOrdered className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-medium">Tudo junto</span>
+                      <span className="text-xs text-muted-foreground">
+                        Uma lista só, por número
+                      </span>
+                    </div>
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setModalEditarAberto(true)}
+              disabled={processando}
+              className="h-10"
+            >
+              <Pencil className="h-4 w-4 mr-2" />
+              Editar
+            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  disabled={processando}
+                  className="h-10 w-10 shrink-0"
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {gira.status !== "cancelada" && (
                   <DropdownMenuItem
-                    onClick={handleDeletar}
-                    className="text-red-600"
+                    onClick={handleCancelar}
+                    className="text-amber-600"
                   >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Deletar permanentemente
+                    <XCircle className="h-4 w-4 mr-2" />
+                    Cancelar gira
                   </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={handleDeletar}
+                  className="text-red-600"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Deletar permanentemente
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
+          {/* Info */}
           <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
             <span className="flex items-center gap-1">
               <CalendarDays className="h-4 w-4 shrink-0" />
@@ -401,6 +400,7 @@ export function DetalhesGira({
             )}
           </div>
 
+          {/* Badges */}
           <div className="flex flex-wrap gap-1.5">
             <Badge
               variant="outline"
@@ -428,9 +428,9 @@ export function DetalhesGira({
         </div>
       </div>
 
-      {/* 🆕 Abas com scroll horizontal + indicador visual */}
-      <div className="border-b -mx-4 px-4 sm:mx-0 sm:px-0">
-        <div className="flex gap-4 overflow-x-auto scrollbar-thin">
+      {/* Abas com scroll horizontal */}
+      <div className="border-b -mx-3 px-3 sm:mx-0 sm:px-0">
+        <div className="flex gap-4 overflow-x-auto">
           <TabButton ativo={aba === "dados"} onClick={() => setAba("dados")}>
             Dados
           </TabButton>
@@ -454,8 +454,8 @@ export function DetalhesGira({
               </Badge>
             )}
           </TabButton>
-          {/* Espaço extra pra rolar até a última aba */}
-          <div className="w-4 shrink-0" />
+          {/* Espaço invisível no fim pra última aba rolar até o final */}
+          <div className="w-8 shrink-0" aria-hidden="true" />
         </div>
       </div>
 
