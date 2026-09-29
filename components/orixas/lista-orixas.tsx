@@ -147,39 +147,41 @@ export function ListaOrixas({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 gap-2 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nome..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* Filtros */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="pl-9 h-11 text-base"
+          />
+        </div>
+
+        <div className="flex gap-2">
           <select
             value={filtroStatus}
             onChange={(e) =>
               setFiltroStatus(e.target.value as typeof filtroStatus)
             }
-            className="border rounded-md px-3 text-sm bg-background"
+            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
           >
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
           </select>
-        </div>
 
-        <Button onClick={handleNovo}>
-          <Plus className="h-4 w-4 mr-2" />
-          Novo orixá
-        </Button>
+          <Button onClick={handleNovo} className="h-11 shrink-0">
+            <Plus className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Novo orixá</span>
+            <span className="sm:hidden">Novo</span>
+          </Button>
+        </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
-        {filtrados.length}{" "}
-        {filtrados.length === 1 ? "orixá" : "orixás"}
+        {filtrados.length} {filtrados.length === 1 ? "orixá" : "orixás"}
       </div>
 
       {filtrados.length === 0 ? (
@@ -191,7 +193,7 @@ export function ListaOrixas({
               : "Nenhum orixá encontrado."}
           </p>
           {orixas.length === 0 && (
-            <Button onClick={handleNovo} variant="outline">
+            <Button onClick={handleNovo} variant="outline" className="h-11">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeiro orixá
             </Button>
@@ -202,7 +204,7 @@ export function ListaOrixas({
           {filtrados.map((o) => (
             <div
               key={o.id}
-              className={`border rounded-lg overflow-hidden bg-card group relative ${
+              className={`border rounded-lg overflow-hidden bg-card group relative flex flex-col ${
                 !o.ativo ? "opacity-60" : ""
               }`}
             >
@@ -220,14 +222,14 @@ export function ListaOrixas({
                   </div>
                 )}
 
-                {/* Menu de ações */}
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                {/* 🆕 Menu de ações - SEMPRE VISÍVEL no mobile */}
+                <div className="absolute top-2 right-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="secondary"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-9 w-9 shadow-md"
                       >
                         <MoreVertical className="h-4 w-4" />
                       </Button>
@@ -254,7 +256,7 @@ export function ListaOrixas({
                 </div>
               </div>
 
-              <div className="p-3 space-y-2">
+              <div className="p-3 space-y-2 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="font-semibold truncate">{o.nome}</h3>
@@ -327,6 +329,34 @@ export function ListaOrixas({
                     )}
                   </div>
                 )}
+              </div>
+
+              {/* 🆕 Botões explícitos no rodapé do card */}
+              <div className="border-t p-3 flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => handleEditar(o)}
+                  className="flex-1 h-10"
+                >
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Editar
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleToggleAtivo(o)}
+                  className="h-10"
+                  title={o.ativo ? "Desativar" : "Reativar"}
+                >
+                  <Power className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleDeletar(o)}
+                  className="h-10 text-red-600 hover:text-red-700"
+                  title="Deletar"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           ))}

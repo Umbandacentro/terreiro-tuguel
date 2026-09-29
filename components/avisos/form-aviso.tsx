@@ -31,6 +31,31 @@ function datetimeLocalParaIso(local: string): string {
   return new Date(local).toISOString()
 }
 
+function Campo({
+  label,
+  htmlFor,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && <p className="text-xs text-muted-foreground">{dica}</p>}
+    </div>
+  )
+}
+
 export function FormAviso({
   aberto,
   onFechar,
@@ -193,8 +218,7 @@ export function FormAviso({
       imagem_storage_path: imagemPath,
       ativo,
       data_inicio: datetimeLocalParaIso(dataInicio),
-      data_fim:
-        temDataFim && dataFim ? datetimeLocalParaIso(dataFim) : null,
+      data_fim: temDataFim && dataFim ? datetimeLocalParaIso(dataFim) : null,
       criado_em: avisoParaEditar?.criado_em ?? agora,
     }
 
@@ -209,9 +233,9 @@ export function FormAviso({
 
   return (
     <Dialog open={aberto} onOpenChange={(o) => !o && handleFechar()}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar aviso" : "Novo aviso"}
           </DialogTitle>
           <DialogDescription>
@@ -219,34 +243,38 @@ export function FormAviso({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="titulo">Título *</Label>
-            <Input
-              id="titulo"
-              value={titulo}
-              onChange={(e) => setTitulo(e.target.value)}
-              placeholder="Ex: 🎉 Festa de Ogum"
-              disabled={salvando}
-            />
+        <div className="space-y-5 pt-2">
+          {/* IDENTIFICAÇÃO */}
+          <div className="space-y-4">
+            <Campo label="Título" htmlFor="titulo" obrigatorio>
+              <Input
+                id="titulo"
+                value={titulo}
+                onChange={(e) => setTitulo(e.target.value)}
+                placeholder="Ex: 🎉 Festa de Ogum"
+                disabled={salvando}
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <Campo label="Mensagem" htmlFor="mensagem">
+              <Textarea
+                id="mensagem"
+                value={mensagem}
+                onChange={(e) => setMensagem(e.target.value)}
+                rows={4}
+                placeholder="Ex: Dia 23/04 às 20h. Traga sua roupa branca e sua guia."
+                disabled={salvando}
+                className="text-base resize-none"
+              />
+            </Campo>
           </div>
 
-          <div>
-            <Label htmlFor="mensagem">Mensagem</Label>
-            <Textarea
-              id="mensagem"
-              value={mensagem}
-              onChange={(e) => setMensagem(e.target.value)}
-              rows={4}
-              placeholder="Ex: Dia 23/04 às 20h. Traga sua roupa branca e sua guia."
-              disabled={salvando}
-            />
-          </div>
-
-          <div>
-            <Label>Imagem (opcional)</Label>
-            <div className="mt-2 flex items-start gap-3">
-              <div className="w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
+          {/* IMAGEM */}
+          <div className="border-t pt-5">
+            <Label className="text-sm font-medium">Imagem (opcional)</Label>
+            <div className="mt-2 flex flex-col sm:flex-row items-start gap-4">
+              <div className="w-full sm:w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
                 {imagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -258,7 +286,7 @@ export function FormAviso({
                   <ImageIcon className="h-10 w-10 text-muted-foreground/30" />
                 )}
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-2 w-full">
                 <input
                   ref={inputFileRef}
                   type="file"
@@ -273,6 +301,7 @@ export function FormAviso({
                     size="sm"
                     onClick={() => inputFileRef.current?.click()}
                     disabled={enviandoImagem || salvando}
+                    className="h-10"
                   >
                     {enviandoImagem ? (
                       <>
@@ -293,6 +322,7 @@ export function FormAviso({
                       size="sm"
                       onClick={handleRemoverImagem}
                       disabled={salvando}
+                      className="h-10"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Remover
@@ -306,22 +336,36 @@ export function FormAviso({
             </div>
           </div>
 
-          <div className="border-t pt-4 space-y-3">
-            <div>
-              <Label htmlFor="data_inicio">Mostrar a partir de *</Label>
+          {/* PERÍODO */}
+          <div className="border-t pt-5 space-y-4">
+            <Campo
+              label="Mostrar a partir de"
+              htmlFor="data_inicio"
+              dica="Quando o aviso começa a aparecer"
+              obrigatorio
+            >
               <Input
                 id="data_inicio"
                 type="datetime-local"
                 value={dataInicio}
                 onChange={(e) => setDataInicio(e.target.value)}
                 disabled={salvando}
+                className="h-11 text-base"
               />
-            </div>
+            </Campo>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="tem-fim" className="cursor-pointer">
-                Definir data de término
-              </Label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div>
+                <Label
+                  htmlFor="tem-fim"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Definir data de término
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Some sozinho depois dessa data
+                </p>
+              </div>
               <Switch
                 id="tem-fim"
                 checked={temDataFim}
@@ -331,37 +375,45 @@ export function FormAviso({
             </div>
 
             {temDataFim && (
-              <div>
-                <Label htmlFor="data_fim">Some em *</Label>
+              <Campo
+                label="Some em"
+                htmlFor="data_fim"
+                dica="Depois dessa data, o aviso para de aparecer sozinho"
+                obrigatorio
+              >
                 <Input
                   id="data_fim"
                   type="datetime-local"
                   value={dataFim}
                   onChange={(e) => setDataFim(e.target.value)}
                   disabled={salvando}
+                  className="h-11 text-base"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Depois dessa data, o aviso para de aparecer sozinho
-                </p>
-              </div>
+              </Campo>
             )}
           </div>
 
-          <div className="border-t pt-4 flex items-center justify-between">
-            <div>
-              <Label htmlFor="ativo" className="cursor-pointer">
-                Aviso ativo
-              </Label>
-              <p className="text-xs text-muted-foreground">
-                Desmarque pra esconder sem deletar
-              </p>
+          {/* ATIVO */}
+          <div className="border-t pt-5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div>
+                <Label
+                  htmlFor="ativo"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Aviso ativo
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desmarque pra esconder sem deletar
+                </p>
+              </div>
+              <Switch
+                id="ativo"
+                checked={ativo}
+                onCheckedChange={setAtivo}
+                disabled={salvando}
+              />
             </div>
-            <Switch
-              id="ativo"
-              checked={ativo}
-              onCheckedChange={setAtivo}
-              disabled={salvando}
-            />
           </div>
 
           {erro && (
@@ -371,16 +423,22 @@ export function FormAviso({
           )}
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={handleFechar} disabled={salvando}>
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+          <Button
+            variant="outline"
+            onClick={handleFechar}
+            disabled={salvando}
+            className="w-full sm:w-auto h-11"
+          >
             Cancelar
           </Button>
           <Button
             onClick={handleSalvar}
             disabled={salvando || enviandoImagem || !titulo.trim()}
+            className="w-full sm:w-auto h-11"
           >
             {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {editando ? "Salvar" : "Criar aviso"}
+            {editando ? "Salvar alterações" : "Criar aviso"}
           </Button>
         </DialogFooter>
       </DialogContent>
