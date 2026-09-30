@@ -66,7 +66,7 @@ const NIVEIS_LGPD = [
 ]
 
 const schema = z.object({
-  reserva_id: z.string().min(1, "Selecione o consulente"),
+  reserva_id: z.string().optional(),
   medium_id: z.string().min(1, "Selecione o médium"),
   entidade_id: z.string().min(1, "Selecione a entidade"),
   cambone_id: z.string().min(1, "Selecione o cambone"),
@@ -155,10 +155,11 @@ export function FormAtendimento({
   membroEntidades,
   todosMembros,
   linhasDedicadas,
+  atendimentoParaEditar,
 }: {
   aberto: boolean
   onFechar: () => void
-  onSalvo: (novoAtendimento: Atendimento) => void
+  onSalvo: (atendimento: Atendimento, editando: boolean) => void
   giraId: string
   reservaParaAtender: Reserva | null
   reservasElegiveis: Reserva[]
@@ -167,6 +168,7 @@ export function FormAtendimento({
   membroEntidades: MembroEntidade[]
   todosMembros: Membro[]
   linhasDedicadas: string[]
+  atendimentoParaEditar?: Atendimento | null
 }) {
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -177,6 +179,8 @@ export function FormAtendimento({
   const [consulenteOverride, setConsulenteOverride] = useState<{
     consentimento_nivel: string
   } | null>(null)
+
+  const editando = !!atendimentoParaEditar
 
   const {
     register,
@@ -220,24 +224,33 @@ export function FormAtendimento({
     loadMe()
   }, [aberto])
 
+  // 🆕 Preenche o form quando abre (edição ou novo)
   useEffect(() => {
-    if (aberto) {
-      if (reservaParaAtender) {
-        setValue("reserva_id", reservaParaAtender.id)
-      } else {
-        setValue("reserva_id", "")
-      }
+    if (!aberto) return
+
+    if (atendimentoParaEditar) {
+      // MODO EDIÇÃO
+      setValue("reserva_id", "")
+      setValue("medium_id", atendimentoParaEditar.medium?.id ?? "")
+      setValue("entidade_id", atendimentoParaEditar.entidade?.id ?? "")
+      setValue("cambone_id", atendimentoParaEditar.cambone?.id ?? "")
+      setValue("texto", atendimentoParaEditar.texto_atual ?? "")
+      setValue("orientacoes", atendimentoParaEditar.orientacoes_atual ?? "")
+      setTags(atendimentoParaEditar.tags ?? [])
+    } else {
+      // MODO NOVO
+      setValue("reserva_id", reservaParaAtender?.id ?? "")
       setValue("medium_id", "")
       setValue("entidade_id", "")
       setValue("cambone_id", meuMembroId ?? "")
       setValue("texto", "")
       setValue("orientacoes", "")
       setTags([])
-      setTagInput("")
-      setErro(null)
-      setConsulenteOverride(null)
     }
-  }, [aberto, reservaParaAtender, meuMembroId, setValue])
+    setTagInput("")
+    setErro(null)
+    setConsulenteOverride(null)
+  }, [aberto, atendimentoParaEditar, reservaParaAtender, meuMembroId, setValue])
 
   const mediunsEscalados = escalados.filter(
     (e) => e.membros?.pode_incorporar && e.funcao === "medium"
@@ -266,8 +279,9 @@ export function FormAtendimento({
     entidadesDoMedium.length === 0 &&
     linhasDedicadas.length > 0
 
-  // AUTO-SELEÇÃO silenciosa da primeira entidade
+  // AUTO-SELEÇÃO silenciosa da primeira entidade (só em modo NOVO)
   useEffect(() => {
+    if (editando) return
     if (!mediumId) return
     if (entidadeId && entidadesDoMedium.some((e) => e.id === entidadeId)) {
       return
@@ -275,24 +289,25 @@ export function FormAtendimento({
     if (entidadesDoMedium.length > 0) {
       setValue("entidade_id", entidadesDoMedium[0].id)
     }
-  }, [mediumId, entidadesDoMedium, entidadeId, setValue])
+  }, [mediumId, entidadesDoMedium, entidadeId, setValue, editando])
 
   function handleMediumChange(novoMediumId: string) {
     setValue("medium_id", novoMediumId)
-    setValue("entidade_id", "")
+    if (!editando) setValue("entidade_id", "")
   }
 
   const reservaAtual = reservasElegiveis.find((r) => r.id === reservaId)
 
-  const consulenteAtual =
-    reservaAtual?.consulentes ?? reservaParaAtender?.consulentes ?? null
+  const consulenteAtual = atendimentoParaEditar
+    ? null // em modo edição, não mostra dados do consulente da reserva
+    : reservaAtual?.consulentes ?? reservaParaAtender?.consulentes ?? null
 
   const nivelLgpdEfetivo =
     consulenteOverride?.consentimento_nivel ??
     consulenteAtual?.consentimento_nivel ??
-    "negado"
+    "completo" // em modo edição, libera sempre (já foi registrado antes)
 
-  const podeSalvar = nivelLgpdEfetivo === "completo"
+  const podeSalvar = !consulenteAtual || nivelLgpdEfetivo === "completo"
 
   function adicionarTag(tag: string) {
     const t = tag.trim().toLowerCase()
@@ -326,6 +341,7 @@ export function FormAtendimento({
       setSalvando(false)
       return
     }
+
     const { data: meuMembro } = await supabase
       .from("membros")
       .select("terreiro_id")
@@ -337,14 +353,69 @@ export function FormAtendimento({
       return
     }
 
+    const agora = new Date().toISOString()
+
+    // ================= EDIÇÃO =================
+    if (editando && atendimentoParaEditar) {
+      const { error: erroUpdate } = await supabase
+        .from("atendimentos")
+        .update({
+          medium_id: data.medium_id,
+          entidade_id: data.entidade_id,
+          cambone_id: data.cambone_id,
+          texto_atual: data.texto,
+          orientacoes_atual: data.orientacoes || null,
+          tags: tags,
+          updated_at: agora,
+        })
+        .eq("id", atendimentoParaEditar.id)
+
+      if (erroUpdate) {
+        setErro(erroUpdate.message)
+        setSalvando(false)
+        return
+      }
+
+      const mediumObj = mediunsEscalados.find(
+        (m) => m.membros?.id === data.medium_id
+      )?.membros
+      const camboneObj = cambonesEscalados.find(
+        (c) => c.membros?.id === data.cambone_id
+      )?.membros
+      const entidadeObj = todasEntidades.find((e) => e.id === data.entidade_id)
+
+      const atendimentoAtualizado: Atendimento = {
+        ...atendimentoParaEditar,
+        medium: mediumObj
+          ? { id: mediumObj.id, nome: mediumObj.nome }
+          : null,
+        entidade: entidadeObj
+          ? {
+              id: entidadeObj.id,
+              nome: entidadeObj.nome,
+              linha: entidadeObj.linha,
+            }
+          : null,
+        cambone: camboneObj
+          ? { id: camboneObj.id, nome: camboneObj.nome }
+          : null,
+        texto_atual: data.texto,
+        orientacoes_atual: data.orientacoes || null,
+        tags: tags.length > 0 ? tags : null,
+      }
+
+      setSalvando(false)
+      onSalvo(atendimentoAtualizado, true)
+      return
+    }
+
+    // ================= CRIAÇÃO =================
     const reserva = reservasElegiveis.find((r) => r.id === data.reserva_id)
     if (!reserva?.consulentes) {
       setErro("Reserva inválida")
       setSalvando(false)
       return
     }
-
-    const agora = new Date().toISOString()
 
     const { data: inserido, error: erroAtendimento } = await supabase
       .from("atendimentos")
@@ -384,7 +455,6 @@ export function FormAtendimento({
       return
     }
 
-    // Buscar nomes pra montar objeto local
     const mediumObj = mediunsEscalados.find(
       (m) => m.membros?.id === data.medium_id
     )?.membros
@@ -421,7 +491,7 @@ export function FormAtendimento({
     }
 
     setSalvando(false)
-    onSalvo(novoAtendimento)
+    onSalvo(novoAtendimento, false)
   }
 
   function handleFechar() {
@@ -435,19 +505,34 @@ export function FormAtendimento({
   return (
     <>
       <Dialog open={aberto} onOpenChange={handleFechar}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Registrar atendimento</DialogTitle>
+            <DialogTitle className="text-xl">
+              {editando ? "Editar atendimento" : "Registrar atendimento"}
+            </DialogTitle>
             <DialogDescription>
-              Anote o que a entidade falou e as recomendações
+              {editando
+                ? "Corrija as informações e salve"
+                : "Anote o que a entidade falou e as recomendações"}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+            {/* CONSULENTE */}
             <div>
-              <Label>Consulente *</Label>
-              {reservaParaAtender ? (
-                <div className="border rounded-md p-3 bg-muted/30 space-y-2">
+              <Label className="text-sm font-medium">Consulente</Label>
+
+              {editando && atendimentoParaEditar ? (
+                <div className="border rounded-lg p-3 bg-muted/30 mt-1.5">
+                  <p className="font-medium">
+                    {atendimentoParaEditar.consulente?.nome ?? "—"}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Consulente não pode ser alterado na edição
+                  </p>
+                </div>
+              ) : reservaParaAtender ? (
+                <div className="border rounded-lg p-3 bg-muted/30 space-y-2 mt-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">
@@ -470,6 +555,7 @@ export function FormAtendimento({
                         variant="outline"
                         size="sm"
                         onClick={() => setModalEditarConsulente(true)}
+                        className="h-9"
                       >
                         <Pencil className="h-3 w-3 mr-1" />
                         Editar
@@ -478,12 +564,12 @@ export function FormAtendimento({
                   </div>
                 </div>
               ) : (
-                <div className="flex gap-2">
+                <div className="flex gap-2 mt-1.5">
                   <Select
                     value={reservaId ?? ""}
                     onValueChange={(v) => setValue("reserva_id", v)}
                   >
-                    <SelectTrigger className="flex-1">
+                    <SelectTrigger className="flex-1 h-11 text-base">
                       <SelectValue placeholder="Selecione o consulente" />
                     </SelectTrigger>
                     <SelectContent>
@@ -496,17 +582,6 @@ export function FormAtendimento({
                       ))}
                     </SelectContent>
                   </Select>
-                  {consulenteAtual && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setModalEditarConsulente(true)}
-                      title="Editar consulente"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  )}
                 </div>
               )}
 
@@ -530,22 +605,19 @@ export function FormAtendimento({
                   LGPD completo — pode registrar atendimento
                 </div>
               )}
-
-              {errors.reserva_id && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.reserva_id.message}
-                </p>
-              )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* MÉDIUM / ENTIDADE / CAMBONE */}
+            <div className="border-t pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <Label>Médium *</Label>
+                <Label className="text-sm font-medium">
+                  Médium <span className="text-red-500">*</span>
+                </Label>
                 <Select
                   value={mediumId ?? ""}
                   onValueChange={handleMediumChange}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue placeholder="Selecione o médium" />
                   </SelectTrigger>
                   <SelectContent>
@@ -570,13 +642,15 @@ export function FormAtendimento({
               </div>
 
               <div>
-                <Label>Entidade *</Label>
+                <Label className="text-sm font-medium">
+                  Entidade <span className="text-red-500">*</span>
+                </Label>
                 <Select
                   value={entidadeId ?? ""}
                   onValueChange={(v) => setValue("entidade_id", v)}
                   disabled={!mediumId}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue
                       placeholder={
                         mediumId
@@ -608,9 +682,7 @@ export function FormAtendimento({
                 </Select>
                 {mediumTemEntidadesMasNaoDaLinha && (
                   <p className="text-xs text-amber-600 mt-1">
-                    ⚠️ Este médium tem entidades, mas nenhuma das linhas{" "}
-                    <strong>{linhasDedicadas.join(", ")}</strong>. Verifique o
-                    vínculo em <strong>Membros</strong>.
+                    ⚠️ Verifique o vínculo em <strong>Membros</strong>.
                   </p>
                 )}
                 {errors.entidade_id && (
@@ -620,13 +692,15 @@ export function FormAtendimento({
                 )}
               </div>
 
-              <div className="md:col-span-2">
-                <Label>Cambone *</Label>
+              <div className="sm:col-span-2">
+                <Label className="text-sm font-medium">
+                  Cambone <span className="text-red-500">*</span>
+                </Label>
                 <Select
                   value={camboneId ?? ""}
                   onValueChange={(v) => setValue("cambone_id", v)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue placeholder="Selecione o cambone" />
                   </SelectTrigger>
                   <SelectContent>
@@ -652,38 +726,49 @@ export function FormAtendimento({
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="texto">O que a entidade falou *</Label>
-              <Textarea
-                id="texto"
-                {...register("texto")}
-                rows={5}
-                placeholder="Digite ou use o microfone 🎤 do teclado do celular..."
-              />
-              {errors.texto && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.texto.message}
-                </p>
-              )}
+            {/* TEXTO / ORIENTAÇÕES */}
+            <div className="border-t pt-5 space-y-4">
+              <div>
+                <Label htmlFor="texto" className="text-sm font-medium">
+                  O que a entidade falou <span className="text-red-500">*</span>
+                </Label>
+                <Textarea
+                  id="texto"
+                  {...register("texto")}
+                  rows={5}
+                  placeholder="Digite ou use o microfone 🎤 do teclado do celular..."
+                  className="text-base resize-none"
+                />
+                {errors.texto && (
+                  <p className="text-xs text-red-500 mt-1">
+                    {errors.texto.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="orientacoes" className="text-sm font-medium">
+                  Recomendações (o que fazer)
+                </Label>
+                <Textarea
+                  id="orientacoes"
+                  {...register("orientacoes")}
+                  rows={3}
+                  placeholder="Ex: comprar vela branca, rezar 3 Pai Nossos..."
+                  className="text-base resize-none"
+                />
+              </div>
             </div>
 
-            <div>
-              <Label htmlFor="orientacoes">Recomendações (o que fazer)</Label>
-              <Textarea
-                id="orientacoes"
-                {...register("orientacoes")}
-                rows={3}
-                placeholder="Ex: comprar vela branca, rezar 3 Pai Nossos..."
-              />
-            </div>
-
-            <div>
-              <Label>Tags</Label>
-              <div className="flex gap-2 mt-2">
+            {/* TAGS */}
+            <div className="border-t pt-5">
+              <Label className="text-sm font-medium">Tags</Label>
+              <div className="flex gap-2 mt-1.5">
                 <Input
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   placeholder="Digite e aperte Enter"
+                  className="h-11 text-base"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault()
@@ -696,20 +781,21 @@ export function FormAtendimento({
                   variant="outline"
                   onClick={() => adicionarTag(tagInput)}
                   disabled={!tagInput.trim()}
+                  className="h-11 shrink-0"
                 >
                   Adicionar
                 </Button>
               </div>
 
               {tags.length > 0 && (
-                <div className="flex flex-wrap gap-1 mt-2">
+                <div className="flex flex-wrap gap-1.5 mt-3">
                   {tags.map((t) => (
-                    <Badge key={t} variant="secondary" className="gap-1">
+                    <Badge key={t} variant="secondary" className="gap-1 py-1 px-2">
                       {t}
                       <button
                         type="button"
                         onClick={() => removerTag(t)}
-                        className="hover:bg-black/10 rounded-full"
+                        className="hover:bg-black/10 rounded-full p-0.5"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -718,7 +804,7 @@ export function FormAtendimento({
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-1 mt-2">
+              <div className="flex flex-wrap gap-1.5 mt-3">
                 {TAGS_SUGERIDAS.filter((t) => !tags.includes(t))
                   .slice(0, 5)
                   .map((t) => (
@@ -726,7 +812,7 @@ export function FormAtendimento({
                       key={t}
                       type="button"
                       onClick={() => adicionarTag(t)}
-                      className="text-xs px-2 py-1 rounded-full border border-dashed hover:bg-accent"
+                      className="text-xs px-2.5 py-1.5 rounded-full border border-dashed hover:bg-accent transition-colors"
                     >
                       + {t}
                     </button>
@@ -740,8 +826,13 @@ export function FormAtendimento({
               </div>
             )}
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleFechar}>
+            <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleFechar}
+                className="w-full sm:w-auto h-11"
+              >
                 Cancelar
               </Button>
               <Button
@@ -752,9 +843,10 @@ export function FormAtendimento({
                     ? "Consulente sem consentimento LGPD completo"
                     : ""
                 }
+                className="w-full sm:w-auto h-11"
               >
                 {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Salvar e concluir
+                {editando ? "Salvar alterações" : "Salvar e concluir"}
               </Button>
             </DialogFooter>
           </form>
@@ -849,9 +941,9 @@ function ModalEditarConsulente({
 
   return (
     <Dialog open={aberto} onOpenChange={onFechar}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-md max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>Editar consulente</DialogTitle>
+          <DialogTitle className="text-xl">Editar consulente</DialogTitle>
           <DialogDescription>
             Ajustes rápidos pra liberar o atendimento
           </DialogDescription>
@@ -863,24 +955,27 @@ function ModalEditarConsulente({
               <p className="font-medium">{consulente.nome}</p>
             </div>
 
-            <div>
-              <Label htmlFor="telefone">Telefone</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="telefone" className="text-sm font-medium">
+                Telefone
+              </Label>
               <Input
                 id="telefone"
                 value={telefone}
                 onChange={(e) => setTelefone(formatarTelefone(e.target.value))}
                 placeholder="(11) 99999-9999"
+                className="h-11 text-base"
               />
             </div>
 
             <div>
-              <Label>Consentimento LGPD</Label>
+              <Label className="text-sm font-medium">Consentimento LGPD</Label>
               <div className="space-y-2 mt-2">
                 {NIVEIS_LGPD.map((n) => (
                   <label
                     key={n.valor}
                     className={cn(
-                      "flex items-start gap-3 cursor-pointer rounded-lg border p-3 transition-colors",
+                      "flex items-start gap-3 cursor-pointer rounded-lg border p-3.5 transition-colors",
                       nivel === n.valor
                         ? n.valor === "completo"
                           ? "border-green-500 bg-green-50 dark:bg-green-950"
@@ -895,7 +990,7 @@ function ModalEditarConsulente({
                       name="nivel_lgpd"
                       checked={nivel === n.valor}
                       onChange={() => setNivel(n.valor)}
-                      className="mt-0.5"
+                      className="mt-1 h-4 w-4 shrink-0"
                     />
                     <div className="flex-1">
                       <p className="text-sm font-medium">{n.label}</p>
@@ -906,21 +1001,26 @@ function ModalEditarConsulente({
               </div>
             </div>
 
-            <div className="border-t pt-3">
+            <div className="border-t pt-4">
               <div className="flex items-center justify-between">
-                <Label htmlFor="prioridade_rapida">Prioridade</Label>
+                <Label
+                  htmlFor="prioridade_rapida"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Prioridade
+                </Label>
                 <input
                   id="prioridade_rapida"
                   type="checkbox"
                   checked={prioridade}
                   onChange={(e) => setPrioridade(e.target.checked)}
-                  className="h-4 w-4"
+                  className="h-5 w-5"
                 />
               </div>
               {prioridade && (
-                <div className="mt-2">
+                <div className="mt-3">
                   <Select value={motivo} onValueChange={setMotivo}>
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 text-base">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -942,11 +1042,20 @@ function ModalEditarConsulente({
           </div>
         )}
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onFechar} disabled={salvando}>
+        <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+          <Button
+            variant="outline"
+            onClick={onFechar}
+            disabled={salvando}
+            className="w-full sm:w-auto h-11"
+          >
             Cancelar
           </Button>
-          <Button onClick={handleSalvar} disabled={salvando}>
+          <Button
+            onClick={handleSalvar}
+            disabled={salvando}
+            className="w-full sm:w-auto h-11"
+          >
             {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             Salvar
           </Button>

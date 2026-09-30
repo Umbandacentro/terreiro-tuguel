@@ -135,36 +135,61 @@ export function ListaMembros({
     setMembros((prev) => prev.filter((x) => x.id !== m.id))
   }
 
+  function FuncoesBadges({ m }: { m: Membro }) {
+    return (
+      <div className="flex flex-wrap gap-1">
+        {m.is_admin && (
+          <Badge variant="default" className="text-xs">
+            Admin
+          </Badge>
+        )}
+        {m.pode_incorporar && (
+          <Badge variant="secondary" className="text-xs">
+            Médium
+          </Badge>
+        )}
+        {m.pode_cambonear && (
+          <Badge variant="outline" className="text-xs">
+            Cambone
+          </Badge>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 gap-2 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nome, e-mail ou telefone..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* Filtros */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, e-mail ou telefone..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="pl-9 h-11 text-base"
+          />
+        </div>
+
+        <div className="flex gap-2">
           <select
             value={filtroStatus}
             onChange={(e) =>
               setFiltroStatus(e.target.value as typeof filtroStatus)
             }
-            className="border rounded-md px-3 text-sm bg-background"
+            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
           >
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
           </select>
-        </div>
 
-        <Button onClick={handleNovo}>
-          <Plus className="h-4 w-4 mr-2" />
-          Novo membro
-        </Button>
+          <Button onClick={handleNovo} className="h-11 shrink-0">
+            <Plus className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Novo membro</span>
+            <span className="sm:hidden">Novo</span>
+          </Button>
+        </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
@@ -180,99 +205,170 @@ export function ListaMembros({
               : "Nenhum membro encontrado com esses filtros."}
           </p>
           {membros.length === 0 && (
-            <Button onClick={handleNovo} variant="outline">
+            <Button onClick={handleNovo} variant="outline" className="h-11">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeiro membro
             </Button>
           )}
         </div>
       ) : (
-        <div className="border rounded-lg overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="text-left p-3 font-medium">Nome</th>
-                <th className="text-left p-3 font-medium">E-mail</th>
-                <th className="text-left p-3 font-medium">Telefone</th>
-                <th className="text-left p-3 font-medium">Sexo</th>
-                <th className="text-left p-3 font-medium">Funções</th>
-                <th className="text-left p-3 font-medium">Status</th>
-                <th className="text-right p-3 font-medium w-20">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((m) => (
-                <tr key={m.id} className="border-b last:border-0">
-                  <td className="p-3 font-medium">
-                    <span className={!m.ativo ? "text-muted-foreground" : ""}>
-                      {m.nome}
-                    </span>
-                  </td>
-                  <td className="p-3 text-muted-foreground">
-                    {m.email ?? "—"}
-                  </td>
-                  <td className="p-3 text-muted-foreground">
-                    {m.telefone ?? "—"}
-                  </td>
-                  <td className="p-3">{m.sexo ?? "—"}</td>
-                  <td className="p-3">
-                    <div className="flex flex-wrap gap-1">
-                      {m.is_admin && (
-                        <Badge variant="default" className="text-xs">
-                          Admin
-                        </Badge>
-                      )}
-                      {m.pode_incorporar && (
-                        <Badge variant="secondary" className="text-xs">
-                          Médium
-                        </Badge>
-                      )}
-                      {m.pode_cambonear && (
-                        <Badge variant="outline" className="text-xs">
-                          Cambone
-                        </Badge>
-                      )}
+        <>
+          {/* 📱 MOBILE — Cards */}
+          <div className="md:hidden space-y-3">
+            {filtrados.map((m) => (
+              <div key={m.id} className="border rounded-lg bg-card p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <h3
+                    className={`font-semibold text-base ${
+                      !m.ativo ? "text-muted-foreground" : ""
+                    }`}
+                  >
+                    {m.nome}
+                  </h3>
+                  {m.ativo ? (
+                    <Badge variant="secondary" className="text-xs shrink-0">
+                      Ativo
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-xs shrink-0">
+                      Inativo
+                    </Badge>
+                  )}
+                </div>
+
+                <FuncoesBadges m={m} />
+
+                <div className="space-y-1.5 text-sm">
+                  {m.email && (
+                    <div className="flex items-start gap-2">
+                      <span className="text-muted-foreground shrink-0 w-20">
+                        E-mail:
+                      </span>
+                      <span className="break-all">{m.email}</span>
                     </div>
-                  </td>
-                  <td className="p-3">
-                    {m.ativo ? (
-                      <Badge variant="secondary">Ativo</Badge>
-                    ) : (
-                      <Badge variant="outline">Inativo</Badge>
-                    )}
-                  </td>
-                  <td className="p-3 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEditar(m)}>
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleToggleAtivo(m)}>
-                          <Power className="h-4 w-4 mr-2" />
-                          {m.ativo ? "Desativar" : "Reativar"}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleDeletar(m)}
-                          className="text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Deletar permanentemente
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
+                  )}
+                  {m.telefone && (
+                    <div className="flex items-start gap-2">
+                      <span className="text-muted-foreground shrink-0 w-20">
+                        Telefone:
+                      </span>
+                      <span>{m.telefone}</span>
+                    </div>
+                  )}
+                  {m.sexo && (
+                    <div className="flex items-start gap-2">
+                      <span className="text-muted-foreground shrink-0 w-20">
+                        Sexo:
+                      </span>
+                      <span>{m.sexo}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-2 pt-2 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => handleEditar(m)}
+                    className="flex-1 h-10"
+                  >
+                    <Pencil className="h-4 w-4 mr-2" />
+                    Editar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleToggleAtivo(m)}
+                    className="h-10"
+                    title={m.ativo ? "Desativar" : "Reativar"}
+                  >
+                    <Power className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDeletar(m)}
+                    className="h-10 text-red-600 hover:text-red-700"
+                    title="Deletar"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 💻 DESKTOP — Tabela */}
+          <div className="hidden md:block border rounded-lg overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left p-3 font-medium">Nome</th>
+                  <th className="text-left p-3 font-medium">E-mail</th>
+                  <th className="text-left p-3 font-medium">Telefone</th>
+                  <th className="text-left p-3 font-medium">Sexo</th>
+                  <th className="text-left p-3 font-medium">Funções</th>
+                  <th className="text-left p-3 font-medium">Status</th>
+                  <th className="text-right p-3 font-medium w-20">Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtrados.map((m) => (
+                  <tr key={m.id} className="border-b last:border-0">
+                    <td className="p-3 font-medium">
+                      <span className={!m.ativo ? "text-muted-foreground" : ""}>
+                        {m.nome}
+                      </span>
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {m.email ?? "—"}
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {m.telefone ?? "—"}
+                    </td>
+                    <td className="p-3">{m.sexo ?? "—"}</td>
+                    <td className="p-3">
+                      <FuncoesBadges m={m} />
+                    </td>
+                    <td className="p-3">
+                      {m.ativo ? (
+                        <Badge variant="secondary">Ativo</Badge>
+                      ) : (
+                        <Badge variant="outline">Inativo</Badge>
+                      )}
+                    </td>
+                    <td className="p-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditar(m)}>
+                            <Pencil className="h-4 w-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleToggleAtivo(m)}
+                          >
+                            <Power className="h-4 w-4 mr-2" />
+                            {m.ativo ? "Desativar" : "Reativar"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => handleDeletar(m)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Deletar permanentemente
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <FormMembro

@@ -132,21 +132,23 @@ export function ListaEntidades({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
-        <div className="flex flex-1 gap-2 max-w-xl">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar por nome ou linha..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* Filtros */}
+      <div className="flex flex-col gap-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome ou linha..."
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            className="pl-9 h-11 text-base"
+          />
+        </div>
+
+        <div className="flex gap-2">
           <select
             value={filtroLinha}
             onChange={(e) => setFiltroLinha(e.target.value)}
-            className="border rounded-md px-3 text-sm bg-background"
+            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
           >
             <option value="todas">Todas as linhas</option>
             {linhasUnicas.map((l) => (
@@ -155,12 +157,13 @@ export function ListaEntidades({
               </option>
             ))}
           </select>
-        </div>
 
-        <Button onClick={handleNovo}>
-          <Plus className="h-4 w-4 mr-2" />
-          Nova entidade
-        </Button>
+          <Button onClick={handleNovo} className="h-11 shrink-0">
+            <Plus className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Nova entidade</span>
+            <span className="sm:hidden">Nova</span>
+          </Button>
+        </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
@@ -176,77 +179,150 @@ export function ListaEntidades({
               : "Nenhuma entidade encontrada com esses filtros."}
           </p>
           {entidades.length === 0 && (
-            <Button onClick={handleNovo} variant="outline">
+            <Button onClick={handleNovo} variant="outline" className="h-11">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeira entidade
             </Button>
           )}
         </div>
       ) : (
-        <div className="border rounded-lg overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b bg-muted/50">
-                <th className="text-left p-3 font-medium">Nome</th>
-                <th className="text-left p-3 font-medium">Linha</th>
-                <th className="text-left p-3 font-medium">Status</th>
-                <th className="text-right p-3 font-medium w-20">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtradas.map((e) => (
-                <tr key={e.id} className="border-b last:border-0">
-                  <td className="p-3 font-medium">
-                    <span className={!e.ativo ? "text-muted-foreground" : ""}>
+        <>
+          {/* 📱 MOBILE — Cards */}
+          <div className="md:hidden space-y-3">
+            {filtradas.map((e) => (
+              <div key={e.id} className="border rounded-lg bg-card p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <h3
+                      className={`font-semibold text-base break-words ${
+                        !e.ativo ? "text-muted-foreground" : ""
+                      }`}
+                    >
                       {e.nome}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    {e.linha ? (
-                      <Badge variant="outline">{e.linha}</Badge>
-                    ) : (
-                      <span className="text-muted-foreground text-sm">—</span>
+                    </h3>
+                    {e.linha && (
+                      <Badge variant="outline" className="text-xs">
+                        {e.linha}
+                      </Badge>
                     )}
-                  </td>
-                  <td className="p-3">
-                    {e.ativo ? (
-                      <Badge variant="secondary">Ativa</Badge>
-                    ) : (
-                      <Badge variant="outline">Inativa</Badge>
-                    )}
-                  </td>
-                  <td className="p-3 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => handleEditar(e)}>
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Editar
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleToggleAtivo(e)}>
-                          <Power className="h-4 w-4 mr-2" />
-                          {e.ativo ? "Desativar" : "Reativar"}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => handleDeletar(e)}
-                          className="text-red-600"
-                        >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          Deletar permanentemente
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </td>
+                  </div>
+                  {e.ativo ? (
+                    <Badge variant="secondary" className="text-xs shrink-0">
+                      Ativa
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="text-xs shrink-0">
+                      Inativa
+                    </Badge>
+                  )}
+                </div>
+
+                {e.observacoes && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">
+                    {e.observacoes}
+                  </p>
+                )}
+
+                <div className="flex gap-2 pt-2 border-t">
+                  <Button
+                    variant="outline"
+                    onClick={() => handleEditar(e)}
+                    className="flex-1 h-10"
+                  >
+                    <Pencil className="h-4 w-4 mr-2" />
+                    Editar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleToggleAtivo(e)}
+                    className="h-10"
+                    title={e.ativo ? "Desativar" : "Reativar"}
+                  >
+                    <Power className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleDeletar(e)}
+                    className="h-10 text-red-600 hover:text-red-700"
+                    title="Deletar"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* 💻 DESKTOP — Tabela */}
+          <div className="hidden md:block border rounded-lg overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b bg-muted/50">
+                  <th className="text-left p-3 font-medium">Nome</th>
+                  <th className="text-left p-3 font-medium">Linha</th>
+                  <th className="text-left p-3 font-medium">Status</th>
+                  <th className="text-right p-3 font-medium w-20">Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtradas.map((e) => (
+                  <tr key={e.id} className="border-b last:border-0">
+                    <td className="p-3 font-medium">
+                      <span
+                        className={!e.ativo ? "text-muted-foreground" : ""}
+                      >
+                        {e.nome}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {e.linha ? (
+                        <Badge variant="outline">{e.linha}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">—</span>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      {e.ativo ? (
+                        <Badge variant="secondary">Ativa</Badge>
+                      ) : (
+                        <Badge variant="outline">Inativa</Badge>
+                      )}
+                    </td>
+                    <td className="p-3 text-right">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEditar(e)}>
+                            <Pencil className="h-4 w-4 mr-2" />
+                            Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleToggleAtivo(e)}
+                          >
+                            <Power className="h-4 w-4 mr-2" />
+                            {e.ativo ? "Desativar" : "Reativar"}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onClick={() => handleDeletar(e)}
+                            className="text-red-600"
+                          >
+                            <Trash2 className="h-4 w-4 mr-2" />
+                            Deletar permanentemente
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       <FormEntidade
