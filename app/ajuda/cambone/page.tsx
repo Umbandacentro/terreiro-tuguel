@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Users, ChevronDown } from "lucide-react"
+import { Users, ChevronDown, Info } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type Secao = {
@@ -14,6 +14,56 @@ type Secao = {
 
 const secoes: Secao[] = [
   {
+    id: "o-que-e",
+    titulo: "O que é este app (e o seu papel nele)",
+    emoji: "🌿",
+    conteudo: (
+      <div className="space-y-3">
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold text-amber-900 mb-1 flex items-center gap-2">
+            <Info className="h-4 w-4" />
+            Importante
+          </p>
+          <p className="text-amber-800">
+            Este app <strong>NÃO é atendimento online</strong>. O atendimento
+            acontece <strong>presencialmente, no terreiro, no dia da gira</strong>.
+          </p>
+        </div>
+
+        <p className="text-sm">
+          Como cambone, seu papel no app é <strong>registrar os atendimentos
+          que acontecem durante a gira</strong> — pra que fiquem salvos e o
+          consulente possa consultar depois, se esquecer ou tiver dúvidas.
+        </p>
+
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="font-medium text-foreground mb-2">
+            🎯 O que você faz no app:
+          </p>
+          <ul className="text-sm space-y-1.5 list-disc pl-5 text-muted-foreground">
+            <li>
+              <strong>Antes da gira:</strong> confere sua escala
+            </li>
+            <li>
+              <strong>Durante a gira:</strong> registra o que a entidade falou
+              e as recomendações
+            </li>
+            <li>
+              <strong>Depois:</strong> pode editar se errou algo (só os
+              atendimentos que você mesmo registrou)
+            </li>
+          </ul>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>✨ Por que isso importa:</strong> o consulente pode esquecer
+          detalhes do que foi dito, ou ficar na dúvida dias depois. O que você
+          registra fica salvo no histórico dele pra sempre.
+        </div>
+      </div>
+    ),
+  },
+  {
     id: "escala",
     titulo: "Antes da gira — conferir a escala",
     emoji: "📋",
@@ -21,14 +71,20 @@ const secoes: Secao[] = [
       <div className="space-y-3">
         <ol className="text-sm space-y-1 list-decimal pl-5">
           <li>Entre no app com seu e-mail e senha</li>
-          <li>Acesse <strong>Giras</strong> no menu</li>
+          <li>
+            Acesse <strong>Giras</strong> no menu
+          </li>
           <li>Encontre a gira do dia</li>
-          <li>Abra a aba <strong>"Escala"</strong></li>
+          <li>
+            Abra a aba <strong>"Escala"</strong>
+          </li>
           <li>
             Confira:
             <ul className="list-disc pl-5 mt-1">
               <li>Se seu nome está na lista</li>
-              <li>Qual <strong>linha</strong> você vai trabalhar</li>
+              <li>
+                Qual <strong>linha</strong> você vai trabalhar
+              </li>
               <li>Com quem está escalado</li>
             </ul>
           </li>
@@ -46,26 +102,103 @@ const secoes: Secao[] = [
     emoji: "📝",
     conteudo: (
       <div className="space-y-3">
+        <p className="text-sm">
+          Isso é o <strong>mais importante do seu trabalho no app</strong>.
+          Enquanto o atendimento acontece, você registra no celular.
+        </p>
+
         <ol className="text-sm space-y-1 list-decimal pl-5">
-          <li>No app, vá em <strong>Giras</strong></li>
+          <li>
+            No app, vá em <strong>Giras</strong>
+          </li>
           <li>Abra a gira em andamento</li>
-          <li>Clique na aba <strong>"Atendimentos"</strong></li>
-          <li>Clique em <strong>"Registrar atendimento"</strong></li>
+          <li>
+            Clique na aba <strong>"Atendimentos"</strong>
+          </li>
+          <li>
+            Clique em <strong>"Novo atendimento"</strong>
+          </li>
           <li>
             Preencha:
             <ul className="list-disc pl-5 mt-1">
-              <li><strong>Consulente:</strong> nome de quem foi atendido</li>
-              <li><strong>Entidade:</strong> já vem pré-selecionada pela sua linha</li>
-              <li><strong>Cambone:</strong> você mesmo (já preenchido)</li>
-              <li><strong>Observações:</strong> anotações úteis (opcional)</li>
+              <li>
+                <strong>Consulente:</strong> quem foi atendido
+              </li>
+              <li>
+                <strong>Médium:</strong> quem incorporou
+              </li>
+              <li>
+                <strong>Entidade:</strong> já vem pré-selecionada pela linha
+              </li>
+              <li>
+                <strong>Cambone:</strong> você mesmo (já preenchido)
+              </li>
+              <li>
+                <strong>O que a entidade falou:</strong> texto do atendimento
+              </li>
+              <li>
+                <strong>Recomendações:</strong> o que o consulente deve fazer
+                (vela, reza, etc)
+              </li>
+              <li>
+                <strong>Tags:</strong> saúde, trabalho, amor... (opcional)
+              </li>
             </ul>
           </li>
-          <li>Salve</li>
+          <li>Salvar</li>
         </ol>
+
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
           <strong>💡 Auto-seleção:</strong> se você está escalado para a linha
           de Caboclos, o sistema já pré-seleciona a entidade correspondente.
           Você só confirma.
+        </div>
+
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-muted-foreground">
+            🎤 <strong>Dica prática:</strong> no celular, use o{" "}
+            <strong>microfone do teclado</strong> pra digitar por voz. É bem
+            mais rápido do que digitar letra por letra.
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "editar",
+    titulo: "Errou algo? Pode editar",
+    emoji: "✏️",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Se você registrou algo errado (nome trocado, entidade errada,
+          esqueceu de anotar algo), pode editar:
+        </p>
+
+        <ol className="text-sm space-y-1 list-decimal pl-5">
+          <li>Abra o atendimento na aba "Atendimentos"</li>
+          <li>
+            Clique no ícone <strong>✏️ Editar</strong> no canto do card
+          </li>
+          <li>Corrija o que precisar</li>
+          <li>
+            Clique em <strong>"Salvar alterações"</strong>
+          </li>
+        </ol>
+
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="font-medium mb-1">🔒 Você só edita:</p>
+          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
+            <li>
+              ✅ <strong>Atendimentos que você registrou</strong>
+            </li>
+            <li>
+              ❌ Atendimentos de outros cambones
+            </li>
+          </ul>
+          <p className="text-xs text-muted-foreground mt-2">
+            (Administradores podem editar qualquer um)
+          </p>
         </div>
       </div>
     ),
@@ -78,12 +211,22 @@ const secoes: Secao[] = [
       <div className="rounded-lg border-l-4 border-red-500 bg-red-50 p-3 text-sm">
         <strong>Consentimento LGPD negado</strong>
         <p className="mt-2">
-          Se o consulente marcou "não autorizo" no cadastro, o sistema não
-          deixa registrar o atendimento. Nesse caso:
+          Se o consulente marcou "não autorizo" no cadastro, o sistema{" "}
+          <strong>não deixa</strong> registrar o atendimento. Isso é uma
+          proteção — a lei não permite guardar dados de quem não autorizou.
         </p>
+        <p className="mt-2 font-medium">Nesse caso:</p>
         <ul className="list-disc pl-5 mt-1">
-          <li>Avise o consulente que ele pode atualizar em "Meu Perfil"</li>
-          <li>Ou registre só depois, quando ele autorizar</li>
+          <li>
+            Avise o consulente que ele pode <strong>atualizar em "Meu Perfil"</strong>
+          </li>
+          <li>
+            Ou registre <strong>só depois</strong>, quando ele autorizar
+          </li>
+          <li>
+            Se for urgente, avise o <strong>administrador</strong> — ele pode
+            ajustar o consentimento na hora
+          </li>
         </ul>
       </div>
     ),
@@ -93,12 +236,31 @@ const secoes: Secao[] = [
     titulo: "Dicas práticas",
     emoji: "✨",
     conteudo: (
-      <ul className="text-sm space-y-1.5 list-disc pl-5">
-        <li>📱 Instale o app no celular — abre mais rápido</li>
-        <li>🔋 Chegue com bateria — vai usar o celular na gira</li>
-        <li>📶 Se não tiver Wi-Fi, use dados móveis — o app consome pouco</li>
-        <li>✍️ Se preferir, anote no papel e lance depois</li>
-        <li>🤝 Combine com os outros cambones — cada um lança o seu</li>
+      <ul className="text-sm space-y-2 list-disc pl-5">
+        <li>
+          📱 <strong>Instale o app no celular</strong> — abre mais rápido (veja
+          no final deste manual)
+        </li>
+        <li>
+          🔋 <strong>Chegue com bateria</strong> — você vai usar o celular a
+          gira toda
+        </li>
+        <li>
+          📶 <strong>Se não tiver Wi-Fi</strong>, use dados móveis — o app
+          consome pouco
+        </li>
+        <li>
+          ✍️ <strong>Se preferir</strong>, anote no papel durante a gira e
+          lance no app depois
+        </li>
+        <li>
+          🤝 <strong>Combine com os outros cambones</strong> — cada um lança o
+          seu, sem duplicar
+        </li>
+        <li>
+          🎤 <strong>Use o ditado por voz</strong> do teclado — bem mais rápido
+          que digitar
+        </li>
       </ul>
     ),
   },
@@ -116,6 +278,15 @@ const secoes: Secao[] = [
           </p>
         </div>
         <div>
+          <p className="font-semibold">
+            O consulente vê o que eu escrevi na hora?
+          </p>
+          <p className="text-muted-foreground mt-0.5">
+            Não. Ele vê depois, quando acessar o app na área "Meus
+            Atendimentos". É privado — só ele e o terreiro veem.
+          </p>
+        </div>
+        <div>
           <p className="font-semibold">Esqueci de registrar um</p>
           <p className="text-muted-foreground mt-0.5">
             Registra depois, enquanto a gira não estiver marcada como
@@ -123,10 +294,45 @@ const secoes: Secao[] = [
           </p>
         </div>
         <div>
+          <p className="font-semibold">Registrei nome errado. Como corrijo?</p>
+          <p className="text-muted-foreground mt-0.5">
+            Abra o atendimento na aba "Atendimentos" e clique no ícone ✏️
+            Editar. Só você e o admin podem editar os seus.
+          </p>
+        </div>
+        <div>
           <p className="font-semibold">Não consigo entrar no app</p>
           <p className="text-muted-foreground mt-0.5">
             Use "Esqueci minha senha" ou peça ao admin para resetar a sua.
           </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "instalar",
+    titulo: "Instalar no celular (opcional)",
+    emoji: "📲",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          O app funciona direto no navegador — não precisa baixar. Mas como
+          você vai usar bastante durante as giras, vale instalar pra abrir mais
+          rápido:
+        </p>
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p>
+            <strong>📱 Android (Chrome):</strong> menu ⋮ → "Instalar app" ou
+            "Adicionar à tela inicial"
+          </p>
+          <p>
+            <strong>🍎 iPhone (Safari):</strong> botão Compartilhar → "Adicionar
+            à Tela de Início"
+          </p>
+        </div>
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> este passo é <strong>opcional</strong>. Você
+          pode usar pelo navegador normalmente.
         </div>
       </div>
     ),

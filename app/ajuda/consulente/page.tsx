@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { HeartHandshake, ChevronDown } from "lucide-react"
+import { HeartHandshake, ChevronDown, Info } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type Secao = {
@@ -14,35 +14,59 @@ type Secao = {
 
 const secoes: Secao[] = [
   {
-    id: "instalar",
-    titulo: "Instalar no celular",
-    emoji: "📲",
+    id: "oque-e",
+    titulo: "O que é este app (e o que NÃO é)",
+    emoji: "🌿",
     conteudo: (
       <div className="space-y-3">
-        <p className="text-sm">
-          O app funciona direto no navegador — não precisa baixar na loja.
-          Para instalar:
-        </p>
-        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
-          <p>
-            <strong>📱 Android (Chrome):</strong> menu ⋮ → "Instalar app" ou
-            "Adicionar à tela inicial"
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold text-amber-900 mb-1 flex items-center gap-2">
+            <Info className="h-4 w-4" />
+            Importante
           </p>
-          <p>
-            <strong>🍎 iPhone (Safari):</strong> botão Compartilhar → "Adicionar
-            à Tela de Início"
+          <p className="text-amber-800">
+            Este app <strong>NÃO é atendimento online</strong>. O atendimento
+            acontece <strong>presencialmente, no terreiro, no dia da gira</strong>.
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Depois de instalar, o ícone da velinha 🌿 aparece na tela inicial do
-          celular.
+
+        <p className="text-sm">
+          Este aplicativo é uma ferramenta para o terreiro se organizar melhor.
+          Ele serve pra:
         </p>
+
+        <ul className="text-sm space-y-2 list-disc pl-5">
+          <li>
+            <strong>Reservar sua vaga</strong> nas giras — antes do dia, sem
+            precisar ligar ou mandar mensagem
+          </li>
+          <li>
+            <strong>Registrar o que foi dito pra você</strong> durante o
+            atendimento presencial na gira (feito pelo cambone)
+          </li>
+          <li>
+            <strong>Consultar depois</strong> o que foi falado, caso você
+            esqueça ou tenha dúvidas
+          </li>
+          <li>
+            <strong>Acompanhar sua vida no terreiro</strong> — reservas, histórico
+            de atendimentos, pontos cantados e mais
+          </li>
+        </ul>
+
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-muted-foreground">
+            💡 Pense assim: o app é o <strong>caderno do terreiro</strong>,
+            organizado e digital. A gira em si continua acontecendo do mesmo
+            jeito — no chão do terreiro, com a corrente reunida.
+          </p>
+        </div>
       </div>
     ),
   },
   {
     id: "cadastro",
-    titulo: "Cadastro",
+    titulo: "Como se cadastrar",
     emoji: "✍️",
     conteudo: (
       <div className="space-y-3">
@@ -53,7 +77,8 @@ const secoes: Secao[] = [
             preenche os dados e pronto
           </li>
           <li>
-            <strong>Antes de reservar:</strong> clica em "Entrar" → "Criar conta"
+            <strong>Antes de reservar:</strong> clica em "Entrar" → "Não tem
+            cadastro? Clique aqui"
           </li>
         </ul>
         <p className="text-sm">
@@ -79,59 +104,130 @@ const secoes: Secao[] = [
         </p>
         <p className="text-sm">
           Você recebe um <strong>número de reserva</strong> (ex: 004) para
-          controle.
+          controle. No dia da gira, esse número te ajuda a organizar a ordem de
+          chegada.
+        </p>
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-muted-foreground">
+            📌 <strong>Sua reserva garante sua vaga</strong>, mas o atendimento
+            em si é presencial. Se não puder ir, cancele em{" "}
+            <strong>Minhas Reservas</strong> para liberar pra outra pessoa.
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "meus-atendimentos",
+    titulo: "Meus Atendimentos",
+    emoji: "📖",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Aqui fica <strong>tudo o que foi dito pra você</strong> durante os
+          atendimentos nas giras passadas.
+        </p>
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>✅ Pra que serve:</strong> se você esqueceu uma recomendação,
+          quer reler o que a entidade falou, ou ficou na dúvida depois — está
+          tudo salvo aqui, na hora que quiser.
+        </div>
+        <p className="text-sm">
+          Cada atendimento mostra: <strong>data</strong>,{" "}
+          <strong>entidade que atendeu</strong>, <strong>o que foi falado</strong>{" "}
+          e <strong>recomendações</strong>.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Seu histórico é <strong>privado</strong>: só você e o terreiro veem.
+          Ninguém mais acessa.
         </p>
       </div>
     ),
   },
   {
-    id: "menu",
-    titulo: "O que você encontra no app",
-    emoji: "📋",
+    id: "minhas-reservas",
+    titulo: "Minhas Reservas",
+    emoji: "✅",
     conteudo: (
-      <div className="rounded-lg border bg-background overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-amber-50">
-            <tr>
-              <th className="text-left p-3 font-medium text-amber-900">Menu</th>
-              <th className="text-left p-3 font-medium text-amber-900">
-                O que faz
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            <tr>
-              <td className="p-3 font-medium">Meus Atendimentos</td>
-              <td className="p-3 text-muted-foreground">
-                Histórico das suas consultas
-              </td>
-            </tr>
-            <tr>
-              <td className="p-3 font-medium">Reservar</td>
-              <td className="p-3 text-muted-foreground">
-                Ver giras abertas e reservar vaga
-              </td>
-            </tr>
-            <tr>
-              <td className="p-3 font-medium">Minhas Reservas</td>
-              <td className="p-3 text-muted-foreground">
-                Todas as suas reservas
-              </td>
-            </tr>
-            <tr>
-              <td className="p-3 font-medium">Pontos Cantados</td>
-              <td className="p-3 text-muted-foreground">
-                Ouvir e ler os pontos
-              </td>
-            </tr>
-            <tr>
-              <td className="p-3 font-medium">Meu Perfil</td>
-              <td className="p-3 text-muted-foreground">
-                Atualizar seus dados
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="space-y-3">
+        <p className="text-sm">
+          Todas as reservas que você já fez — futuras e passadas — com status de
+          cada uma.
+        </p>
+        <ul className="text-sm space-y-1 list-disc pl-5">
+          <li>
+            <strong>Confirmada:</strong> sua vaga está garantida
+          </li>
+          <li>
+            <strong>Atendeu:</strong> você foi e recebeu o atendimento
+          </li>
+          <li>
+            <strong>Cancelada:</strong> você (ou o terreiro) cancelou
+          </li>
+        </ul>
+      </div>
+    ),
+  },
+  {
+    id: "orixas",
+    titulo: "Orixás",
+    emoji: "☀️",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Um espaço para conhecer os <strong>Orixás</strong> — as divindades da
+          Umbanda que regem a natureza, os caminhos e a vida.
+        </p>
+        <p className="text-sm">
+          Cada Orixá tem sua <strong>saudação</strong>, <strong>dia</strong>,{" "}
+          <strong>cores</strong>, <strong>oferendas</strong> e{" "}
+          <strong>origem</strong>. Aqui você encontra tudo organizado pra
+          estudar e se conectar.
+        </p>
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-muted-foreground">
+            🌿 <strong>Lembrete:</strong> os Orixás são <strong>universais</strong>{" "}
+            — a mesma energia cultuada em todo o Brasil e no mundo. O que muda de
+            casa pra casa são os <strong>costumes, saudações e oferendas</strong>{" "}
+            específicos. Aqui mostramos como o nosso terreiro faz.
+          </p>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          💡 Esta seção só aparece se a administração do terreiro habilitar.
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "pontos",
+    titulo: "Pontos Cantados",
+    emoji: "🎵",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          O repertório de pontos cantados do terreiro, com{" "}
+          <strong>letra</strong> e <strong>áudio</strong> (quando disponível).
+        </p>
+        <p className="text-sm">
+          Ótimo pra <strong>estudar em casa</strong>, lembrar dos pontos das
+          giras e manter a tradição viva.
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "perfil",
+    titulo: "Meu Perfil",
+    emoji: "👤",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Onde você atualiza seus dados: nome, telefone, endereço, e-mail.
+        </p>
+        <p className="text-sm">
+          Também vê sua situação de <strong>consentimento LGPD</strong> — quais
+          dados você autorizou o terreiro a guardar.
+        </p>
       </div>
     ),
   },
@@ -170,6 +266,37 @@ const secoes: Secao[] = [
         >
           → Entenda sua privacidade e os 3 níveis de consentimento
         </Link>
+      </div>
+    ),
+  },
+  {
+    id: "instalar",
+    titulo: "Instalar no celular (opcional)",
+    emoji: "📲",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          O app funciona direto no navegador — não precisa baixar na loja. Mas
+          se quiser mais praticidade, pode instalar na tela inicial do celular.
+        </p>
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p>
+            <strong>📱 Android (Chrome):</strong> menu ⋮ → "Instalar app" ou
+            "Adicionar à tela inicial"
+          </p>
+          <p>
+            <strong>🍎 iPhone (Safari):</strong> botão Compartilhar → "Adicionar
+            à Tela de Início"
+          </p>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Depois de instalar, o ícone da velinha 🕯️ aparece na tela inicial do
+          celular — e você abre com um toque.
+        </p>
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> este passo é <strong>opcional</strong>. Você
+          pode usar o app normalmente pelo navegador, sem instalar.
+        </div>
       </div>
     ),
   },
