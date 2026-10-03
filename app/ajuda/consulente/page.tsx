@@ -102,11 +102,38 @@ const secoes: Secao[] = [
           Já logado é <strong>um toque só</strong>: entra na gira e clica em
           "Reservar". O sistema confirma na hora.
         </p>
-        <p className="text-sm">
-          Você recebe um <strong>número de reserva</strong> (ex: 004) para
-          controle. No dia da gira, esse número te ajuda a organizar a ordem de
-          chegada.
-        </p>
+
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <p className="font-semibold text-amber-900 mb-1">
+            🎫 Sua senha de atendimento
+          </p>
+          <p className="text-amber-800">
+            Ao reservar, o sistema gera <strong>automaticamente um número</strong>{" "}
+            (ex: 004) — que é a <strong>sua senha de atendimento</strong>.
+          </p>
+          <p className="text-amber-800 mt-2">
+            Esse número segue a <strong>ordem de cadastro</strong> (quem reservou
+            primeiro recebe o número menor). É por ele que o atendimento é
+            organizado no dia da gira.
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="font-medium mb-1">📌 Como funciona no dia:</p>
+          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
+            <li>
+              Sua senha fica salva em <strong>Minhas Reservas</strong>
+            </li>
+            <li>
+              Chegando no terreiro, é por ela que você é chamado
+            </li>
+            <li>
+              <strong>Prioritários (60+)</strong> são organizados antes, com
+              respeito ao Estatuto do Idoso
+            </li>
+          </ul>
+        </div>
+
         <div className="rounded-lg border bg-background p-3 text-sm">
           <p className="text-muted-foreground">
             📌 <strong>Sua reserva garante sua vaga</strong>, mas o atendimento
@@ -165,6 +192,13 @@ const secoes: Secao[] = [
             <strong>Cancelada:</strong> você (ou o terreiro) cancelou
           </li>
         </ul>
+        <div className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-muted-foreground">
+            🎫 Aqui também fica a <strong>sua senha de atendimento</strong> (o
+            número da reserva), caso você precise conferir antes de ir no
+            terreiro.
+          </p>
+        </div>
       </div>
     ),
   },
