@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { CampoDataNascimento } from "@/components/ui/campo-data-nascimento"
+import { validarDataNascimento, dataParaISO } from "@/lib/validar-data"
 import {
   Card,
   CardContent,
@@ -55,6 +57,10 @@ export default function CadastroPage() {
   const [sucesso, setSucesso] = useState(false)
 
   const [telefone, setTelefone] = useState("")
+  const [diaNasc, setDiaNasc] = useState("")
+  const [mesNasc, setMesNasc] = useState("")
+  const [anoNasc, setAnoNasc] = useState("")
+  const [erroDataNasc, setErroDataNasc] = useState<string | null>(null)
   const [senha, setSenha] = useState("")
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [consentimento, setConsentimento] = useState(true)
@@ -75,6 +81,14 @@ export default function CadastroPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setErro(null)
+    setErroDataNasc(null)
+
+    // Valida data de nascimento
+    const erroData = validarDataNascimento(diaNasc, mesNasc, anoNasc)
+    if (erroData) {
+      setErroDataNasc(erroData)
+      return
+    }
 
     if (!senhaValida) {
       setErro("A senha precisa atender todos os requisitos.")
@@ -85,6 +99,7 @@ export default function CadastroPage() {
 
     const formData = new FormData(e.currentTarget)
     formData.set("telefone", telefone)
+    formData.set("data_nascimento", dataParaISO(diaNasc, mesNasc, anoNasc))
     formData.set("consentimento", consentimento ? "on" : "off")
 
     const resultado = await cadastrarConsulente(formData)
@@ -96,7 +111,6 @@ export default function CadastroPage() {
       return
     }
 
-    // Sucesso — mostra tela de confirmação
     setSucesso(true)
   }
 
@@ -222,20 +236,17 @@ export default function CadastroPage() {
                 />
               </div>
 
-              {/* Data de nascimento */}
-              <div className="space-y-1.5">
-                <Label htmlFor="data_nascimento" className="text-sm font-medium">
-                  Data de nascimento <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="data_nascimento"
-                  name="data_nascimento"
-                  type="date"
-                  required
-                  disabled={salvando}
-                  className="h-11 text-base"
-                />
-              </div>
+              {/* 🆕 Data de nascimento com 3 campos */}
+              <CampoDataNascimento
+                dia={diaNasc}
+                mes={mesNasc}
+                ano={anoNasc}
+                onChangeDia={setDiaNasc}
+                onChangeMes={setMesNasc}
+                onChangeAno={setAnoNasc}
+                erro={erroDataNasc ?? undefined}
+                disabled={salvando}
+              />
 
               {/* Senha */}
               <div className="border-t pt-5 space-y-1.5">

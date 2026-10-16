@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { CampoDataNascimento } from "@/components/ui/campo-data-nascimento"
+import { validarDataNascimento, dataParaISO } from "@/lib/validar-data"
 import {
   Tooltip,
   TooltipContent,
@@ -103,6 +105,10 @@ export function DetalhesGiraPublica({
   } | null>(null)
 
   const [telefone, setTelefone] = useState("")
+  const [diaNasc, setDiaNasc] = useState("")
+  const [mesNasc, setMesNasc] = useState("")
+  const [anoNasc, setAnoNasc] = useState("")
+  const [erroDataNasc, setErroDataNasc] = useState<string | null>(null)
   const [consentimento, setConsentimento] = useState(true)
   const [mostrarSenha, setMostrarSenha] = useState(false)
   const [senha, setSenha] = useState("")
@@ -152,6 +158,14 @@ export function DetalhesGiraPublica({
 
   async function handleSubmitPublico(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    setErroDataNasc(null)
+
+    // Valida data de nascimento
+    const erroData = validarDataNascimento(diaNasc, mesNasc, anoNasc)
+    if (erroData) {
+      setErroDataNasc(erroData)
+      return
+    }
 
     if (!senhaValida) {
       setErro("A senha precisa atender todos os requisitos abaixo.")
@@ -164,6 +178,7 @@ export function DetalhesGiraPublica({
     const formData = new FormData(e.currentTarget)
     formData.set("gira_id", gira.id)
     formData.set("telefone", telefone)
+    formData.set("data_nascimento", dataParaISO(diaNasc, mesNasc, anoNasc))
     formData.set("consentimento", consentimento ? "on" : "off")
 
     const resultado: ReservaPublicaResult = await reservarPublico(formData)
@@ -223,10 +238,13 @@ export function DetalhesGiraPublica({
           <CardContent className="space-y-4">
             <div className="text-center">
               <p className="text-sm text-muted-foreground mb-2">
-                Seu número de reserva é
+                Sua senha de atendimento é
               </p>
               <p className="text-5xl font-bold font-mono text-primary">
                 {sucesso.numero.toString().padStart(3, "0")}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Guarde este número — é por ele que você será chamado no dia.
               </p>
             </div>
 
@@ -261,15 +279,15 @@ export function DetalhesGiraPublica({
 
             <div className="space-y-2 pt-2">
               {consulenteLogado ? (
-                <Button asChild className="w-full bg-green-600 hover:bg-green-700">
+                <Button asChild className="w-full h-11 bg-green-600 hover:bg-green-700">
                   <Link href="/minhas-reservas">Ver minhas reservas</Link>
                 </Button>
               ) : (
-                <Button asChild className="w-full bg-green-600 hover:bg-green-700">
+                <Button asChild className="w-full h-11 bg-green-600 hover:bg-green-700">
                   <Link href="/login">Ir para o login</Link>
                 </Button>
               )}
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full h-11">
                 <Link href="/">Voltar para as giras</Link>
               </Button>
             </div>
@@ -284,7 +302,7 @@ export function DetalhesGiraPublica({
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
         {/* TOPO: Voltar + Compartilhar */}
         <div className="flex items-center justify-between gap-2">
-          <Button variant="outline" size="default" asChild className="shrink-0">
+          <Button variant="outline" size="default" asChild className="shrink-0 h-11">
             <Link href="/">
               <ArrowLeft className="h-4 w-4 mr-2" />
               <span className="hidden sm:inline">Voltar para giras</span>
@@ -294,7 +312,7 @@ export function DetalhesGiraPublica({
 
           <Button
             onClick={handleShare}
-            className="bg-blue-600 hover:bg-blue-700 text-white shrink-0"
+            className="bg-blue-600 hover:bg-blue-700 text-white shrink-0 h-11"
             size="default"
             title="Compartilhar esta gira"
           >
@@ -455,7 +473,7 @@ export function DetalhesGiraPublica({
 
                     <Button
                       onClick={handleReservarLogado}
-                      className="w-full bg-green-600 hover:bg-green-700"
+                      className="w-full bg-green-600 hover:bg-green-700 h-12 text-base"
                       size="lg"
                       disabled={salvando}
                     >
@@ -486,7 +504,9 @@ export function DetalhesGiraPublica({
                 <form onSubmit={handleSubmitPublico} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="md:col-span-2">
-                      <Label htmlFor="nome">Nome completo *</Label>
+                      <Label htmlFor="nome" className="text-sm font-medium">
+                        Nome completo <span className="text-red-500">*</span>
+                      </Label>
                       <Input
                         id="nome"
                         name="nome"
@@ -494,11 +514,14 @@ export function DetalhesGiraPublica({
                         required
                         disabled={salvando}
                         autoComplete="name"
+                        className="h-11 text-base"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="email">E-mail *</Label>
+                      <Label htmlFor="email" className="text-sm font-medium">
+                        E-mail <span className="text-red-500">*</span>
+                      </Label>
                       <Input
                         id="email"
                         name="email"
@@ -507,11 +530,14 @@ export function DetalhesGiraPublica({
                         required
                         disabled={salvando}
                         autoComplete="email"
+                        className="h-11 text-base"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="telefone">Telefone *</Label>
+                      <Label htmlFor="telefone" className="text-sm font-medium">
+                        Telefone <span className="text-red-500">*</span>
+                      </Label>
                       <Input
                         id="telefone"
                         name="telefone"
@@ -523,25 +549,30 @@ export function DetalhesGiraPublica({
                         required
                         disabled={salvando}
                         autoComplete="tel"
+                        inputMode="tel"
+                        className="h-11 text-base"
                       />
                     </div>
 
+                    {/* 🆕 Data de nascimento com 3 campos */}
                     <div className="md:col-span-2">
-                      <Label htmlFor="data_nascimento">
-                        Data de nascimento *
-                      </Label>
-                      <Input
-                        id="data_nascimento"
-                        name="data_nascimento"
-                        type="date"
-                        required
+                      <CampoDataNascimento
+                        dia={diaNasc}
+                        mes={mesNasc}
+                        ano={anoNasc}
+                        onChangeDia={setDiaNasc}
+                        onChangeMes={setMesNasc}
+                        onChangeAno={setAnoNasc}
+                        erro={erroDataNasc ?? undefined}
                         disabled={salvando}
                       />
                     </div>
 
                     <div className="md:col-span-2 border-t pt-4">
-                      <Label htmlFor="senha">Crie uma senha *</Label>
-                      <div className="relative">
+                      <Label htmlFor="senha" className="text-sm font-medium">
+                        Crie uma senha <span className="text-red-500">*</span>
+                      </Label>
+                      <div className="relative mt-1.5">
                         <Input
                           id="senha"
                           name="senha"
@@ -552,18 +583,21 @@ export function DetalhesGiraPublica({
                           required
                           disabled={salvando}
                           autoComplete="new-password"
-                          className="pr-10"
+                          className="h-11 text-base pr-12"
                         />
                         <button
                           type="button"
                           onClick={() => setMostrarSenha(!mostrarSenha)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
                           tabIndex={-1}
+                          aria-label={
+                            mostrarSenha ? "Ocultar senha" : "Mostrar senha"
+                          }
                         >
                           {mostrarSenha ? (
-                            <EyeOff className="h-4 w-4" />
+                            <EyeOff className="h-5 w-5" />
                           ) : (
-                            <Eye className="h-4 w-4" />
+                            <Eye className="h-5 w-5" />
                           )}
                         </button>
                       </div>
@@ -591,17 +625,17 @@ export function DetalhesGiraPublica({
                   </div>
 
                   <div className="border-t pt-4 space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Label
                           htmlFor="consentimento"
-                          className={
+                          className={`text-sm font-medium ${
                             consentimento
                               ? "text-green-600"
                               : "text-amber-600"
-                          }
+                          }`}
                         >
-                          Consentimento LGPD *
+                          Consentimento LGPD <span className="text-red-500">*</span>
                         </Label>
                         <TooltipProvider>
                           <Tooltip>
@@ -636,7 +670,7 @@ export function DetalhesGiraPublica({
                           Por que pedimos isso?
                         </button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+                      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[85vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle className="flex items-center gap-2 text-amber-800">
                             <ShieldCheck className="h-5 w-5" />
@@ -719,7 +753,7 @@ export function DetalhesGiraPublica({
 
                   <Button
                     type="submit"
-                    className="w-full bg-green-600 hover:bg-green-700"
+                    className="w-full bg-green-600 hover:bg-green-700 h-12 text-base"
                     size="lg"
                     disabled={salvando || !consentimento || !senhaValida}
                   >
@@ -763,7 +797,7 @@ export function DetalhesGiraPublica({
               <p className="text-sm text-muted-foreground">
                 Confira outras giras disponíveis
               </p>
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="h-11">
                 <Link href="/">Ver outras giras</Link>
               </Button>
             </CardContent>
