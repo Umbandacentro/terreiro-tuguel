@@ -28,7 +28,11 @@ function validarSenha(senha: string): string | null {
 
 function traduzirErroAuth(mensagem: string): string {
   const m = mensagem.toLowerCase()
-  if (m.includes("already registered") || m.includes("already exists") || m.includes("user already")) {
+  if (
+    m.includes("already registered") ||
+    m.includes("already exists") ||
+    m.includes("user already")
+  ) {
     return "Este e-mail já tem uma conta. Volte ao login e entre com sua senha."
   }
   if (m.includes("invalid email")) return "E-mail inválido"
@@ -50,9 +54,11 @@ export async function cadastrarConsulente(
   const consentimento = formData.get("consentimento") === "on"
 
   if (!nome || nome.length < 2) return { ok: false, erro: "Nome é obrigatório" }
-  if (!email || !email.includes("@")) return { ok: false, erro: "E-mail inválido" }
+  if (!email || !email.includes("@"))
+    return { ok: false, erro: "E-mail inválido" }
   if (!telefone) return { ok: false, erro: "Telefone é obrigatório" }
-  if (!dataNascimento) return { ok: false, erro: "Data de nascimento é obrigatória" }
+  if (!dataNascimento)
+    return { ok: false, erro: "Data de nascimento é obrigatória" }
   if (!senha) return { ok: false, erro: "Senha é obrigatória" }
 
   const erroSenha = validarSenha(senha)
@@ -64,15 +70,27 @@ export async function cadastrarConsulente(
 
   const supabase = await createClient()
 
-  // Descobre o terreiro (pega o primeiro ativo — multi-tenant com 1 terreiro)
-  const { data: terreiro } = await supabase
-    .from("terreiro")
+  // Descobre o terreiro (multi-tenant: pega o primeiro ativo)
+  // ⚠️ CORRIGIDO: tabela é "terreiros" (plural), não "terreiro"
+  const { data: terreiro, error: erroTerreiro } = await supabase
+    .from("terreiros")
     .select("id")
     .limit(1)
     .maybeSingle()
 
+  if (erroTerreiro) {
+    console.error("[cadastro] erro ao buscar terreiro:", erroTerreiro)
+    return {
+      ok: false,
+      erro: "Erro ao buscar terreiro. Contate o administrador.",
+    }
+  }
+
   if (!terreiro) {
-    return { ok: false, erro: "Terreiro não encontrado. Contate o administrador." }
+    return {
+      ok: false,
+      erro: "Nenhum terreiro encontrado. Contate o administrador.",
+    }
   }
 
   // Verifica se já existe consulente com esse email
