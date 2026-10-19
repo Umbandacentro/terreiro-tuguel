@@ -13,6 +13,7 @@ import {
   HelpCircle,
   Settings,
   Megaphone,
+  Home,
   type LucideIcon,
 } from "lucide-react"
 
@@ -22,7 +23,6 @@ export type MenuItem = {
   href: string
   label: string
   icon: LucideIcon
-  /** Se preenchido, o item só aparece quando essa flag está ligada */
   requerFlag?: "orixas_visiveis_logados"
 }
 
@@ -45,6 +45,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
   ],
   consulente: [
+    { href: "/inicio", label: "Início", icon: Home },
     {
       href: "/meus-atendimentos",
       label: "Meus Atendimentos",

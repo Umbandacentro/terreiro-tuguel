@@ -1,12 +1,18 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { createClient } from "@/lib/supabase/server"
+import { redirect } from "next/navigation"
+import { HomeCards, type CardHome } from "@/components/home-cards"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+  CalendarDays,
+  HeartHandshake,
+  Megaphone,
+  Users,
+  ScrollText,
+  Music,
+  Sparkles,
+  Sun,
+  Settings,
+  HelpCircle,
+} from "lucide-react"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -14,62 +20,81 @@ export default async function DashboardPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (!user) redirect("/login")
 
-  if (!user) {
-    redirect('/login')
-  }
-
-  const { data: membro, error } = await supabase
-    .from('membros')
-    .select('id, nome, is_admin, terreiro_id')
-    .eq('user_id', user.id)
+  const { data: membro } = await supabase
+    .from("membros")
+    .select("id, nome, is_admin, terreiro_id")
+    .eq("user_id", user.id)
     .single()
 
-  // DEBUG
-  console.log('=== DEBUG DASHBOARD ===')
-  console.log('user.id:', user.id)
-  console.log('user.email:', user.email)
-  console.log('membro:', membro)
-  console.log('error:', error)
-  console.log('=======================')
+  const isAdmin = membro?.is_admin ?? false
+
+  const cardsAdmin: CardHome[] = [
+    // 🥇 Destaques (topo - uso diário)
+    {
+      href: "/giras",
+      label: "Giras",
+      descricao: "Criar, ver e organizar",
+      icon: CalendarDays,
+      destaque: true,
+    },
+    {
+      href: "/consulentes",
+      label: "Consulentes",
+      descricao: "Pessoas que consultam",
+      icon: HeartHandshake,
+      destaque: true,
+    },
+    {
+      href: "/avisos",
+      label: "Avisos",
+      descricao: "Comunicar a comunidade",
+      icon: Megaphone,
+      destaque: true,
+    },
+
+    // 🥈 Normais (uso semanal)
+    { href: "/membros", label: "Membros", icon: Users },
+    { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
+    { href: "/entidades", label: "Entidades", icon: Sparkles },
+    { href: "/orixas", label: "Orixás", icon: Sun },
+    { href: "/configuracoes", label: "Configurações", icon: Settings },
+    { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
+  ]
+
+  const cardsMembro: CardHome[] = [
+    {
+      href: "/giras",
+      label: "Giras",
+      descricao: "Ver escalas e giras",
+      icon: CalendarDays,
+      destaque: true,
+    },
+    {
+      href: "/atendimentos",
+      label: "Atendimentos",
+      descricao: "Registrar e consultar",
+      icon: ScrollText,
+      destaque: true,
+    },
+    { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
+    { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
+  ]
+
+  const cards = isAdmin ? cardsAdmin : cardsMembro
 
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Dashboard</h1>
-          <p className="text-muted-foreground">Bem-vindo ao seu terreiro</p>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Logado com sucesso ✅</CardTitle>
-            <CardDescription>O link mágico funcionou!</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <p><strong>E-mail:</strong> {user.email}</p>
-            <p><strong>User ID:</strong> {user.id}</p>
-            {membro ? (
-              <>
-                <p><strong>Nome:</strong> {membro.nome}</p>
-                <p><strong>Admin:</strong> {membro.is_admin ? 'Sim' : 'Não'}</p>
-                <p><strong>Terreiro ID:</strong> {membro.terreiro_id}</p>
-              </>
-            ) : (
-              <>
-                <p className="text-amber-600">
-                  ⚠️ Usuário logado, mas sem registro em <code>membros</code>.
-                </p>
-                {error && (
-                  <pre className="text-xs bg-red-50 dark:bg-red-950 p-2 rounded overflow-auto">
-                    {JSON.stringify(error, null, 2)}
-                  </pre>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    <HomeCards
+      titulo={`Olá, ${membro?.nome?.split(" ")[0] ?? "irmão"}! 🌿`}
+      subtitulo={
+        isAdmin
+          ? "O que você quer fazer hoje?"
+          : "Bem-vindo ao terreiro"
+      }
+      cards={cards}
+    />
   )
 }

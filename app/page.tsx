@@ -35,7 +35,7 @@ export default async function Home({
         .eq("user_id", user.id)
         .maybeSingle()
 
-      if (consulente) redirect("/meus-atendimentos")
+      if (consulente) redirect("/inicio")
     }
   }
 
