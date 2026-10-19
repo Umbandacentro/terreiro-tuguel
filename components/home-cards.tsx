@@ -12,39 +12,53 @@ import {
   Sun,
   Settings,
   HelpCircle,
-  BookOpen,
   CalendarPlus,
   CalendarCheck,
   User,
-  ArrowRight,
+  Home,
+  type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { LucideIcon } from "lucide-react"
+
+export type IconeNome =
+  | "CalendarDays"
+  | "HeartHandshake"
+  | "Megaphone"
+  | "Users"
+  | "ScrollText"
+  | "Music"
+  | "Sparkles"
+  | "Sun"
+  | "Settings"
+  | "HelpCircle"
+  | "CalendarPlus"
+  | "CalendarCheck"
+  | "User"
+  | "Home"
+
+const ICONES: Record<IconeNome, LucideIcon> = {
+  CalendarDays,
+  HeartHandshake,
+  Megaphone,
+  Users,
+  ScrollText,
+  Music,
+  Sparkles,
+  Sun,
+  Settings,
+  HelpCircle,
+  CalendarPlus,
+  CalendarCheck,
+  User,
+  Home,
+}
 
 export type CardHome = {
   href: string
   label: string
   descricao?: string
-  icon: LucideIcon
+  icone: IconeNome
   destaque?: boolean
-}
-
-const ICONES_POR_LABEL: Record<string, LucideIcon> = {
-  Dashboard: CalendarDays,
-  Giras: CalendarDays,
-  Consulentes: HeartHandshake,
-  Avisos: Megaphone,
-  Membros: Users,
-  Atendimentos: ScrollText,
-  "Pontos Cantados": Music,
-  Entidades: Sparkles,
-  Orixás: Sun,
-  Configurações: Settings,
-  Ajuda: HelpCircle,
-  Reservar: CalendarPlus,
-  "Minhas Reservas": CalendarCheck,
-  "Meus Atendimentos": ScrollText,
-  "Meu Perfil": User,
 }
 
 export function HomeCards({
@@ -56,19 +70,16 @@ export function HomeCards({
   subtitulo: string
   cards: CardHome[]
 }) {
-  // Separa em destaque (topo) e normais (resto)
   const destaques = cards.filter((c) => c.destaque)
   const normais = cards.filter((c) => !c.destaque)
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
       <div className="text-center space-y-1 pt-2">
         <h1 className="text-2xl font-bold text-amber-800">{titulo}</h1>
         <p className="text-sm text-muted-foreground">{subtitulo}</p>
       </div>
 
-      {/* Cards em destaque (grandes) */}
       {destaques.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {destaques.map((card) => (
@@ -77,7 +88,6 @@ export function HomeCards({
         </div>
       )}
 
-      {/* Cards normais (menores) */}
       {normais.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {normais.map((card) => (
@@ -90,7 +100,7 @@ export function HomeCards({
 }
 
 function CardGrande({ card }: { card: CardHome }) {
-  const Icon = card.icon
+  const Icon = ICONES[card.icone]
   return (
     <Link
       href={card.href}
@@ -105,13 +115,25 @@ function CardGrande({ card }: { card: CardHome }) {
           <p className="text-sm text-amber-800/70 mt-0.5">{card.descricao}</p>
         )}
       </div>
-      <ArrowRight className="h-5 w-5 text-amber-600 shrink-0 group-hover:translate-x-1 transition-transform" />
+      <svg
+        className="h-5 w-5 text-amber-600 shrink-0 group-hover:translate-x-1 transition-transform"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M9 5l7 7-7 7"
+        />
+      </svg>
     </Link>
   )
 }
 
 function CardPequeno({ card }: { card: CardHome }) {
-  const Icon = card.icon
+  const Icon = ICONES[card.icone]
   return (
     <Link
       href={card.href}

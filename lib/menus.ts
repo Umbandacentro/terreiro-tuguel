@@ -1,5 +1,4 @@
 import {
-  LayoutDashboard,
   Users,
   Sparkles,
   Sun,
@@ -28,7 +27,7 @@ export type MenuItem = {
 
 export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
   admin: [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Menu", icon: Home },
     { href: "/membros", label: "Membros", icon: Users },
     { href: "/entidades", label: "Entidades", icon: Sparkles },
     { href: "/orixas", label: "Orixás", icon: Sun },
@@ -41,11 +40,11 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
   ],
   membro: [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Menu", icon: Home },
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
   ],
   consulente: [
-    { href: "/inicio", label: "Início", icon: Home },
+    { href: "/inicio", label: "Menu", icon: Home },
     {
       href: "/meus-atendimentos",
       label: "Meus Atendimentos",

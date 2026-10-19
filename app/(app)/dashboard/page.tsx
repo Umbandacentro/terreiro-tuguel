@@ -1,18 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { HomeCards, type CardHome } from "@/components/home-cards"
-import {
-  CalendarDays,
-  HeartHandshake,
-  Megaphone,
-  Users,
-  ScrollText,
-  Music,
-  Sparkles,
-  Sun,
-  Settings,
-  HelpCircle,
-} from "lucide-react"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -31,37 +19,34 @@ export default async function DashboardPage() {
   const isAdmin = membro?.is_admin ?? false
 
   const cardsAdmin: CardHome[] = [
-    // 🥇 Destaques (topo - uso diário)
     {
       href: "/giras",
       label: "Giras",
       descricao: "Criar, ver e organizar",
-      icon: CalendarDays,
+      icone: "CalendarDays",
       destaque: true,
     },
     {
       href: "/consulentes",
       label: "Consulentes",
       descricao: "Pessoas que consultam",
-      icon: HeartHandshake,
+      icone: "HeartHandshake",
       destaque: true,
     },
     {
       href: "/avisos",
       label: "Avisos",
       descricao: "Comunicar a comunidade",
-      icon: Megaphone,
+      icone: "Megaphone",
       destaque: true,
     },
-
-    // 🥈 Normais (uso semanal)
-    { href: "/membros", label: "Membros", icon: Users },
-    { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
-    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
-    { href: "/entidades", label: "Entidades", icon: Sparkles },
-    { href: "/orixas", label: "Orixás", icon: Sun },
-    { href: "/configuracoes", label: "Configurações", icon: Settings },
-    { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
+    { href: "/membros", label: "Membros", icone: "Users" },
+    { href: "/atendimentos", label: "Atendimentos", icone: "ScrollText" },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icone: "Music" },
+    { href: "/entidades", label: "Entidades", icone: "Sparkles" },
+    { href: "/orixas", label: "Orixás", icone: "Sun" },
+    { href: "/configuracoes", label: "Configurações", icone: "Settings" },
+    { href: "/ajuda/admin", label: "Ajuda", icone: "HelpCircle" },
   ]
 
   const cardsMembro: CardHome[] = [
@@ -69,19 +54,19 @@ export default async function DashboardPage() {
       href: "/giras",
       label: "Giras",
       descricao: "Ver escalas e giras",
-      icon: CalendarDays,
+      icone: "CalendarDays",
       destaque: true,
     },
     {
       href: "/atendimentos",
       label: "Atendimentos",
       descricao: "Registrar e consultar",
-      icon: ScrollText,
+      icone: "ScrollText",
       destaque: true,
     },
-    { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
-    { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
-    { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
+    { href: "/consulentes", label: "Consulentes", icone: "HeartHandshake" },
+    { href: "/pontos-cantados", label: "Pontos Cantados", icone: "Music" },
+    { href: "/ajuda/cambone", label: "Ajuda", icone: "HelpCircle" },
   ]
 
   const cards = isAdmin ? cardsAdmin : cardsMembro
@@ -90,9 +75,7 @@ export default async function DashboardPage() {
     <HomeCards
       titulo={`Olá, ${membro?.nome?.split(" ")[0] ?? "irmão"}! 🌿`}
       subtitulo={
-        isAdmin
-          ? "O que você quer fazer hoje?"
-          : "Bem-vindo ao terreiro"
+        isAdmin ? "O que você quer fazer hoje?" : "Bem-vindo ao terreiro"
       }
       cards={cards}
     />
