@@ -7,7 +7,7 @@ export default async function OrixasPage() {
   const { data: orixas } = await supabase
     .from("orixas")
     .select(
-      "id, nome, imagem_url, cores, contas, dia_semana, data_comemoracao_dia, data_comemoracao_mes, saudacao, descricao, ativo"
+      "id, nome, imagem_url, cores, contas, dia_semana, data_comemoracao_dia, data_comemoracao_mes, saudacao, descricao, ativo, ordem"
     )
     .order("nome", { ascending: true })
 
