@@ -65,9 +65,38 @@ const schema = z.object({
   contas: z.string().optional(),
   descricao: z.string().optional(),
   ativo: z.boolean(),
+  ordem: z.string().optional(),
 })
 
 type FormData = z.infer<typeof schema>
+
+function Campo({
+  label,
+  htmlFor,
+  erro,
+  dica,
+  children,
+  obrigatorio,
+}: {
+  label: string
+  htmlFor?: string
+  erro?: string
+  dica?: string
+  children: React.ReactNode
+  obrigatorio?: boolean
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={htmlFor} className="text-sm font-medium">
+        {label}
+        {obrigatorio && <span className="text-red-500 ml-0.5">*</span>}
+      </Label>
+      {children}
+      {dica && !erro && <p className="text-xs text-muted-foreground">{dica}</p>}
+      {erro && <p className="text-xs text-red-500">{erro}</p>}
+    </div>
+  )
+}
 
 export function FormOrixa({
   aberto,
@@ -108,6 +137,7 @@ export function FormOrixa({
       contas: "",
       descricao: "",
       ativo: true,
+      ordem: "",
     },
   })
 
@@ -132,6 +162,7 @@ export function FormOrixa({
         contas: (orixaParaEditar.contas ?? []).join(", "),
         descricao: orixaParaEditar.descricao ?? "",
         ativo: orixaParaEditar.ativo,
+        ordem: orixaParaEditar.ordem?.toString() ?? "",
       })
       setImagemUrl(orixaParaEditar.imagem_url)
       setImagemPath(
@@ -150,6 +181,7 @@ export function FormOrixa({
         contas: "",
         descricao: "",
         ativo: true,
+        ordem: "",
       })
       setImagemUrl(null)
       setImagemPath(null)
@@ -186,11 +218,7 @@ export function FormOrixa({
       return
     }
 
-    const resultado = await uploadImagem(
-      arquivo,
-      "orixas",
-      meuMembro.terreiro_id
-    )
+    const resultado = await uploadImagem(arquivo, "orixas", meuMembro.terreiro_id)
 
     if (!resultado) {
       setErro("Erro ao enviar imagem")
@@ -269,6 +297,7 @@ export function FormOrixa({
       saudacao: data.saudacao || null,
       descricao: data.descricao || null,
       ativo: data.ativo,
+      ordem: data.ordem ? parseInt(data.ordem) : 999,
     }
 
     let orixaSalvo: Orixa
@@ -322,9 +351,9 @@ export function FormOrixa({
 
   return (
     <Dialog open={aberto} onOpenChange={handleFechar}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="text-xl">
             {editando ? "Editar orixá" : "Novo orixá"}
           </DialogTitle>
           <DialogDescription>
@@ -334,11 +363,12 @@ export function FormOrixa({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+          {/* IMAGEM */}
           <div>
-            <Label>Imagem do orixá</Label>
-            <div className="mt-2 flex items-start gap-4">
-              <div className="w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
+            <Label className="text-sm font-medium">Imagem do orixá</Label>
+            <div className="mt-2 flex flex-col sm:flex-row items-start gap-4">
+              <div className="w-full sm:w-32 h-32 border rounded-lg overflow-hidden bg-muted flex items-center justify-center shrink-0">
                 {imagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -350,7 +380,7 @@ export function FormOrixa({
                   <ImageIcon className="h-12 w-12 text-muted-foreground/30" />
                 )}
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 space-y-2 w-full">
                 <input
                   ref={inputFileRef}
                   type="file"
@@ -365,6 +395,7 @@ export function FormOrixa({
                     size="sm"
                     onClick={() => inputFileRef.current?.click()}
                     disabled={enviandoImagem}
+                    className="h-10"
                   >
                     {enviandoImagem ? (
                       <>
@@ -384,6 +415,7 @@ export function FormOrixa({
                       variant="ghost"
                       size="sm"
                       onClick={handleRemoverImagem}
+                      className="h-10"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Remover
@@ -397,33 +429,54 @@ export function FormOrixa({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="md:col-span-2">
-              <Label htmlFor="nome">Nome *</Label>
-              <Input id="nome" {...register("nome")} placeholder="Ex: Ogum" />
-              {errors.nome && (
-                <p className="text-xs text-red-500 mt-1">
-                  {errors.nome.message}
-                </p>
-              )}
-            </div>
+          {/* DADOS PRINCIPAIS */}
+          <div className="border-t pt-5 space-y-4">
+            <Campo label="Nome" htmlFor="nome" erro={errors.nome?.message} obrigatorio>
+              <Input
+                id="nome"
+                {...register("nome")}
+                placeholder="Ex: Ogum"
+                className="h-11 text-base"
+              />
+            </Campo>
 
-            <div className="md:col-span-2">
-              <Label htmlFor="saudacao">Saudação</Label>
+            <Campo
+              label="Ordem de exibição"
+              htmlFor="ordem"
+              dica="Menor número aparece primeiro. Deixe vazio pro final da lista."
+            >
+              <Input
+                id="ordem"
+                type="number"
+                min="1"
+                {...register("ordem")}
+                placeholder="Ex: 1, 2, 3..."
+                className="h-11 text-base"
+              />
+            </Campo>
+
+            <Campo
+              label="Saudação"
+              htmlFor="saudacao"
+              dica="Como os filhos saúdam esse orixá"
+            >
               <Input
                 id="saudacao"
                 {...register("saudacao")}
                 placeholder="Ex: Ogum Yê!"
+                className="h-11 text-base"
               />
-            </div>
+            </Campo>
+          </div>
 
-            <div>
-              <Label>Dia da semana</Label>
+          {/* DIA E COMEMORAÇÃO */}
+          <div className="border-t pt-5 space-y-4">
+            <Campo label="Dia da semana">
               <Select
                 value={diaSemana}
                 onValueChange={(v) => setValue("dia_semana", v)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-11 text-base">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
@@ -434,16 +487,18 @@ export function FormOrixa({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Campo>
 
             <div>
-              <Label>Data de comemoração</Label>
-              <div className="flex gap-2">
+              <Label className="text-sm font-medium">
+                Data de comemoração
+              </Label>
+              <div className="grid grid-cols-2 gap-3 mt-1.5">
                 <Select
                   value={diaComemoracao}
                   onValueChange={(v) => setValue("data_comemoracao_dia", v)}
                 >
-                  <SelectTrigger className="flex-1">
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue placeholder="Dia" />
                   </SelectTrigger>
                   <SelectContent>
@@ -458,7 +513,7 @@ export function FormOrixa({
                   value={mesComemoracao}
                   onValueChange={(v) => setValue("data_comemoracao_mes", v)}
                 >
-                  <SelectTrigger className="flex-1">
+                  <SelectTrigger className="h-11 text-base">
                     <SelectValue placeholder="Mês" />
                   </SelectTrigger>
                   <SelectContent>
@@ -471,42 +526,57 @@ export function FormOrixa({
                 </Select>
               </div>
             </div>
+          </div>
 
-            <div className="md:col-span-2">
-              <SeletorCores
-                label="Cores"
-                value={cores ?? ""}
-                onChange={(v) => setValue("cores", v)}
-              />
-            </div>
+          {/* CORES E CONTAS */}
+          <div className="border-t pt-5 space-y-4">
+            <SeletorCores
+              label="Cores"
+              value={cores ?? ""}
+              onChange={(v) => setValue("cores", v)}
+            />
 
-            <div className="md:col-span-2">
-              <SeletorCores
-                label="Contas (guias)"
-                value={contas ?? ""}
-                onChange={(v) => setValue("contas", v)}
-                placeholder="Ex: azul escuro, vermelho, cristal"
-              />
-            </div>
+            <SeletorCores
+              label="Contas (guias)"
+              value={contas ?? ""}
+              onChange={(v) => setValue("contas", v)}
+              placeholder="Ex: azul escuro, vermelho, cristal"
+            />
+          </div>
 
-            <div className="md:col-span-2">
-              <Label htmlFor="descricao">Descrição</Label>
+          {/* DESCRIÇÃO */}
+          <div className="border-t pt-5">
+            <Campo label="Descrição" htmlFor="descricao">
               <Textarea
                 id="descricao"
                 {...register("descricao")}
-                rows={3}
+                rows={4}
                 placeholder="Informações sobre o orixá..."
+                className="text-base resize-none"
               />
-            </div>
+            </Campo>
           </div>
 
-          <div className="flex items-center justify-between border-t pt-4">
-            <Label htmlFor="ativo">Ativo</Label>
-            <Switch
-              id="ativo"
-              checked={ativo}
-              onCheckedChange={(v) => setValue("ativo", v)}
-            />
+          {/* ATIVO */}
+          <div className="border-t pt-5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div>
+                <Label
+                  htmlFor="ativo"
+                  className="text-sm font-medium cursor-pointer"
+                >
+                  Orixá ativo
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Desmarque para ocultar (sem deletar)
+                </p>
+              </div>
+              <Switch
+                id="ativo"
+                checked={ativo}
+                onCheckedChange={(v) => setValue("ativo", v)}
+              />
+            </div>
           </div>
 
           {erro && (
@@ -515,13 +585,22 @@ export function FormOrixa({
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleFechar}>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleFechar}
+              className="w-full sm:w-auto h-11"
+            >
               Cancelar
             </Button>
-            <Button type="submit" disabled={salvando || enviandoImagem}>
+            <Button
+              type="submit"
+              disabled={salvando || enviandoImagem}
+              className="w-full sm:w-auto h-11"
+            >
               {salvando && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-              {editando ? "Salvar alterações" : "Cadastrar"}
+              {editando ? "Salvar alterações" : "Cadastrar orixá"}
             </Button>
           </DialogFooter>
         </form>

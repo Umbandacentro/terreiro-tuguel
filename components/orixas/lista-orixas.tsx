@@ -35,21 +35,12 @@ export type Orixa = {
   saudacao: string | null
   descricao: string | null
   ativo: boolean
+  ordem: number | null
 }
 
 const MESES = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ]
 
 export function ListaOrixas({
@@ -81,11 +72,21 @@ export function ListaOrixas({
       setOrixas((prev) =>
         prev
           .map((o) => (o.id === novo.id ? novo : o))
-          .sort((a, b) => a.nome.localeCompare(b.nome))
+          .sort((a, b) => {
+            const ordemA = a.ordem ?? 999
+            const ordemB = b.ordem ?? 999
+            if (ordemA !== ordemB) return ordemA - ordemB
+            return a.nome.localeCompare(b.nome)
+          })
       )
     } else {
       setOrixas((prev) =>
-        [...prev, novo].sort((a, b) => a.nome.localeCompare(b.nome))
+        [...prev, novo].sort((a, b) => {
+          const ordemA = a.ordem ?? 999
+          const ordemB = b.ordem ?? 999
+          if (ordemA !== ordemB) return ordemA - ordemB
+          return a.nome.localeCompare(b.nome)
+        })
       )
     }
     setModalAberto(false)
@@ -222,7 +223,7 @@ export function ListaOrixas({
                   </div>
                 )}
 
-                {/* 🆕 Menu de ações - SEMPRE VISÍVEL no mobile */}
+                {/* Menu de ações - sempre visível no mobile */}
                 <div className="absolute top-2 right-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -258,7 +259,7 @@ export function ListaOrixas({
 
               <div className="p-3 space-y-2 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-semibold truncate">{o.nome}</h3>
                     {o.saudacao && (
                       <p className="text-xs text-muted-foreground italic truncate">
@@ -266,11 +267,18 @@ export function ListaOrixas({
                       </p>
                     )}
                   </div>
-                  {!o.ativo && (
-                    <Badge variant="outline" className="text-xs shrink-0">
-                      Inativo
-                    </Badge>
-                  )}
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {!o.ativo && (
+                      <Badge variant="outline" className="text-xs">
+                        Inativo
+                      </Badge>
+                    )}
+                    {o.ordem !== null && o.ordem !== 999 && (
+                      <Badge variant="secondary" className="text-xs">
+                        #{o.ordem}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 {o.dia_semana && (
@@ -300,19 +308,13 @@ export function ListaOrixas({
                         className="text-xs rounded-full border px-2 py-0.5"
                         style={{
                           backgroundColor:
-                            c === "branco"
-                              ? "#FFFFFF"
-                              : c === "preto"
-                              ? "#000000"
-                              : c === "vermelho"
-                              ? "#DC2626"
-                              : c === "azul"
-                              ? "#2563EB"
-                              : c === "verde"
-                              ? "#16A34A"
-                              : c === "amarelo"
-                              ? "#FACC15"
-                              : "#f3f4f6",
+                            c === "branco" ? "#FFFFFF"
+                            : c === "preto" ? "#000000"
+                            : c === "vermelho" ? "#DC2626"
+                            : c === "azul" ? "#2563EB"
+                            : c === "verde" ? "#16A34A"
+                            : c === "amarelo" ? "#FACC15"
+                            : "#f3f4f6",
                           color:
                             c === "preto" || c === "vermelho" || c === "azul"
                               ? "#FFFFFF"
@@ -331,7 +333,6 @@ export function ListaOrixas({
                 )}
               </div>
 
-              {/* 🆕 Botões explícitos no rodapé do card */}
               <div className="border-t p-3 flex gap-2">
                 <Button
                   variant="outline"
