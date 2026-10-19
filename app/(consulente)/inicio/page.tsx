@@ -1,15 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { HomeCards, type CardHome } from "@/components/home-cards"
-import {
-  CalendarPlus,
-  CalendarCheck,
-  ScrollText,
-  Music,
-  Sun,
-  User,
-  HelpCircle,
-} from "lucide-react"
 
 export default async function InicioConsulentePage() {
   const supabase = await createClient()
@@ -27,7 +18,6 @@ export default async function InicioConsulentePage() {
 
   if (!consulente) redirect("/")
 
-  // Verifica se a flag de orixás está ligada
   const { data: config } = await supabase
     .from("configuracoes_terreiro")
     .select("orixas_visiveis_logados")
@@ -41,28 +31,33 @@ export default async function InicioConsulentePage() {
       href: "/reservar",
       label: "Reservar",
       descricao: "Agendar vaga em uma gira",
-      icon: CalendarPlus,
+      icone: "CalendarPlus",
       destaque: true,
     },
     {
       href: "/minhas-reservas",
       label: "Minhas Reservas",
       descricao: "Suas senhas de atendimento",
-      icon: CalendarCheck,
+      icone: "CalendarCheck",
       destaque: true,
     },
     {
       href: "/meus-atendimentos",
       label: "Meus Atendimentos",
-      icon: ScrollText,
+      icone: "ScrollText",
     },
-    { href: "/pontos", label: "Pontos Cantados", icon: Music },
-    // Orixás só aparece se a flag estiver ligada
+    { href: "/pontos", label: "Pontos Cantados", icone: "Music" },
     ...(orixasVisiveis
-      ? [{ href: "/meus-orixas", label: "Orixás", icon: Sun } as CardHome]
+      ? [
+          {
+            href: "/meus-orixas",
+            label: "Orixás",
+            icone: "Sun" as const,
+          },
+        ]
       : []),
-    { href: "/meu-perfil", label: "Meu Perfil", icon: User },
-    { href: "/ajuda/consulente", label: "Ajuda", icon: HelpCircle },
+    { href: "/meu-perfil", label: "Meu Perfil", icone: "User" },
+    { href: "/ajuda/consulente", label: "Ajuda", icone: "HelpCircle" },
   ]
 
   return (
