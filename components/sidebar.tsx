@@ -3,19 +3,30 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
-import {
-  MENUS_POR_PERFIL,
-  type Perfil,
-} from "@/lib/menus"
+import { MENUS_POR_PERFIL, type Perfil } from "@/lib/menus"
 
-export function Sidebar({ perfil }: { perfil: Perfil }) {
+export function Sidebar({
+  perfil,
+  logoUrl,
+}: {
+  perfil: Perfil
+  logoUrl?: string | null
+}) {
   const pathname = usePathname()
   const items = MENUS_POR_PERFIL[perfil] ?? []
 
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
-      <div className="h-16 flex items-center px-6 border-b">
-        <span className="font-bold text-lg">Terreiro</span>
+      <div className="h-16 flex items-center px-6 border-b gap-3">
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoUrl}
+            alt="Logo do terreiro"
+            className="h-9 w-9 object-contain shrink-0"
+          />
+        ) : null}
+        <span className="font-bold text-lg truncate">Terreiro</span>
       </div>
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {items.map((item) => {

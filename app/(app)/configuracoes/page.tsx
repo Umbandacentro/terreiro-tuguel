@@ -20,7 +20,7 @@ export default async function ConfiguracoesPage() {
 
   const { data: config } = await supabase
     .from("configuracoes_terreiro")
-    .select("orixas_visiveis_logados")
+    .select("orixas_visiveis_logados, logo_url")
     .eq("terreiro_id", terreiroId)
     .maybeSingle()
 
@@ -52,7 +52,10 @@ export default async function ConfiguracoesPage() {
           Sobre o Terreiro
         </h2>
 
-        <SecaoSobre inicial={sobre ?? null} />
+        <SecaoSobre
+          inicial={sobre ?? null}
+          logoInicial={config?.logo_url ?? null}
+        />
       </div>
     </div>
   )

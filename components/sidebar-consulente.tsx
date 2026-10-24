@@ -1,27 +1,49 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MENUS_POR_PERFIL } from "@/lib/menus"
-import { sairAction } from "@/lib/actions/auth"
+import { createClient } from "@/lib/supabase/client"
+import { useState } from "react"
 
 export function SidebarConsulente({
   flags = {},
+  logoUrl,
 }: {
   flags?: Record<string, boolean>
+  logoUrl?: string | null
 }) {
   const pathname = usePathname()
+  const router = useRouter()
+  const [saindo, setSaindo] = useState(false)
+
   const items = MENUS_POR_PERFIL.consulente.filter((item) => {
     if (!item.requerFlag) return true
     return flags[item.requerFlag] === true
   })
 
+  async function handleSair() {
+    setSaindo(true)
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push("/?saiu=1")
+    router.refresh()
+  }
+
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card sticky top-0 h-screen">
-      <div className="h-16 flex items-center px-6 border-b shrink-0">
-        <span className="font-bold text-lg">Terreiro</span>
+      <div className="h-16 flex items-center px-6 border-b gap-3 shrink-0">
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoUrl}
+            alt="Logo do terreiro"
+            className="h-9 w-9 object-contain shrink-0"
+          />
+        ) : null}
+        <span className="font-bold text-lg truncate">Terreiro</span>
       </div>
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {items.map((item) => {
@@ -45,15 +67,15 @@ export function SidebarConsulente({
         })}
       </nav>
       <div className="border-t p-4 shrink-0">
-        <form action={sairAction}>
-          <button
-            type="submit"
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-          >
-            <LogOut className="h-4 w-4" />
-            Sair
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={handleSair}
+          disabled={saindo}
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+        >
+          <LogOut className="h-4 w-4" />
+          {saindo ? "Saindo..." : "Sair"}
+        </button>
       </div>
     </aside>
   )

@@ -1,9 +1,9 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, Flame } from "lucide-react"
 
 export const metadata = {
-  title: "Sobre o Terreiro",
+  title: "Sobre a Casa",
 }
 
 export default async function SobrePage() {
@@ -13,6 +13,23 @@ export default async function SobrePage() {
     .from("sobre_terreiro")
     .select("titulo, historia, imagem_url, atualizado_em")
     .maybeSingle()
+
+  const { data: terreiro } = await supabase
+    .from("terreiros")
+    .select("id")
+    .limit(1)
+    .maybeSingle()
+
+  let logoUrl: string | null = null
+  if (terreiro) {
+    const { data: config } = await supabase
+      .from("configuracoes_terreiro")
+      .select("logo_url")
+      .eq("terreiro_id", terreiro.id)
+      .maybeSingle()
+
+    logoUrl = config?.logo_url ?? null
+  }
 
   const temConteudo = !!(sobre?.historia || sobre?.titulo || sobre?.imagem_url)
 
@@ -28,30 +45,54 @@ export default async function SobrePage() {
             Voltar
           </Link>
           <span className="text-muted-foreground">·</span>
-          <span className="font-semibold text-amber-700">Sobre o Terreiro</span>
+          <div className="flex items-center gap-2 font-semibold text-amber-700">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt="Logo"
+                className="h-6 w-6 object-contain"
+              />
+            ) : (
+              <Flame className="h-4 w-4" />
+            )}
+            Sobre a Casa
+          </div>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-8">
-        {!temConteudo ? (
+        {!temConteudo && !logoUrl ? (
           <div className="rounded-lg border bg-card p-12 text-center space-y-3">
             <p className="text-4xl">🌿</p>
             <h1 className="text-xl font-semibold text-amber-800">
               Em breve
             </h1>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              A história do Terreiro Só Toyota está sendo preparada com carinho.
+              A história da nossa casa está sendo preparada com carinho.
               Volte em breve para conhecer nossa caminhada.
             </p>
           </div>
         ) : (
           <article className="space-y-6">
+            {/* 🆕 Logo GRANDE em destaque */}
+            {logoUrl && (
+              <div className="flex justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoUrl}
+                  alt="Logo da casa"
+                  className="h-32 w-32 object-contain drop-shadow-md"
+                />
+              </div>
+            )}
+
             {sobre?.imagem_url && (
               <div className="w-full rounded-lg overflow-hidden bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={sobre.imagem_url}
-                  alt={sobre.titulo ?? "Terreiro Só Toyota"}
+                  alt={sobre.titulo ?? "Sobre a Casa"}
                   className="w-full h-auto block"
                 />
               </div>

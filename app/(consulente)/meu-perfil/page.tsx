@@ -1,14 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { User } from "lucide-react"
-
-const MOTIVO_LABEL: Record<string, string> = {
-  idoso: "Idoso (60+)",
-  gestante: "Gestante",
-  pcd: "Pessoa com Deficiência",
-  outro: "Prioritário",
-}
+import { FormMeuPerfil } from "@/components/consulente/form-meu-perfil"
 
 export default async function MeuPerfilPage() {
   const supabase = await createClient()
@@ -38,10 +31,12 @@ export default async function MeuPerfilPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-2xl">
       <div>
         <h1 className="text-3xl font-bold">Meu Perfil</h1>
-        <p className="text-muted-foreground">Seus dados cadastrados</p>
+        <p className="text-muted-foreground">
+          Atualize seus dados a qualquer momento
+        </p>
       </div>
 
       <Card>
@@ -51,28 +46,8 @@ export default async function MeuPerfilPage() {
             {consulente.nome}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <p>
-            <strong>E-mail:</strong> {consulente.email ?? "—"}
-          </p>
-          <p>
-            <strong>Telefone:</strong> {consulente.telefone ?? "—"}
-          </p>
-          <p>
-            <strong>Sexo:</strong> {consulente.sexo ?? "—"}
-          </p>
-          {consulente.prioridade && (
-            <p className="flex items-center gap-2">
-              <strong>Prioridade:</strong>
-              <Badge className="bg-amber-500 text-white">
-                ⭐ {MOTIVO_LABEL[consulente.motivo_prioridade ?? ""] ?? "Sim"}
-              </Badge>
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground pt-2">
-            Para alterar seus dados, entre em contato com o dirigente do
-            terreiro.
-          </p>
+        <CardContent>
+          <FormMeuPerfil consulente={consulente} />
         </CardContent>
       </Card>
     </div>

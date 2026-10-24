@@ -41,7 +41,10 @@ const schema = z.object({
   telefone: z.string().optional(),
   cep: z.string().optional(),
   logradouro: z.string().optional(),
-  numero: z.string().optional(),
+  numero: z
+    .string()
+    .trim()
+    .min(1, "Informe o número (ou 's/n' se não tiver)"),
   complemento: z.string().optional(),
   bairro: z.string().optional(),
   cidade: z.string().optional(),
@@ -379,7 +382,7 @@ export function FormMembro({
       telefone: data.telefone || null,
       cep: data.cep || null,
       logradouro: data.logradouro || null,
-      numero: data.numero || null,
+      numero: data.numero.trim(),
       complemento: data.complemento || null,
       bairro: data.bairro || null,
       cidade: data.cidade || null,
@@ -440,7 +443,7 @@ export function FormMembro({
             telefone: data.telefone || null,
             cep: data.cep || null,
             logradouro: data.logradouro || null,
-            numero: data.numero || null,
+            numero: data.numero.trim(),
             complemento: data.complemento || null,
             bairro: data.bairro || null,
             cidade: data.cidade || null,
@@ -488,7 +491,7 @@ export function FormMembro({
             telefone: data.telefone || null,
             cep: data.cep || null,
             logradouro: data.logradouro || null,
-            numero: data.numero || null,
+            numero: data.numero.trim(),
             complemento: data.complemento || null,
             bairro: data.bairro || null,
             cidade: data.cidade || null,
@@ -583,7 +586,7 @@ export function FormMembro({
           {/* ENDEREÇO */}
           <div className="border-t pt-5 space-y-4">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-              Endereço (opcional)
+              Endereço
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -617,11 +620,18 @@ export function FormMembro({
                 </Campo>
               </div>
 
-              <Campo label="Número" htmlFor="numero">
+              <Campo
+                label="Número"
+                htmlFor="numero"
+                dica="Se não tiver, escreva 's/n'"
+                erro={errors.numero?.message}
+                obrigatorio
+              >
                 <Input
                   id="numero"
                   {...register("numero")}
                   className="h-11 text-base"
+                  placeholder="Ex: 123 ou s/n"
                 />
               </Campo>
             </div>
