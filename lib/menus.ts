@@ -13,6 +13,7 @@ import {
   Settings,
   Megaphone,
   Home,
+  Flame,
   type LucideIcon,
 } from "lucide-react"
 
@@ -38,10 +39,12 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/avisos", label: "Avisos", icon: Megaphone },
     { href: "/configuracoes", label: "Configurações", icon: Settings },
     { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
+    { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
   membro: [
     { href: "/dashboard", label: "Menu", icon: Home },
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
+    { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
   consulente: [
     { href: "/inicio", label: "Menu", icon: Home },
@@ -65,5 +68,6 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/pontos", label: "Pontos Cantados", icon: Music },
     { href: "/meu-perfil", label: "Meu Perfil", icon: User },
     { href: "/ajuda/consulente", label: "Ajuda", icon: HelpCircle },
+    { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
 }
