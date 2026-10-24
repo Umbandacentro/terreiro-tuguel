@@ -28,6 +28,7 @@ export type Consulente = {
   consentimento_lgpd: boolean
   consentimento_nivel: string | null
   ativo: boolean
+  created_at: string
 }
 
 const LABEL_MOTIVO: Record<string, string> = {
@@ -118,6 +119,15 @@ export function ListaConsulentes({
     return new Date(data).toLocaleDateString("pt-BR")
   }
 
+  function formatarCadastro(data: string | null) {
+    if (!data) return "—"
+    const d = new Date(data)
+    return `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}`
+  }
+
   return (
     <div className="space-y-4">
       {/* Filtros e botão Novo */}
@@ -182,7 +192,6 @@ export function ListaConsulentes({
                 key={c.id}
                 className="border rounded-lg bg-card p-4 space-y-3"
               >
-                {/* Nome + badges */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -204,7 +213,6 @@ export function ListaConsulentes({
                   </div>
                 </div>
 
-                {/* Info */}
                 <div className="space-y-1.5 text-sm">
                   {c.email && (
                     <div className="flex items-start gap-2">
@@ -232,6 +240,12 @@ export function ListaConsulentes({
                   )}
                   <div className="flex items-start gap-2">
                     <span className="text-muted-foreground shrink-0 w-20">
+                      Cadastro:
+                    </span>
+                    <span>{formatarCadastro(c.created_at)}</span>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <span className="text-muted-foreground shrink-0 w-20">
                       LGPD:
                     </span>
                     <Badge
@@ -245,7 +259,6 @@ export function ListaConsulentes({
                   </div>
                 </div>
 
-                {/* Ações */}
                 <div className="flex gap-2 pt-2 border-t">
                   <Button
                     variant="outline"
@@ -276,7 +289,7 @@ export function ListaConsulentes({
                   <th className="text-left p-3 font-medium">Nome</th>
                   <th className="text-left p-3 font-medium">E-mail</th>
                   <th className="text-left p-3 font-medium">Telefone</th>
-                  <th className="text-left p-3 font-medium">Sexo</th>
+                  <th className="text-left p-3 font-medium">Cadastro</th>
                   <th className="text-left p-3 font-medium">Nascimento</th>
                   <th className="text-left p-3 font-medium">Prioridade</th>
                   <th className="text-left p-3 font-medium">LGPD</th>
@@ -302,7 +315,9 @@ export function ListaConsulentes({
                     <td className="p-3 text-muted-foreground">
                       {c.telefone ?? "—"}
                     </td>
-                    <td className="p-3">{c.sexo ?? "—"}</td>
+                    <td className="p-3 text-muted-foreground text-xs">
+                      {formatarCadastro(c.created_at)}
+                    </td>
                     <td className="p-3 text-muted-foreground">
                       {formatarNascimento(c.data_nascimento)}
                     </td>
