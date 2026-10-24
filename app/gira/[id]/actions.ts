@@ -1,8 +1,18 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createClient as createAdminClient } from "@supabase/supabase-js"
 import { enviarEmail } from "@/lib/email"
 import { templateBoasVindas } from "@/lib/emails/boas-vindas"
+
+// Cliente admin (ignora RLS) pra buscas que precisam de dados "sensíveis"
+function getAdminClient() {
+  return createAdminClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { autoRefreshToken: false, persistSession: false } }
+  )
+}
 
 function calcularIdade(dataNascimento: string): number {
   const nascimento = new Date(dataNascimento)
@@ -86,14 +96,26 @@ export async function reservarPublico(
     return { error: "É necessário aceitar o consentimento LGPD" }
 
   const supabase = await createClient()
+  const supabaseAdmin = getAdminClient()
 
-  const { data: gira } = await supabase
+  // 🆕 Usa admin client pra buscar a gira (ignora RLS e garante terreiro_id)
+  const { data: gira, error: erroGira } = await supabaseAdmin
     .from("giras")
     .select("id, terreiro_id, status, data")
     .eq("id", giraId)
     .single()
 
-  if (!gira) return { error: "Gira não encontrada" }
+  if (!gira || erroGira) {
+    console.error("[reserva] erro ao buscar gira:", erroGira)
+    return { error: "Gira não encontrada" }
+  }
+
+  if (!gira.terreiro_id) {
+    console.error("[reserva] gira sem terreiro_id:", gira)
+    return {
+      error: "Erro interno: gira sem terreiro vinculado. Contate o administrador.",
+    }
+  }
 
   if (gira.status !== "aberta") {
     return {
@@ -119,7 +141,7 @@ export async function reservarPublico(
       msg.includes("user already registered") ||
       msg.includes("already exists")
     ) {
-      const { data: consulenteExistente } = await supabase
+      const { data: consulenteExistente } = await supabaseAdmin
         .from("consulentes")
         .select("id")
         .eq("terreiro_id", gira.terreiro_id)
@@ -127,7 +149,7 @@ export async function reservarPublico(
         .maybeSingle()
 
       if (consulenteExistente) {
-        const { data: reservaExistente } = await supabase
+        const { data: reservaExistente } = await supabaseAdmin
           .from("reservas")
           .select("numero")
           .eq("gira_id", giraId)
@@ -143,7 +165,7 @@ export async function reservarPublico(
           }
         }
 
-        const { data: novaReserva, error: erroReserva } = await supabase
+        const { data: novaReserva, error: erroReserva } = await supabaseAdmin
           .from("reservas")
           .insert({
             terreiro_id: gira.terreiro_id,
@@ -185,7 +207,7 @@ export async function reservarPublico(
 
   const userId = authData.user.id
 
-  const { data: consulenteExistente } = await supabase
+  const { data: consulenteExistente } = await supabaseAdmin
     .from("consulentes")
     .select("id")
     .eq("terreiro_id", gira.terreiro_id)
@@ -196,7 +218,7 @@ export async function reservarPublico(
 
   if (consulenteExistente) {
     consulenteId = consulenteExistente.id
-    const { error: updateError } = await supabase
+    const { error: updateError } = await supabaseAdmin
       .from("consulentes")
       .update({ user_id: userId })
       .eq("id", consulenteId)
@@ -208,7 +230,7 @@ export async function reservarPublico(
     const idade = calcularIdade(dataNascimento)
     const ehPrioridade = idade >= 60
 
-    const { data: novoConsulente, error: erroCriar } = await supabase
+    const { data: novoConsulente, error: erroCriar } = await supabaseAdmin
       .from("consulentes")
       .insert({
         terreiro_id: gira.terreiro_id,
@@ -242,7 +264,7 @@ export async function reservarPublico(
     })
   }
 
-  const { data: reservaExistente } = await supabase
+  const { data: reservaExistente } = await supabaseAdmin
     .from("reservas")
     .select("numero")
     .eq("gira_id", giraId)
@@ -258,7 +280,7 @@ export async function reservarPublico(
     }
   }
 
-  const { data: novaReserva, error: erroReserva } = await supabase
+  const { data: novaReserva, error: erroReserva } = await supabaseAdmin
     .from("reservas")
     .insert({
       terreiro_id: gira.terreiro_id,
@@ -290,6 +312,7 @@ export async function reservarComoLogado(
   giraId: string
 ): Promise<ReservaPublicaResult> {
   const supabase = await createClient()
+  const supabaseAdmin = getAdminClient()
 
   const {
     data: { user },
@@ -299,8 +322,7 @@ export async function reservarComoLogado(
     return { error: "Você precisa estar logado. Faça login e tente novamente." }
   }
 
-  // Confirma que é consulente
-  const { data: consulente } = await supabase
+  const { data: consulente } = await supabaseAdmin
     .from("consulentes")
     .select("id, email, terreiro_id")
     .eq("user_id", user.id)
@@ -313,8 +335,7 @@ export async function reservarComoLogado(
     }
   }
 
-  // Busca a gira
-  const { data: gira } = await supabase
+  const { data: gira } = await supabaseAdmin
     .from("giras")
     .select("id, terreiro_id, status, data")
     .eq("id", giraId)
@@ -336,8 +357,7 @@ export async function reservarComoLogado(
   const hoje = new Date().toISOString().split("T")[0]
   if (gira.data < hoje) return { error: "Esta gira já aconteceu" }
 
-  // Verifica se já tem reserva
-  const { data: reservaExistente } = await supabase
+  const { data: reservaExistente } = await supabaseAdmin
     .from("reservas")
     .select("numero")
     .eq("gira_id", giraId)
@@ -353,8 +373,7 @@ export async function reservarComoLogado(
     }
   }
 
-  // Cria reserva
-  const { data: novaReserva, error: erroReserva } = await supabase
+  const { data: novaReserva, error: erroReserva } = await supabaseAdmin
     .from("reservas")
     .insert({
       terreiro_id: gira.terreiro_id,
