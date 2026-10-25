@@ -1,11 +1,11 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { updateSession } from "@/lib/supabase/middleware"
 
-export async function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // 🆕 MÁGICA AQUI: Se for a tela da TV (/painel), deixa passar sem nem checar login
-  if (pathname.startsWith("/painel")) {
+  // 🆕 LIBERA A TV E A FILA (sem precisar de login)
+  if (pathname.startsWith("/painel") || pathname.startsWith("/tv") || pathname.startsWith("/fila")) {
     return NextResponse.next()
   }
 
@@ -16,7 +16,6 @@ export async function proxy(request: NextRequest) {
     "/login",
     "/auth",
     "/gira",
-    "/fila",
     "/esqueci-senha",
     "/ajuda",
     "/ajuda/consulente",

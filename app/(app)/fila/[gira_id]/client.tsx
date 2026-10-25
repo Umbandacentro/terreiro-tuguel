@@ -1,40 +1,25 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { buscarFilaDaGira, chamarParaSaguao, encaminharParaMedium, pularChamada, type FilaCompleta, type ItemFila } from "@/lib/actions/fila"
+import { buscarFilaDaGira, chamarParaSaguao, encaminharParaMedium, pularChamada, type FilaCompleta } from "@/lib/actions/fila"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
-import { Loader2, Play, CheckCircle2, Star, ArrowLeft, User, X, UserPlus } from "lucide-react"
+import { Play, Star, ArrowLeft, X, UserPlus } from "lucide-react"
 import Link from "next/link"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-const TAGS_SUGERIDAS = ["saúde", "trabalho", "amor", "família", "financeiro", "espiritual", "proteção", "limpeza"]
-
 export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaInicial: FilaCompleta }) {
   const [fila, setFila] = useState(filaInicial)
   const [carregando, setCarregando] = useState(false)
-  const [mediuns, setMediuns] = useState<{ id: string; nomeExibicao: string; }[]>([])
   
-  // Estado do modal de encaminhar
+  // Modal de encaminhar
   const [modalEncaminharAberto, setModalEncaminharAberto] = useState(false)
   const [reservaParaEncaminhar, setReservaParaEncaminhar] = useState<string | null>(null)
   const [membroSelecionado, setMembroSelecionado] = useState("")
-
-  // Cambone (Registro)
-  const [meuMembroId, setMeuMembroId] = useState<string | null>(null)
-  const [texto, setTexto] = useState("")
-  const [orientacoes, setOrientacoes] = useState("")
-  const [tags, setTags] = useState<string[]>([])
-  const [tagInput, setTagInput] = useState("")
-  const [salvandoAtendimento, setSalvandoAtendimento] = useState(false)
 
   // Polling
   useEffect(() => {
@@ -44,30 +29,6 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
     }, 5000)
     return () => clearInterval(interval)
   }, [giraId])
-
-  // Carrega médiuns
-  useEffect(() => {
-    async function load() {
-      const supabase = createClient()
-      const { data: user } = await supabase.auth.getUser()
-      if (!user.user) return
-      
-      const { data: meuMembro } = await supabase.from("membros").select("id, terreiro_id").eq("user_id", user.user.id).single()
-      if (!meuMembro) return
-      setMeuMembroId(meuMembro.id)
-
-      const { data: membrosData } = await supabase.from("membros").select("id, nome").eq("terreiro_id", meuMembro.terreiro_id).eq("pode_incorporar", true).eq("ativo", true).order("nome")
-      const { data: vinculosData } = await supabase.from("membro_entidades").select("membro_id, entidade_id, entidades ( nome )")
-
-      const listaFormatada = (membrosData || []).map(m => {
-        const vinculo = vinculosData?.find(v => v.membro_id === m.id)
-        const entNome = vinculo?.entidades ? (Array.isArray(vinculo.entidades) ? vinculo.entidades[0]?.nome : (vinculo.entidades as any)?.nome) : null
-        return { id: m.id, nomeExibicao: entNome ? `${m.nome} (${entNome})` : m.nome }
-      })
-      setMediuns(listaFormatada)
-    }
-    load()
-  }, [])
 
   async function handleChamarSaguao(qtd: number) {
     setCarregando(true)
@@ -96,52 +57,18 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
     setCarregando(false)
   }
 
-  async function handleSalvarAtendimento() {
-    if (!fila.chamandoAgora) return
-    if (!texto.trim()) { toast.error("Escreva o que a entidade falou"); return }
-    setSalvandoAtendimento(true)
-
-    const supabase = createClient()
-    const agora = new Date().toISOString()
-    const entidadeId = fila.chamandoAgora.entidade_vinculada_id
-    const mediumId = fila.chamandoAgora.membro_atendente_id
-    const consulenteId = fila.chamandoAgora.consulente_id
-
-    if (!entidadeId || !mediumId || !consulenteId) {
-      toast.error("Erro: Faltam dados do médium ou consulente."); setSalvandoAtendimento(false); return
-    }
-
-    const { data: membroData } = await supabase.from("membros").select("terreiro_id").eq("id", meuMembroId).single()
-
-    const { error: erroAtendimento } = await supabase.from("atendimentos").insert({
-      terreiro_id: membroData?.terreiro_id,
-      consulente_id: consulenteId,
-      medium_id: mediumId,
-      entidade_id: entidadeId,
-      cambone_id: meuMembroId,
-      gira_id: giraId,
-      texto_atual: texto,
-      orientacoes_atual: orientacoes || null,
-      tags: tags.length > 0 ? tags : null,
-      concluido: true,
-      concluido_em: agora,
-    })
-
-    if (erroAtendimento) { toast.error("Erro no prontuário: " + erroAtendimento.message); setSalvandoAtendimento(false); return }
-
-    const { error: erroReserva } = await supabase.from("reservas").update({ status: "atendeu", atendido_em: agora, observacoes_fila: texto }).eq("id", fila.chamandoAgora.id)
-
-    if (erroReserva) { toast.error("Atendimento salvo, mas erro na reserva: " + erroReserva.message); setSalvandoAtendimento(false); return }
-
-    toast.success("Atendimento registrado! Congá liberado.")
-    setTexto(""); setOrientacoes(""); setTags([]); setTagInput("")
-    setSalvandoAtendimento(false)
-    
-    const nova = await buscarFilaDaGira(giraId)
-    if (nova.ok && nova.dados) setFila(nova.dados)
+  async function handlePular(id: string) {
+    if (!confirm("Pular chamada?")) return
+    setCarregando(true)
+    const res = await pularChamada(id, giraId)
+    if (res.ok) {
+      const nova = await buscarFilaDaGira(giraId)
+      if (nova.ok && nova.dados) setFila(nova.dados)
+    } else { toast.error(res.erro) }
+    setCarregando(false)
   }
 
-  const { chamandoAgora, saguao = [], proximos, gira } = fila
+  const { saguao, proximos, mediuns, gira } = fila
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -153,16 +80,24 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
         <Button variant="outline" asChild><Link href={`/giras/${giraId}`}><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Link></Button>
       </div>
 
-      {/* MODAL PARA ESCOLHER O MÉDIUM (Encaminhar) */}
+      {/* MODAL PARA ESCOLHER O MÉDIUM */}
       <Dialog open={modalEncaminharAberto} onOpenChange={setModalEncaminharAberto}>
         <DialogContent>
           <DialogHeader><DialogTitle>Encaminhar para qual médium?</DialogTitle></DialogHeader>
           <div className="space-y-4 pt-4">
             <Select value={membroSelecionado} onValueChange={setMembroSelecionado}>
               <SelectTrigger className="h-14 text-lg"><SelectValue placeholder="Selecione o médium" /></SelectTrigger>
-              <SelectContent>{mediuns.map(m => <SelectItem key={m.id} value={m.id} className="text-lg py-3">{m.nomeExibicao}</SelectItem>)}</SelectContent>
+              <SelectContent>
+                {mediuns.map(m => (
+                  <SelectItem key={m.id} value={m.id} className="text-lg py-3">
+                    {m.nome} {m.entidade_nome ? `(${m.entidade_nome})` : ""} {m.atendimento_atual ? "⚠️ Ocupado" : "✅ Livre"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
-            <Button onClick={confirmarEncaminhamento} disabled={!membroSelecionado || carregando} className="w-full h-12 bg-amber-600 hover:bg-amber-700 text-lg">Encaminhar</Button>
+            <Button onClick={confirmarEncaminhamento} disabled={!membroSelecionado || carregando} className="w-full h-12 bg-amber-600 hover:bg-amber-700 text-lg">
+              Confirmar Encaminhamento
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -170,24 +105,28 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
       <Tabs defaultValue="porta" className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-14">
           <TabsTrigger value="porta" className="text-base font-bold">📍 Porta / Saguão</TabsTrigger>
-          <TabsTrigger value="salão" className="text-base font-bold">🏠 Salão (Cambone)</TabsTrigger>
+          <TabsTrigger value="salão" className="text-base font-bold">🏠 Salão (Médiuns)</TabsTrigger>
         </TabsList>
         
         {/* ABA PORTEIRO */}
         <TabsContent value="porta" className="space-y-6 mt-6">
-          
           {saguao.length > 0 && (
             <Card className="border-2 border-amber-400 bg-amber-50/30">
               <CardHeader className="pb-3"><CardTitle className="text-amber-800 text-sm uppercase tracking-wide">Aguardando na Porta ({saguao.length})</CardTitle></CardHeader>
               <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {saguao.map((p: ItemFila) => (
+                {saguao.map((p) => (
                   <div key={p.id} className="flex items-center justify-between bg-white p-3 rounded-lg border shadow-sm">
                     <div>
                       <p className="font-bold text-lg"><span className="text-amber-600 font-mono mr-2">{String(p.numero).padStart(3, "0")}</span> {p.consulente_nome}</p>
                     </div>
-                    <Button size="sm" onClick={() => { setReservaParaEncaminhar(p.id); setModalEncaminharAberto(true) }} className="bg-amber-600 hover:bg-amber-700">
-                      <UserPlus className="h-4 w-4 mr-1" /> Chamar
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => handlePular(p.id)} className="text-red-500 hover:text-red-700 h-8 w-8 p-0">
+                        <X className="h-4 w-4" />
+                      </Button>
+                      <Button size="sm" onClick={() => { setReservaParaEncaminhar(p.id); setModalEncaminharAberto(true) }} className="bg-amber-600 hover:bg-amber-700 h-8">
+                        <UserPlus className="h-4 w-4 mr-1" /> Chamar
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </CardContent>
@@ -208,7 +147,7 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
               </div>
               
               <div className="max-h-[300px] overflow-y-auto divide-y border rounded-lg">
-                {proximos.length === 0 ? <p className="p-4 text-center text-muted-foreground">Fila vazia.</p> : proximos.map((p: ItemFila) => (
+                {proximos.length === 0 ? <p className="p-4 text-center text-muted-foreground">Fila vazia.</p> : proximos.map((p) => (
                   <div key={p.id} className="flex items-center gap-3 p-3">
                     <span className="font-mono text-lg font-bold text-muted-foreground w-12">{String(p.numero).padStart(3, "0")}</span>
                     <p className="font-medium flex-1 flex items-center gap-2">{p.consulente_nome} {p.prioridade && <Star className="h-3 w-3 text-amber-500 fill-amber-500" />}</p>
@@ -219,66 +158,57 @@ export function FilaAdminClient({ giraId, filaInicial }: { giraId: string; filaI
           </Card>
         </TabsContent>
 
-        {/* ABA CAMBONE */}
-        <TabsContent value="salão" className="space-y-6 mt-6">
-          {!chamandoAgora ? (
-            <Card className="border-dashed"><CardContent className="py-12 text-center text-muted-foreground">Ninguém no congá. Encaminhe alguém do saguão.</CardContent></Card>
-          ) : (
-            <Card className="border-2 border-green-500 shadow-lg">
-              <CardHeader className="bg-green-50 border-b pb-4">
-                <CardTitle className="text-green-800 flex items-center justify-between">
-                  <span>Registrando Atendimento</span>
-                  <span className="bg-green-600 text-white px-3 py-1 rounded-full text-base">{String(chamandoAgora.numero).padStart(3, "0")}</span>
-                </CardTitle>
-                
-                <div className="mt-4 space-y-2">
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-bold">Consulente</p>
-                    <p className="text-2xl font-bold text-green-900">{chamandoAgora.consulente_nome}</p>
+        {/* ABA SALÃO (MÉDIUNS) */}
+        <TabsContent value="salão" className="space-y-4 mt-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {mediuns.map((med) => {
+              const atendendo = med.atendimento_atual
+              return (
+                <Card 
+                  key={med.id} 
+                  className={`border-2 shadow-sm overflow-hidden flex flex-col ${
+                    atendendo ? 'border-green-500' : 'border-zinc-300'
+                  }`}
+                >
+                  {/* Faixa de Status no Topo */}
+                  <div className={`w-full text-center py-1 text-[10px] font-bold tracking-wider ${
+                    atendendo ? 'bg-green-500 text-white' : 'bg-zinc-200 text-zinc-600'
+                  }`}>
+                    {atendendo ? "ATENDENDO" : "LIVRE"}
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-bold">Médium no Congá</p>
-                    <p className="text-2xl font-bold text-green-700 flex items-center gap-2"><User className="h-5 w-5" /> {chamandoAgora.membro_nome}</p>
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent className="space-y-5 pt-6">
-                <div>
-                  <Label className="text-base font-medium">O que a entidade falou <span className="text-red-500">*</span></Label>
-                  <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} placeholder="Digite ou use o microfone 🎤..." className="text-base resize-none mt-1.5" />
-                </div>
 
-                <div>
-                  <Label className="text-base font-medium">Recomendações</Label>
-                  <Textarea value={orientacoes} onChange={(e) => setOrientacoes(e.target.value)} rows={3} placeholder="Ex: comprar vela branca..." className="text-base resize-none mt-1.5" />
-                </div>
-
-                <div>
-                  <Label className="text-base font-medium">Tags</Label>
-                  <div className="flex gap-2 mt-1.5">
-                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} placeholder="Digite e aperte Enter" className="h-11 text-base" onKeyDown={(e) => {
-                      if (e.key === "Enter") { e.preventDefault(); const t = tagInput.trim().toLowerCase(); if (t && !tags.includes(t)) setTags([...tags, t]); setTagInput("") }
-                    }} />
-                    <Button type="button" variant="outline" onClick={() => { const t = tagInput.trim().toLowerCase(); if (t && !tags.includes(t)) setTags([...tags, t]); setTagInput("") }} disabled={!tagInput.trim()} className="h-11">Adicionar</Button>
-                  </div>
-                  {tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-3">
-                      {tags.map((t) => (
-                        <Badge key={t} variant="secondary" className="gap-1 py-1 px-2">{t}<button type="button" onClick={() => setTags(tags.filter(tag => tag !== t))} className="hover:bg-black/10 rounded-full p-0.5"><X className="h-3 w-3" /></button></Badge>
-                      ))}
+                  <CardContent className="p-3 flex flex-col flex-1 h-full">
+                    <div>
+                      <span className="font-bold text-sm leading-tight truncate block mb-0.5">{med.nome}</span>
+                      {med.entidade_nome && (
+                        <span className="text-[10px] text-amber-700 truncate block leading-tight">
+                          {med.entidade_nome}
+                        </span>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className="pt-4 border-t">
-                  <Button onClick={handleSalvarAtendimento} disabled={salvandoAtendimento || !texto.trim()} className="w-full bg-green-600 hover:bg-green-700 h-16 text-xl font-bold shadow-md">
-                    {salvandoAtendimento ? <Loader2 className="animate-spin mr-2 h-6 w-6" /> : <CheckCircle2 className="mr-2 h-6 w-6" />} Salvar e Liberar Congá
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                    {atendendo ? (
+                      <div className="mt-3 pt-2 border-t border-green-200">
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-black text-green-700 font-mono leading-none">{String(atendendo.numero).padStart(3, "0")}</span>
+                          <span className="text-xs font-semibold leading-tight truncate">{atendendo.consulente_nome.split(' ')[0]}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2 flex-1 flex items-center justify-center">
+                        <span className="text-2xl font-black text-zinc-200 uppercase tracking-widest rotate-[-10deg]">
+                          Livre
+                        </span>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+            })}
+            {mediuns.length === 0 && (
+              <p className="col-span-full text-center text-muted-foreground py-10">Nenhum médium cadastrado para incorporar neste terreiro.</p>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
     </div>
