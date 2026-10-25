@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Play, Edit, Image as ImageIcon } from "lucide-react"
+import { ArrowLeft, Play, Image as ImageIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GiraStatsClient } from "./client"
+import { BotaoEditarGira } from "./client-edit" // 🆕 Importa o botão de edição
 
 export default async function GiraDetalhesPage({
   params,
@@ -21,6 +22,7 @@ export default async function GiraDetalhesPage({
 
   if (!user) redirect("/login")
 
+  // 1. Busca os dados da gira
   const { data: gira } = await supabase
     .from("giras")
     .select(`*, orixas ( nome )`)
@@ -29,6 +31,14 @@ export default async function GiraDetalhesPage({
 
   if (!gira) redirect("/giras")
 
+  // 2. Busca os orixás para o formulário de edição
+  const { data: orixas } = await supabase
+    .from("orixas")
+    .select("id, nome")
+    .eq("ativo", true)
+    .order("nome")
+
+  // 3. Busca detalhes para as estatísticas
   const { data: reservas } = await supabase
     .from("reservas")
     .select(`
@@ -41,6 +51,7 @@ export default async function GiraDetalhesPage({
   const reservasFeitas = reservas?.filter(r => r.status === "confirmada") || []
   const atendidos = reservas?.filter(r => r.status === "atendeu") || []
 
+  // 4. Busca médiuns
   const { data: mediuns } = await supabase
     .from("membros")
     .select("id, nome")
@@ -49,12 +60,14 @@ export default async function GiraDetalhesPage({
     .eq("ativo", true)
     .order("nome")
 
+  // Formata data
   const dataFormatada = new Date(gira.data + "T12:00:00").toLocaleDateString("pt-BR", {
     weekday: "long", day: "2-digit", month: "long", year: "numeric",
   })
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
+      {/* CABEÇALHO */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           <Button variant="outline" size="icon" asChild>
@@ -72,13 +85,14 @@ export default async function GiraDetalhesPage({
               <Link href={`/fila/${gira.id}`}><Play className="mr-2 h-4 w-4" /> Iniciar Fila</Link>
             </Button>
           )}
-          <Button variant="outline" asChild>
-            <Link href={`/giras/${gira.id}/editar`}><Edit className="mr-2 h-4 w-4" /> Editar</Link>
-          </Button>
+          
+          {/* 🆕 Botão de Editar (Modal) */}
+          <BotaoEditarGira gira={gira} orixas={orixas || []} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* COLUNA ESQUERDA: IMAGEM E INFORMAÇÕES BÁSICAS */}
         <div className="md:col-span-1 space-y-6">
           <Card className="overflow-hidden">
             <div className="aspect-square bg-muted flex items-center justify-center relative">
@@ -105,7 +119,10 @@ export default async function GiraDetalhesPage({
           </Card>
         </div>
 
+        {/* COLUNA DIREITA: PAINEL E DETALHES */}
         <div className="md:col-span-2 space-y-6">
+          
+          {/* PAINEL DE ESTATÍSTICAS INTERATIVO */}
           <GiraStatsClient
             totalReservas={reservasFeitas.length}
             totalAtendidos={atendidos.length}
@@ -115,6 +132,7 @@ export default async function GiraDetalhesPage({
             atendidos={atendidos as any}
           />
 
+          {/* DETALHES DA GIRA */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
