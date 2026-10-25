@@ -1,9 +1,12 @@
 import { createClient } from "@/lib/supabase/server"
-import { notFound } from "next/navigation"
-import { DetalhesGira } from "@/components/giras/detalhes-gira"
-import { um } from "@/lib/supabase/normalizar"
+import { redirect } from "next/navigation"
+import Link from "next/link"
+import { ArrowLeft, CalendarDays, Clock, MapPin, Users, Play, Edit, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-export default async function GiraDetalhePage({
+export default async function GiraDetalhesPage({
   params,
 }: {
   params: Promise<{ id: string }>
@@ -11,114 +14,119 @@ export default async function GiraDetalhePage({
   const { id } = await params
   const supabase = await createClient()
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) redirect("/login")
+
+  // Busca a gira
   const { data: gira } = await supabase
     .from("giras")
     .select(`
-      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
-      capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
-      linhas_dedicadas,
-      orixas:orixa_id (id, nome, imagem_url)
+      *,
+      orixas ( nome )
     `)
     .eq("id", id)
     .single()
 
   if (!gira) {
-    notFound()
+    redirect("/giras")
   }
 
-  const { data: escalados } = await supabase
-    .from("gira_membros")
-    .select(`
-      id, funcao, status,
-      membros:membro_id (id, nome, sexo, email, telefone, pode_incorporar, pode_cambonear)
-    `)
-    .eq("gira_id", id)
-    .order("created_at", { ascending: true })
-
-  const { data: todosMembros } = await supabase
-    .from("membros")
-    .select("id, nome, sexo, pode_incorporar, pode_cambonear, is_admin")
-    .eq("ativo", true)
-    .order("nome", { ascending: true })
-
-  const { data: orixas } = await supabase
-    .from("orixas")
-    .select("id, nome")
-    .eq("ativo", true)
-    .order("nome", { ascending: true })
-
-  const { data: reservas } = await supabase
+  // Busca total de reservas confirmadas (pra saber se tem gente na fila)
+  const { count: totalReservas } = await supabase
     .from("reservas")
-    .select(`
-      id, numero, horario, status, observacoes,
-      consulentes:consulente_id (id, nome, sexo, telefone, email, prioridade, motivo_prioridade, consentimento_nivel)
-    `)
-    .eq("gira_id", id)
-    .order("numero", { ascending: true })
+    .select("*", { count: "exact", head: true })
+    .eq("gira_id", gira.id)
+    .eq("status", "confirmada")
 
-  const { data: todosConsulentes } = await supabase
-    .from("consulentes")
-    .select("id, nome, sexo, telefone, email, prioridade, motivo_prioridade, consentimento_nivel")
-    .eq("ativo", true)
-    .order("nome", { ascending: true })
-
-  const { data: atendimentos } = await supabase
-    .from("atendimentos")
-    .select(`
-      id, data_hora, texto_atual, orientacoes_atual, tags, concluido, concluido_em,
-      consulente:consulente_id (id, nome),
-      medium:medium_id (id, nome),
-      entidade:entidade_id (id, nome, linha),
-      cambone:cambone_id (id, nome)
-    `)
-    .eq("gira_id", id)
-    .order("data_hora", { ascending: false })
-
-  const { data: entidades } = await supabase
-    .from("entidades")
-    .select("id, nome, linha")
-    .eq("ativo", true)
-    .order("nome", { ascending: true })
-
-  const { data: membroEntidades } = await supabase
-    .from("membro_entidades")
-    .select("membro_id, entidade_id")
-
-  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
-  const giraNormalizada = {
-    ...gira,
-    orixas: um(gira.orixas),
-  }
-
-  const escaladosNormalizados = (escalados ?? []).map((e) => ({
-    ...e,
-    membros: um(e.membros),
-  }))
-
-  const reservasNormalizadas = (reservas ?? []).map((r) => ({
-    ...r,
-    consulentes: um(r.consulentes),
-  }))
-
-  const atendimentosNormalizados = (atendimentos ?? []).map((a) => ({
-    ...a,
-    consulente: um(a.consulente),
-    medium: um(a.medium),
-    entidade: um(a.entidade),
-    cambone: um(a.cambone),
-  }))
+  // Formata data
+  const dataFormatada = new Date(gira.data + "T12:00:00").toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  })
 
   return (
-    <DetalhesGira
-      gira={giraNormalizada}
-      escaladosIniciais={escaladosNormalizados}
-      todosMembros={todosMembros ?? []}
-      orixas={orixas ?? []}
-      reservasIniciais={reservasNormalizadas}
-      todosConsulentes={todosConsulentes ?? []}
-      atendimentosIniciais={atendimentosNormalizados}
-      todasEntidades={entidades ?? []}
-      membroEntidades={membroEntidades ?? []}
-    />
+    <div className="space-y-6 max-w-4xl mx-auto">
+      {/* CABEÇALHO */}
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/giras">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold">{gira.titulo}</h1>
+            <p className="text-sm text-muted-foreground">Detalhes da gira</p>
+          </div>
+        </div>
+
+        {/* BOTÕES DE AÇÃO */}
+        <div className="flex items-center gap-2">
+          {/* 🆕 BOTÃO INICIAR FILA */}
+          {gira.status === "aberta" && (
+            <Button asChild className="bg-amber-600 hover:bg-amber-700">
+              <Link href={`/fila/${gira.id}`}>
+                <Play className="mr-2 h-4 w-4" /> Iniciar Fila
+              </Link>
+            </Button>
+          )}
+
+          <Button variant="outline" asChild>
+            <Link href={`/giras/${gira.id}/editar`}>
+              <Edit className="mr-2 h-4 w-4" /> Editar
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* CARD DE INFORMAÇÕES */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            Informações
+            <Badge variant={gira.status === "aberta" ? "default" : "secondary"}>
+              {gira.status.toUpperCase()}
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex items-center gap-2 text-sm">
+              <CalendarDays className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">Data:</span> {dataFormatada}
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">Horário:</span> {gira.hora_inicio.substring(0, 5)}
+              {gira.hora_fim && ` às ${gira.hora_fim.substring(0, 5)}`}
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">Local:</span> {gira.local || "Não informado"}
+            </div>
+
+            <div className="flex items-center gap-2 text-sm">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium">Reservas:</span> {totalReservas || 0}
+              {gira.capacidade_atendimentos && ` / ${gira.capacidade_atendimentos}`}
+            </div>
+          </div>
+
+          {gira.observacoes && (
+            <div className="border-t pt-4">
+              <p className="text-sm font-medium mb-1">Observações:</p>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">{gira.observacoes}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }

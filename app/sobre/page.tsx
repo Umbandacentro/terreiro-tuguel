@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
+import { buscarLogoPublico } from "@/lib/actions/terreiro"
 import { ArrowLeft, Flame } from "lucide-react"
 
 export const metadata = {
@@ -9,27 +10,15 @@ export const metadata = {
 export default async function SobrePage() {
   const supabase = await createClient()
 
+  // Busca a história
   const { data: sobre } = await supabase
     .from("sobre_terreiro")
     .select("titulo, historia, imagem_url, atualizado_em")
-    .maybeSingle()
-
-  const { data: terreiro } = await supabase
-    .from("terreiros")
-    .select("id")
     .limit(1)
     .maybeSingle()
 
-  let logoUrl: string | null = null
-  if (terreiro) {
-    const { data: config } = await supabase
-      .from("configuracoes_terreiro")
-      .select("logo_url")
-      .eq("terreiro_id", terreiro.id)
-      .maybeSingle()
-
-    logoUrl = config?.logo_url ?? null
-  }
+  // Usa a action que ignora o RLS para buscar o logo
+  const logoUrl = await buscarLogoPublico()
 
   const temConteudo = !!(sobre?.historia || sobre?.titulo || sobre?.imagem_url)
 
@@ -62,7 +51,7 @@ export default async function SobrePage() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-8">
-        {!temConteudo && !logoUrl ? (
+        {!temConteudo ? (
           <div className="rounded-lg border bg-card p-12 text-center space-y-3">
             <p className="text-4xl">🌿</p>
             <h1 className="text-xl font-semibold text-amber-800">
@@ -75,18 +64,7 @@ export default async function SobrePage() {
           </div>
         ) : (
           <article className="space-y-6">
-            {/* 🆕 Logo GRANDE em destaque */}
-            {logoUrl && (
-              <div className="flex justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={logoUrl}
-                  alt="Logo da casa"
-                  className="h-32 w-32 object-contain drop-shadow-md"
-                />
-              </div>
-            )}
-
+            {/* Imagem de destaque (se tiver) */}
             {sobre?.imagem_url && (
               <div className="w-full rounded-lg overflow-hidden bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

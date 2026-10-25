@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
-import { Toaster } from "@/components/ui/sonner"
-import { RegistrarSW } from "@/components/pwa/registrar-sw"
-import { AvisoPopup } from "@/components/avisos/aviso-popup"
-import { ErrorBoundary } from "@/components/error-boundary"
+// import { Toaster } from "@/components/ui/sonner"
+// import { RegistrarSW } from "@/components/pwa/registrar-sw"
+// import { AvisoPopup } from "@/components/avisos/aviso-popup"
+// import { ErrorBoundary } from "@/components/error-boundary"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -66,11 +66,14 @@ export default function RootLayout({
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${inter.className} bg-amber-50`} suppressHydrationWarning>
         {children}
-        <Toaster position="top-center" richColors />
-        <RegistrarSW />
-        <ErrorBoundary>
-          <AvisoPopup />
-        </ErrorBoundary>
+        {/* 
+          Componentes desativados temporariamente para teste:
+          <Toaster position="top-center" richColors />
+          <RegistrarSW />
+          <ErrorBoundary>
+            <AvisoPopup />
+          </ErrorBoundary> 
+        */}
       </body>
     </html>
   )

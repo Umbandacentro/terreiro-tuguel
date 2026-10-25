@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ListaGirasPublica } from "@/components/publico/lista-giras-publica"
 import { um } from "@/lib/supabase/normalizar"
 import { Flame } from "lucide-react"
+import { buscarLogoPublico } from "@/lib/actions/terreiro"
 
 export default async function Home() {
   const supabase = await createClient()
@@ -33,24 +34,7 @@ export default async function Home() {
   }
 
   const hoje = new Date().toISOString().split("T")[0]
-
-  // 🆕 Busca logo público
-  const { data: terreiro } = await supabase
-    .from("terreiros")
-    .select("id")
-    .limit(1)
-    .maybeSingle()
-
-  let logoUrl: string | null = null
-  if (terreiro) {
-    const { data: config } = await supabase
-      .from("configuracoes_terreiro")
-      .select("logo_url")
-      .eq("terreiro_id", terreiro.id)
-      .maybeSingle()
-
-    logoUrl = config?.logo_url ?? null
-  }
+  const logoUrl = await buscarLogoPublico()
 
   const { data: girasAbertas } = await supabase
     .from("giras")
@@ -86,40 +70,53 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 pt-3 pb-4 space-y-3">
-        {/* 🆕 Logo + Título */}
-        <div className="flex flex-col items-center gap-2 pt-2">
-          {logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoUrl}
-              alt="Logo do terreiro"
-              className="h-20 w-20 object-contain"
-            />
-          )}
-          <h1 className="text-2xl font-bold leading-tight">Terreiro</h1>
+      <div className="max-w-5xl mx-auto px-4 pt-3 pb-4 space-y-4">
+        
+        {/* 🆕 Header: Esquerda (Logo+Nome) e Direita (Botão) */}
+        <div className="flex items-center justify-between gap-2 pb-1">
+          
+          {/* Lado Esquerdo */}
+          <div className="flex items-center gap-2 min-w-0">
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt="Logo do terreiro"
+                className="h-8 w-8 sm:h-10 sm:w-10 object-contain drop-shadow-sm shrink-0"
+              />
+            )}
+            <h1 className="text-lg sm:text-2xl font-bold leading-tight text-zinc-900 truncate">
+              Terreiro Só Toyota
+            </h1>
+          </div>
+
+          {/* Lado Direito (Botão) */}
+          <Link
+            href="/sobre"
+            className="group flex items-center justify-center gap-1.5 rounded-full border border-amber-300 bg-amber-50/50 px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-amber-900 shadow-sm transition-all hover:border-amber-500 hover:bg-amber-100 hover:scale-105 shrink-0"
+          >
+            {logoUrl ? (
+              <img src={logoUrl} alt="Logo" className="h-4 w-4 sm:h-5 sm:w-5 rounded-full object-cover bg-white border border-amber-200" />
+            ) : (
+              <div className="rounded-full bg-amber-500 p-0.5 sm:p-1"><Flame className="h-3 w-3 text-white" /></div>
+            )}
+            
+            <span>Conheça a Casa</span>
+            
+            {logoUrl ? (
+              <img src={logoUrl} alt="Logo" className="h-4 w-4 sm:h-5 sm:w-5 rounded-full object-cover bg-white border border-amber-200 group-hover:rotate-12 transition-transform" />
+            ) : (
+              <div className="rounded-full bg-amber-500 p-0.5 sm:p-1"><Flame className="h-3 w-3 text-white" /></div>
+            )}
+          </Link>
         </div>
 
-        {/* Botão grande "Conheça a Casa" */}
-        <Link
-          href="/sobre"
-          className="group flex items-center justify-center gap-3 mx-auto max-w-md rounded-xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-amber-100/50 px-5 py-3 text-base font-semibold text-amber-900 shadow-sm transition-all hover:border-amber-500 hover:shadow-md hover:scale-[1.02]"
-        >
-          <div className="rounded-full bg-amber-500 p-2 shadow-sm group-hover:bg-amber-600 transition-colors">
-            <Flame className="h-5 w-5 text-white" />
-          </div>
-          <span>Conheça a Casa</span>
-          <span className="text-amber-600 group-hover:translate-x-1 transition-transform">
-            →
-          </span>
-        </Link>
-
+        {/* Lista de Giras */}
         <ListaGirasPublica
           girasAbertasIniciais={girasAbertasNormalizadas}
           girasPassadasIniciais={girasPassadasNormalizadas}
         />
 
-        <div className="text-center text-xs text-muted-foreground pt-3">
+        <div className="text-center text-xs text-muted-foreground pt-2">
           <a href="/login" className="hover:underline">
             Já tem cadastro? Faça login
           </a>
