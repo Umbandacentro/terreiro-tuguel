@@ -2,16 +2,21 @@ import { type NextRequest, NextResponse } from "next/server"
 import { updateSession } from "@/lib/supabase/middleware"
 
 export async function proxy(request: NextRequest) {
-  const { supabaseResponse, user } = await updateSession(request)
-
   const { pathname } = request.nextUrl
 
-  // Rotas totalmente públicas (sem login)
+  // 🆕 MÁGICA AQUI: Se for a tela da TV (/painel), deixa passar sem nem checar login
+  if (pathname.startsWith("/painel")) {
+    return NextResponse.next()
+  }
+
+  const { supabaseResponse, user } = await updateSession(request)
+
   const publicRoutes = [
     "/",
     "/login",
     "/auth",
     "/gira",
+    "/fila",
     "/esqueci-senha",
     "/ajuda",
     "/ajuda/consulente",
@@ -19,20 +24,18 @@ export async function proxy(request: NextRequest) {
     "/sobre",
     "/cadastro",
   ]
+  
   const isPublic = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   )
 
-  // Bloqueia rotas não-públicas se não logado
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    // Guarda pra onde o usuário queria ir (volta depois do login)
     url.searchParams.set("next", pathname)
     return NextResponse.redirect(url)
   }
 
-  // Se logado e tenta ir pra /login, redireciona pra home
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone()
     url.pathname = "/"
