@@ -6,7 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/client"
 import { buscarCEP, formatarCEP } from "@/lib/cep"
-import { redefinirSenhaMembro } from "@/lib/actions/membros" // 🆕 Import novo
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -32,8 +31,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { Loader2, Search, HelpCircle, KeyRound, Eye, EyeOff } from "lucide-react" // 🆕 Ícones novos
-import { toast } from "sonner" // 🆕 Para as notificações
+import { Loader2, Search, HelpCircle } from "lucide-react"
 import type { Membro } from "./lista-membros"
 
 const schema = z.object({
@@ -56,6 +54,14 @@ const schema = z.object({
   is_admin: z.boolean(),
   ativo: z.boolean(),
   tambem_consulente: z.boolean(),
+  senha: z.string().optional(),
+}).refine((data) => {
+  // A validação da senha só é aplicada se ela for preenchida (que será obrigatória no cadastro novo)
+  if (!data.senha) return true
+  return data.senha.length >= 6 && /[a-zA-Z]/.test(data.senha) && /[0-9]/.test(data.senha)
+}, {
+  message: "A senha precisa ter 6+ caracteres, 1 letra e 1 número",
+  path: ["senha"]
 })
 
 type FormData = z.infer<typeof schema>
@@ -112,11 +118,6 @@ export function FormMembro({
   const [entidadesSelecionadas, setEntidadesSelecionadas] = useState<string[]>([])
   const [carregandoEntidades, setCarregandoEntidades] = useState(false)
 
-  // 🆕 Estados para a troca de senha
-  const [novaSenha, setNovaSenha] = useState("")
-  const [mostrarSenha, setMostrarSenha] = useState(false)
-  const [redefinindo, setRedefinindo] = useState(false)
-
   const editando = !!membroParaEditar
 
   const {
@@ -145,6 +146,7 @@ export function FormMembro({
       is_admin: false,
       ativo: true,
       tambem_consulente: true,
+      senha: "",
     },
   })
 
@@ -227,10 +229,8 @@ export function FormMembro({
         is_admin: membroParaEditar.is_admin,
         ativo: membroParaEditar.ativo,
         tambem_consulente: true,
+        senha: "",
       })
-      // 🆕 Limpa a senha ao abrir
-      setNovaSenha("")
-      setMostrarSenha(false)
     } else if (aberto && !membroParaEditar) {
       reset({
         nome: "",
@@ -249,8 +249,8 @@ export function FormMembro({
         is_admin: false,
         ativo: true,
         tambem_consulente: true,
+        senha: "",
       })
-      setNovaSenha("")
     }
   }, [aberto, membroParaEditar, reset])
 
@@ -386,9 +386,39 @@ export function FormMembro({
       return
     }
 
+    // 🆕 CRIA O LOGIN NO SUPABASE SE FOR UM NOVO MEMBRO
+    let userIdCriado = null
+    if (!editando) {
+      if (!data.senha || data.senha.length < 6) {
+        setErro("Você precisa definir uma senha inicial válida.")
+        setSalvando(false)
+        return
+      }
+
+      const resApi = await fetch("/api/admin/criar-usuario", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome: data.nome, email: data.email, senha: data.senha })
+      })
+
+      const resJson = await resApi.json()
+
+      if (!resJson.ok) {
+        setErro("Erro ao criar login: " + resJson.erro)
+        setSalvando(false)
+        return
+      }
+
+      userIdCriado = resJson.user_id
+
+      // Alerta o admin sobre a senha
+      alert(`Login criado!\n\nE-mail: ${data.email}\nSenha: ${data.senha}\n\nO membro pode trocar a senha no primeiro acesso (no Meu Perfil).`)
+    }
+
     const payload = {
       nome: data.nome,
       email: data.email,
+      user_id: userIdCriado, // 🆕 Adiciona o ID do login
       sexo: data.sexo,
       telefone: data.telefone || null,
       cep: data.cep || null,
@@ -520,32 +550,10 @@ export function FormMembro({
     onSalvo(membroSalvo, editando)
   }
 
-  // 🆕 Função para redefinir a senha do membro
-  async function handleRedefinirSenha() {
-    if (!membroParaEditar) return
-    if (novaSenha.length < 6 || !/[a-zA-Z]/.test(novaSenha) || !/[0-9]/.test(novaSenha)) {
-      toast.error("A senha precisa ter 6+ caracteres, 1 letra e 1 número")
-      return
-    }
-
-    setRedefinindo(true)
-    const res = await redefinirSenhaMembro(membroParaEditar.id, novaSenha)
-    setRedefinindo(false)
-
-    if (res.ok) {
-      toast.success(res.mensagem || "Senha redefinida com sucesso!")
-      setNovaSenha("")
-      setMostrarSenha(false)
-    } else {
-      toast.error(res.erro || "Erro ao redefinir senha")
-    }
-  }
-
   function handleFechar() {
     reset()
     setErro(null)
     setEntidadesSelecionadas([])
-    setNovaSenha("")
     onFechar()
   }
 
@@ -586,6 +594,26 @@ export function FormMembro({
                 autoComplete="email"
               />
             </Campo>
+
+            {/* 🆕 Campo de Senha Inicial */}
+            {!editando && (
+              <Campo 
+                label="Senha Inicial" 
+                htmlFor="senha" 
+                dica="O membro usará esta senha no primeiro login."
+                erro={errors.senha?.message}
+                obrigatorio
+              >
+                <Input
+                  id="senha"
+                  type="password"
+                  {...register("senha")}
+                  className="h-11 text-base"
+                  placeholder="Ex: terreiro2026"
+                  autoComplete="new-password"
+                />
+              </Campo>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Campo label="Telefone" htmlFor="telefone">
@@ -875,62 +903,6 @@ export function FormMembro({
               />
             </div>
           </div>
-
-          {/* 🆕 REDEFINIR SENHA (Só na edição) */}
-          {editando && (
-            <div className="border-t pt-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-amber-700" />
-                <h3 className="text-sm font-semibold">Redefinir senha do membro</h3>
-              </div>
-
-              <Campo
-                label="Nova senha"
-                htmlFor="nova-senha-membro"
-                dica="Mínimo 6 caracteres, com 1 letra e 1 número"
-              >
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <Input
-                      id="nova-senha-membro"
-                      type={mostrarSenha ? "text" : "password"}
-                      value={novaSenha}
-                      onChange={(e) => setNovaSenha(e.target.value)}
-                      placeholder="Ex: terreiro2026"
-                      className="h-11 text-base pr-12"
-                      autoComplete="new-password"
-                      disabled={redefinindo}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setMostrarSenha(!mostrarSenha)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
-                      tabIndex={-1}
-                    >
-                      {mostrarSenha ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleRedefinirSenha}
-                    disabled={!novaSenha || redefinindo}
-                    className="h-11 shrink-0"
-                  >
-                    {redefinindo ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      "Redefinir"
-                    )}
-                  </Button>
-                </div>
-              </Campo>
-            </div>
-          )}
 
           {erro && (
             <div className="rounded-lg bg-red-50 dark:bg-red-950 p-3 text-sm text-red-800 dark:text-red-200">
