@@ -4,14 +4,11 @@ import { useState, useEffect } from "react"
 import { buscarFilaDaGira, type FilaCompleta } from "@/lib/actions/fila"
 import { Flame, Star } from "lucide-react"
 
-export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaInicial: FilaCompleta }) {
+export function PainelTVClient({ giraId, filaInicial, logoUrl }: { giraId: string; filaInicial: FilaCompleta; logoUrl: string | null }) {
   const [fila, setFila] = useState(filaInicial)
   const [horaAtual, setHoraAtual] = useState("")
-  
-  // 🆕 Estado para o carrossel da TV
   const [indexAtual, setIndexAtual] = useState(0)
 
-  // Relógio
   useEffect(() => {
     const timer = setInterval(() => {
       setHoraAtual(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
@@ -19,7 +16,6 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
     return () => clearInterval(timer)
   }, [])
 
-  // Polling TV
   useEffect(() => {
     const interval = setInterval(async () => {
       const res = await buscarFilaDaGira(giraId)
@@ -28,7 +24,6 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
     return () => clearInterval(interval)
   }, [giraId])
 
-  // 🆕 Carrossel: a cada 6 segundos, passa para o próximo da lista
   useEffect(() => {
     if (!fila.atendendoAgora || fila.atendendoAgora.length <= 1) {
       setIndexAtual(0)
@@ -41,7 +36,6 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
   }, [fila.atendendoAgora])
 
   const { atendendoAgora, saguao, gira } = fila
-  // 🆕 Pega o consulente que está sendo exibido no momento (seja o único ou o do carrossel)
   const consulenteAtual = atendendoAgora && atendendoAgora.length > 0 ? atendendoAgora[indexAtual] : null
 
   return (
@@ -50,8 +44,13 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
       {/* HEADER */}
       <header className="flex items-center justify-between p-6 border-b border-zinc-800 bg-zinc-900/50">
         <div className="flex items-center gap-4">
-          <div className="bg-amber-500 p-3 rounded-full">
-            <Flame className="h-8 w-8 text-white" />
+          {/* 🆕 Logo no lugar da chama */}
+          <div className="bg-amber-500 p-2 rounded-full overflow-hidden h-16 w-16 flex items-center justify-center border-2 border-amber-400">
+            {logoUrl ? (
+              <img src={logoUrl} alt="Logo" className="h-full w-full object-contain" />
+            ) : (
+              <Flame className="h-8 w-8 text-white" />
+            )}
           </div>
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-amber-500">TERREIRO SÓ TOYOTA</h1>
@@ -81,7 +80,6 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
               Médium: <span className="text-zinc-300">{consulenteAtual.membro_nome || "Não informado"}</span>
             </p>
             
-            {/* Bolinhas indicando que tem mais gente na fila da TV */}
             {atendendoAgora.length > 1 && (
               <div className="flex justify-center gap-2 mt-12">
                 {atendendoAgora.map((_, i) => (

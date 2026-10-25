@@ -1,11 +1,16 @@
 import { buscarFilaDaGira } from "@/lib/actions/fila"
+import { buscarLogoPublico } from "@/lib/actions/terreiro" // 🆕 Import
 import { PainelTVClient } from "./client"
 
 export const dynamic = "force-dynamic"
 
 export default async function FilaPublicaPage({ params }: { params: Promise<{ gira_id: string }> }) {
   const { gira_id } = await params
-  const resposta = await buscarFilaDaGira(gira_id)
+  
+  const [resposta, logoUrl] = await Promise.all([
+    buscarFilaDaGira(gira_id),
+    buscarLogoPublico() // 🆕 Busca o logo em paralelo
+  ])
 
   if (!resposta.ok || !resposta.dados) {
     return (
@@ -15,5 +20,5 @@ export default async function FilaPublicaPage({ params }: { params: Promise<{ gi
     )
   }
 
-  return <PainelTVClient giraId={gira_id} filaInicial={resposta.dados} />
+  return <PainelTVClient giraId={gira_id} filaInicial={resposta.dados} logoUrl={logoUrl} />
 }
