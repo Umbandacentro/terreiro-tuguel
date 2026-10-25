@@ -7,8 +7,11 @@ import { Flame, Star } from "lucide-react"
 export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaInicial: FilaCompleta }) {
   const [fila, setFila] = useState(filaInicial)
   const [horaAtual, setHoraAtual] = useState("")
+  
+  // 🆕 Estado para o carrossel da TV
+  const [indexAtual, setIndexAtual] = useState(0)
 
-  // Relógio da TV
+  // Relógio
   useEffect(() => {
     const timer = setInterval(() => {
       setHoraAtual(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
@@ -16,7 +19,7 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
     return () => clearInterval(timer)
   }, [])
 
-  // Polling: Atualiza a fila a cada 3 segundos
+  // Polling TV
   useEffect(() => {
     const interval = setInterval(async () => {
       const res = await buscarFilaDaGira(giraId)
@@ -25,7 +28,21 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
     return () => clearInterval(interval)
   }, [giraId])
 
-  const { chamandoAgora, saguao, gira } = fila
+  // 🆕 Carrossel: a cada 6 segundos, passa para o próximo da lista
+  useEffect(() => {
+    if (!fila.atendendoAgora || fila.atendendoAgora.length <= 1) {
+      setIndexAtual(0)
+      return
+    }
+    const timer = setInterval(() => {
+      setIndexAtual((prev) => (prev + 1) % fila.atendendoAgora.length)
+    }, 6000)
+    return () => clearInterval(timer)
+  }, [fila.atendendoAgora])
+
+  const { atendendoAgora, saguao, gira } = fila
+  // 🆕 Pega o consulente que está sendo exibido no momento (seja o único ou o do carrossel)
+  const consulenteAtual = atendendoAgora && atendendoAgora.length > 0 ? atendendoAgora[indexAtual] : null
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white flex flex-col font-sans overflow-hidden">
@@ -46,23 +63,32 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
         </div>
       </header>
 
-      {/* CONTEÚDO PRINCIPAL */}
+      {/* CONTEÚDO CENTRAL */}
       <main className="flex-1 flex flex-col items-center justify-center p-8 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-900/20 via-zinc-950 to-zinc-950">
-        {chamandoAgora ? (
-          <div className="text-center animate-in zoom-in duration-500 fade-in slide-in-from-bottom-8">
+        {consulenteAtual ? (
+          <div key={consulenteAtual.id} className="text-center animate-in zoom-in duration-500 fade-in slide-in-from-bottom-8">
             <p className="text-3xl text-amber-500 font-semibold tracking-widest uppercase mb-4 animate-pulse">
               Chamando agora
             </p>
             <div className="text-[12rem] leading-none font-black text-white drop-shadow-[0_0_30px_rgba(245,158,11,0.5)]">
-              {String(chamandoAgora.numero).padStart(3, "0")}
+              {String(consulenteAtual.numero).padStart(3, "0")}
             </div>
             <div className="text-5xl font-bold mt-6 flex items-center justify-center gap-4 text-zinc-100">
-              {chamandoAgora.consulente_nome.split(' ')[0]}
-              {chamandoAgora.prioridade && <Star className="h-10 w-10 text-amber-500 fill-amber-500" />}
+              {consulenteAtual.consulente_nome.split(' ')[0]}
+              {consulenteAtual.prioridade && <Star className="h-10 w-10 text-amber-500 fill-amber-500" />}
             </div>
             <p className="text-xl text-zinc-500 mt-8">
-              Médium: <span className="text-zinc-300">{chamandoAgora.membro_nome || "Não informado"}</span>
+              Médium: <span className="text-zinc-300">{consulenteAtual.membro_nome || "Não informado"}</span>
             </p>
+            
+            {/* Bolinhas indicando que tem mais gente na fila da TV */}
+            {atendendoAgora.length > 1 && (
+              <div className="flex justify-center gap-2 mt-12">
+                {atendendoAgora.map((_, i) => (
+                  <div key={i} className={`h-2 w-2 rounded-full ${i === indexAtual ? 'bg-amber-500' : 'bg-zinc-800'}`} />
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center">
@@ -72,18 +98,17 @@ export function PainelTVClient({ giraId, filaInicial }: { giraId: string; filaIn
         )}
       </main>
 
-      {/* RODAPÉ */}
+      {/* RODAPÉ SAGUÃO */}
       <footer className="bg-zinc-900 border-t border-zinc-800 p-6 h-64 flex flex-col">
         <h2 className="text-amber-500 font-bold text-xl uppercase tracking-wider mb-4 border-b border-zinc-800 pb-2 flex justify-between items-center">
           <span>Aguardando na Porta</span>
-          <span className="text-zinc-500 text-sm">{saguao.length} pessoas chamadas</span>
+          <span className="text-zinc-500 text-sm">{saguao.length} chamados</span>
         </h2>
-        
         <div className="flex-1 flex flex-wrap gap-4 content-start overflow-hidden">
-          {saguao.slice(0, 8).map((p: any) => (
+          {saguao.slice(0, 10).map((p: any) => (
             <div key={p.id} className="flex items-center gap-3 bg-zinc-800/80 rounded-xl px-5 py-3 border border-zinc-700/50">
               <span className="text-amber-500 font-mono text-2xl font-bold">{String(p.numero).padStart(3, "0")}</span>
-              <span className="text-zinc-200 font-medium text-lg truncate max-w-[200px]">{p.consulente_nome.split(' ')[0]}</span>
+              <span className="text-zinc-200 font-medium text-lg truncate max-w-[150px]">{p.consulente_nome.split(' ')[0]}</span>
               {p.prioridade && <Star className="h-4 w-4 text-amber-500 fill-amber-500" />}
             </div>
           ))}
