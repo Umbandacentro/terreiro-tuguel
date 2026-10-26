@@ -2,6 +2,9 @@ import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { ToggleOrixas } from "@/components/configuracoes/toggle-orixas"
 import { SecaoSobre } from "@/components/configuracoes/secao-sobre"
+import { FormEnderecoTerreiro } from "@/components/configuracoes/form-endereco-terreiro"
+import { FormNomeTerreiro } from "@/components/configuracoes/form-nome-terreiro"
+import { Card, CardContent } from "@/components/ui/card"
 
 export default async function ConfiguracoesPage() {
   const supabase = await createClient()
@@ -18,9 +21,17 @@ export default async function ConfiguracoesPage() {
   const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
   if (!ehAdmin) redirect("/dashboard")
 
+  // 🆕 Busca o nome do terreiro na tabela terreiros
+  const { data: terreiro } = await supabase
+    .from("terreiros")
+    .select("nome")
+    .eq("id", terreiroId)
+    .single()
+
+  // Busca as configurações (logo, endereço, etc)
   const { data: config } = await supabase
     .from("configuracoes_terreiro")
-    .select("orixas_visiveis_logados, logo_url")
+    .select("orixas_visiveis_logados, logo_url, cep, logradouro, numero, bairro, cidade, estado")
     .eq("terreiro_id", terreiroId)
     .maybeSingle()
 
@@ -31,7 +42,7 @@ export default async function ConfiguracoesPage() {
     .maybeSingle()
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-8 max-w-3xl">
       <div>
         <h1 className="text-3xl font-bold">Configurações</h1>
         <p className="text-muted-foreground">
@@ -39,6 +50,20 @@ export default async function ConfiguracoesPage() {
         </p>
       </div>
 
+      {/* 🆕 NOME DO TERREIRO */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          Nome do Terreiro
+        </h2>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <FormNomeTerreiro inicial={terreiro?.nome ?? ""} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* VISIBILIDADE */}
       <div className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
           Visibilidade
@@ -47,6 +72,29 @@ export default async function ConfiguracoesPage() {
         <ToggleOrixas inicial={config?.orixas_visiveis_logados ?? false} />
       </div>
 
+      {/* ENDEREÇO DO TERREIRO */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          Endereço do Terreiro
+        </h2>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <FormEnderecoTerreiro 
+              inicial={{
+                cep: config?.cep ?? "",
+                logradouro: config?.logradouro ?? "",
+                numero: config?.numero ?? "",
+                bairro: config?.bairro ?? "",
+                cidade: config?.cidade ?? "",
+                estado: config?.estado ?? "",
+              }}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* SOBRE O TERREIRO */}
       <div className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
           Sobre o Terreiro

@@ -1,32 +1,92 @@
 import { createClient } from "@/lib/supabase/server"
-import { notFound, redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 import { DetalhesGiraPublica } from "@/components/publico/detalhes-gira-publica"
-import { um } from "@/lib/supabase/normalizar"
+
+export const dynamic = "force-dynamic"
 
 export default async function GiraPublicaPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ cadastro?: string }>
 }) {
   const { id } = await params
-  const { cadastro } = await searchParams
   const supabase = await createClient()
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  let consulenteLogado = null
+  let jaTemReserva = false
+  let userLogado = null
+
+  if (user) {
+    // BUSCA SE É MEMBRO
+    const { data: membro, error: erroMembro } = await supabase
+      .from("membros")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+
+    if (membro) {
+      // É MEMBRO! REDIRECIONA
+      redirect(`/giras/${id}`)
+    }
+
+    // Se chegou aqui, ou não é membro, ou deu erro.
+    // Se deu erro na busca, a gente mostra na tela pra descobrir.
+    if (erroMembro) {
+      return (
+        <div className="p-10 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-red-500">Erro no Banco de Dados</h1>
+          <p>Você está logado como: <strong>{user.email}</strong></p>
+          <p>Mas deu erro ao buscar na tabela de membros:</p>
+          <pre className="bg-gray-100 p-4 rounded text-left text-sm overflow-auto">{erroMembro.message}</pre>
+        </div>
+      )
+    }
+
+    // Busca se é consulente
+    const { data: consulente } = await supabase
+      .from("consulentes")
+      .select("id, nome, email, telefone")
+      .eq("user_id", user.id)
+      .maybeSingle()
+
+    if (consulente) {
+      consulenteLogado = consulente
+      const { data: reserva } = await supabase
+        .from("reservas")
+        .select("id")
+        .eq("gira_id", id)
+        .eq("consulente_id", consulente.id)
+        .neq("status", "cancelada")
+        .maybeSingle()
+      jaTemReserva = !!reserva
+    } else {
+      // 🆕 Se está logado, não é membro e não é consulente, mostramos um alerta.
+      return (
+        <div className="p-10 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-amber-600">Usuário não encontrado</h1>
+          <p>Você está logado como: <strong>{user.email}</strong></p>
+          <p>Mas este e-mail não está cadastrado como <strong>membro</strong> nem como <strong>consulente</strong> neste terreiro.</p>
+          <p>Peça ao administrador para verificar o seu cadastro.</p>
+        </div>
+      )
+    }
+
+    userLogado = { email: user.email ?? "" }
+  }
+
+  // Busca os dados da gira
   const { data: gira } = await supabase
     .from("giras")
-    .select(`
-      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
-      capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
-      linhas_dedicadas,
-      orixas:orixa_id (id, nome, imagem_url)
-    `)
+    .select(`*, orixas ( id, nome, imagem_url )`)
     .eq("id", id)
     .single()
 
   if (!gira) {
-    notFound()
+    redirect("/")
   }
 
   const { count: totalReservas } = await supabase
@@ -35,52 +95,13 @@ export default async function GiraPublicaPage({
     .eq("gira_id", id)
     .neq("status", "cancelada")
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  let consulenteLogado = null
-  let jaTemReserva = false
-
-  if (user) {
-    const { data } = await supabase
-      .from("consulentes")
-      .select("id, nome, email, telefone")
-      .eq("user_id", user.id)
-      .maybeSingle()
-
-    consulenteLogado = data
-
-    if (consulenteLogado) {
-      const { data: reserva } = await supabase
-        .from("reservas")
-        .select("numero")
-        .eq("gira_id", id)
-        .eq("consulente_id", consulenteLogado.id)
-        .neq("status", "cancelada")
-        .maybeSingle()
-
-      jaTemReserva = !!reserva
-    }
-  }
-
-  if (!user && cadastro !== "1") {
-    redirect(`/login?next=/gira/${id}`)
-  }
-
-  // Normaliza: Supabase retorna relação como array, componente espera objeto
-  const giraNormalizada = {
-    ...gira,
-    orixas: um(gira.orixas),
-  }
-
   return (
     <DetalhesGiraPublica
-      gira={giraNormalizada}
-      totalReservas={totalReservas ?? 0}
+      gira={gira}
+      totalReservas={totalReservas || 0}
       consulenteLogado={consulenteLogado}
       jaTemReserva={jaTemReserva}
-      userLogado={user ? { email: user.email ?? "" } : null}
+      userLogado={userLogado}
     />
   )
 }

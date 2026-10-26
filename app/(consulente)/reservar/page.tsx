@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { ListaReservar } from "@/components/consulente/lista-reservar"
 import { um } from "@/lib/supabase/normalizar"
+import { buscarEnderecoTerreiro } from "@/lib/actions/configuracoes" // 🆕 Import
 
 export default async function ReservarPage() {
   const supabase = await createClient()
@@ -27,8 +28,6 @@ export default async function ReservarPage() {
     )
   }
 
-  const hoje = new Date().toISOString().split("T")[0]
-
   // Giras abertas pra reserva
   const { data: giras } = await supabase
     .from("giras")
@@ -38,7 +37,6 @@ export default async function ReservarPage() {
       orixas:orixa_id (id, nome, imagem_url)
     `)
     .in("status", ["planejada", "aberta"])
-    .gte("data", hoje)
     .order("data", { ascending: true })
 
   // Reservas do consulente (pra saber quais já reservou)
@@ -52,6 +50,9 @@ export default async function ReservarPage() {
     .from("reservas")
     .select("gira_id, status")
     .in("status", ["pendente", "confirmada"])
+
+  // 🆕 Busca o endereço do terreiro
+  const enderecoTerreiro = await buscarEnderecoTerreiro()
 
   // Normaliza: Supabase retorna relações como array, componentes esperam objeto
   const girasNormalizadas = (giras ?? []).map((g) => ({
@@ -74,6 +75,7 @@ export default async function ReservarPage() {
         girasIniciais={girasNormalizadas}
         minhasReservasIniciais={reservas ?? []}
         todasReservas={todasReservas ?? []}
+        enderecoTerreiro={enderecoTerreiro} // 🆕 Enviando a propriedade
       />
     </div>
   )

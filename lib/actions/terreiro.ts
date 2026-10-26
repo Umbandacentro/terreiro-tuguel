@@ -5,8 +5,6 @@ import { createAdminClient } from "@/lib/supabase/admin"
 export async function buscarLogoPublico() {
   try {
     const supabaseAdmin = createAdminClient()
-
-    // Busca DIRETAMENTE a configuração que tem um logo, ignorando o ID do terreiro
     const { data: config, error } = await supabaseAdmin
       .from("configuracoes_terreiro")
       .select("logo_url")
@@ -19,13 +17,24 @@ export async function buscarLogoPublico() {
       return null
     }
 
-    if (!config || !config.logo_url) {
-      return null
-    }
-
-    return config.logo_url
+    return config?.logo_url || null
   } catch (error) {
     console.error("Erro inesperado ao buscar logo:", error)
     return null
+  }
+}
+
+export async function buscarNomeTerreiro() {
+  try {
+    const supabaseAdmin = createAdminClient()
+    const { data } = await supabaseAdmin
+      .from("terreiros")
+      .select("nome")
+      .limit(1)
+      .maybeSingle()
+
+    return data?.nome || "Terreiro"
+  } catch (error) {
+    return "Terreiro"
   }
 }

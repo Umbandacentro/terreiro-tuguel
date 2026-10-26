@@ -36,33 +36,40 @@ const secoes: Secao[] = [
         </p>
 
         <ul className="text-sm space-y-2 list-disc pl-5">
-          <li>
-            <strong>Divulgar giras</strong> pra comunidade
-          </li>
-          <li>
-            <strong>Permitir que consulentes reservem</strong> vaga antecipadamente
-          </li>
-          <li>
-            <strong>Organizar a escala</strong> (cambones, ogãs, apoios)
-          </li>
-          <li>
-            <strong>Registrar os atendimentos</strong> que aconteceram durante a
-            gira presencial
-          </li>
-          <li>
-            <strong>Guardar o histórico</strong> de cada consulente — pra ele
-            consultar depois, se esquecer ou tiver dúvidas
-          </li>
-          <li>
-            <strong>Comunicar avisos</strong> importantes
-          </li>
+          <li><strong>Divulgar giras</strong> pra comunidade</li>
+          <li><strong>Permitir que consulentes reservem</strong> vaga antecipadamente</li>
+          <li><strong>Gerenciar a fila de atendimento</strong> no dia da gira</li>
+          <li><strong>Organizar a escala</strong> (cambones, ogãs, apoios)</li>
+          <li><strong>Registrar os atendimentos</strong> que aconteceram durante a gira</li>
+          <li><strong>Guardar o histórico</strong> de cada consulente</li>
+          <li><strong>Comunicar avisos</strong> importantes</li>
         </ul>
 
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
           <strong>🎯 Propósito principal:</strong> o app é o{" "}
           <strong>caderno do terreiro</strong>, organizado e digital. A gira
           continua acontecendo no chão do terreiro, com a corrente reunida. O
-          app só ajuda antes, durante (registro) e depois (consulta).
+          app só ajuda antes, durante e depois.
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "configuracoes",
+    titulo: "Configurações do Terreiro (Nome, Endereço e Logo)",
+    emoji: "⚙️",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Na tela de <strong>Configurações</strong>, você pode alterar a identidade do seu terreiro:
+        </p>
+        <ul className="text-sm space-y-1 list-disc pl-5">
+          <li><strong>Nome do Terreiro:</strong> Aparece na sidebar, na TV e no rodapé.</li>
+          <li><strong>Endereço:</strong> Usado para abrir o Google Maps quando o consulente clicar no local da gira.</li>
+          <li><strong>Logo:</strong> A imagem que aparece no topo do app e na TV.</li>
+        </ul>
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> Use um nome curto (ex: "Terreiro Só Toyota") para caber bem na sidebar. Se for muito longo, ele quebra em 2 linhas.
         </div>
       </div>
     ),
@@ -73,20 +80,12 @@ const secoes: Secao[] = [
     emoji: "📅",
     conteudo: (
       <ol className="text-sm space-y-1.5 list-decimal pl-5">
-        <li>
-          Acesse <strong>Giras</strong> no menu lateral
-        </li>
-        <li>
-          Clique em <strong>"Nova gira"</strong>
-        </li>
+        <li>Acesse <strong>Giras</strong> no menu lateral</li>
+        <li>Clique em <strong>"Nova gira"</strong></li>
         <li>Preencha: data, hora, local, orixá homenageado, descrição</li>
         <li>Adicione imagem de divulgação (opcional)</li>
-        <li>
-          Defina as <strong>linhas que vão trabalhar</strong>
-        </li>
-        <li>
-          Deixe o status como <strong>"Aberta"</strong> para receber reservas
-        </li>
+        <li>Defina as <strong>linhas que vão trabalhar</strong></li>
+        <li>Deixe o status como <strong>"Aberta"</strong> para receber reservas</li>
         <li>Salve</li>
       </ol>
     ),
@@ -101,23 +100,19 @@ const secoes: Secao[] = [
           Dentro da gira, aba <strong>"Escala"</strong>:
         </p>
         <ul className="text-sm space-y-1 list-disc pl-5">
-          <li>
-            Adicione <strong>cambones, ogãs e apoios</strong> por linha
-          </li>
+          <li>Adicione <strong>cambones, ogãs e apoios</strong> por linha</li>
           <li>Convide membros da corrente</li>
           <li>Remova quem não puder comparecer</li>
         </ul>
         <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de
-          abrir a gira para reservas. Assim, os cambones já sabem com quem vão
-          trabalhar.
+          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de abrir a gira para reservas.
         </div>
       </div>
     ),
   },
   {
     id: "reservas",
-    titulo: "Reservas",
+    titulo: "Reservas e Lista de Presença",
     emoji: "📋",
     conteudo: (
       <div className="space-y-3">
@@ -133,24 +128,98 @@ const secoes: Secao[] = [
         </ul>
         <div className="rounded-lg border bg-background p-3 text-sm">
           <p className="text-muted-foreground">
-            🖨️ <strong>Imprimir lista:</strong> dentro da gira, clique em{" "}
-            <strong>Imprimir</strong> e escolha entre <strong>"Prioritários
-            primeiro"</strong> (2 seções separadas) ou <strong>"Tudo junto"</strong>{" "}
-            (uma lista só). Ótimo pra levar impresso no dia.
+            🖨️ <strong>Imprimir lista:</strong> dentro da gira, clique em <strong>Imprimir</strong>.
           </p>
         </div>
       </div>
     ),
   },
   {
+    id: "fila",
+    titulo: "Fila de Atendimento em Tempo Real",
+    emoji: "🎟️",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Esta é a tela onde o Porteiro gerencia as senhas no dia da gira. Acesse pelo botão <strong>"Iniciar Fila"</strong> na tela de detalhes da gira.
+        </p>
+        
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p className="font-medium text-foreground">📌 Como funciona:</p>
+          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
+            <li><strong>Porta / Saguão:</strong> O Porteiro chama 1, 3 ou 5 pessoas para a entrada.</li>
+            <li><strong>Encaminhar:</strong> O Porteiro escolhe qual médium vai atender aquela pessoa.</li>
+            <li><strong>Salão (Médiuns):</strong> Mostra todos os médiuns, quem está "Livre" ou "Atendendo".</li>
+          </ul>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> Use a TV na parede (veja o tópico abaixo) para que os consulentes vejam as senhas chamadas.
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "tv",
+    titulo: "Painel da TV (Senhas Chamadas)",
+    emoji: "📺",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          O Painel da TV é uma tela pública que fica na porta ou no salão do terreiro. Ela mostra as senhas que o Porteiro chamou no Saguão, em letras gigantes.
+        </p>
+
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p className="font-medium text-foreground">📌 Como funciona:</p>
+          <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
+            <li>Abra o navegador da TV e acesse: <strong>app.sostoyota.com.br/painel-tv</strong> (não precisa de login).</li>
+            <li>A tela vai mostrar o logo e o nome do terreiro, e o "Aguarde" no centro.</li>
+            <li>Quando o Porteiro clica em <strong>"Chamar 3"</strong>, as 3 senhas aparecem <strong>lado a lado</strong> na tela (uma grade com todas).</li>
+            <li>Quando o Porteiro <strong>encaminha</strong> uma pessoa para um médium, a senha dela <strong>some da TV</strong> (porque ela já está no salão).</li>
+          </ol>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>⚠️ Importante:</strong> A TV não precisa de interação. Deixe o navegador aberto e ela atualiza sozinha a cada 3 segundos.
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "cambone",
+    titulo: "Tela do Cambone (Registro de Atendimento)",
+    emoji: "📱",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          O Cambone do médium usa o celular dele para registrar o que a entidade falou, em vez de usar a tela de Atendimentos antiga.
+        </p>
+
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p className="font-medium text-foreground">📌 Como usar:</p>
+          <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
+            <li>O Cambone acessa no celular: <strong>app.sostoyota.com.br/cambone</strong></li>
+            <li>Ele escolhe o nome do médium que está acompanhando.</li>
+            <li>Quando o Porteiro encaminha alguém para ele, a tela apita e mostra os campos.</li>
+            <li>O Cambone digita o texto, as orientações e clica em <strong>"Salvar e Liberar"</strong>.</li>
+            <li>O médium fica "Livre" novamente na tela do Porteiro.</li>
+          </ol>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> O Cambone pode usar o <strong>microfone do teclado</strong> para ditar o texto. É bem mais rápido!
+        </div>
+      </div>
+    ),
+  },
+  {
     id: "atendimentos",
-    titulo: "Registrar atendimentos",
+    titulo: "Histórico e Registro de Atendimentos",
     emoji: "🩺",
     conteudo: (
       <div className="space-y-3">
         <p className="text-sm">
-          Dentro da gira, aba <strong>"Atendimentos"</strong>. Cada cambone
-          registra o seu:
+          O histórico completo fica na aba <strong>"Atendimentos"</strong> da gira e no menu lateral.
         </p>
         <ul className="text-sm space-y-1 list-disc pl-5">
           <li>Consulente atendido</li>
@@ -162,134 +231,7 @@ const secoes: Secao[] = [
           <li>Tags (saúde, trabalho, amor...)</li>
         </ul>
         <div className="rounded-lg border-l-4 border-red-500 bg-red-50 p-3 text-sm">
-          <strong>🚫 Bloqueio LGPD:</strong> se o consulente tem consentimento{" "}
-          <strong>negado</strong>, o sistema <strong>não deixa</strong> registrar
-          atendimento. Oriente-o a atualizar o consentimento em "Meu Perfil".
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "editar-atendimento",
-    titulo: "Editar atendimento (correções)",
-    emoji: "✏️",
-    conteudo: (
-      <div className="space-y-3">
-        <p className="text-sm">
-          Se um cambone errou algo ou esqueceu de anotar uma informação, dá pra
-          corrigir sem perder o histórico:
-        </p>
-
-        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
-          <p className="font-medium text-foreground">👤 Quem pode editar:</p>
-          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
-            <li>
-              ✅ <strong>Administrador</strong> — qualquer atendimento
-            </li>
-            <li>
-              ✅ <strong>Cambone</strong> — só os que ele mesmo registrou
-            </li>
-            <li>
-              ❌ <strong>Outros membros</strong> — não editam
-            </li>
-          </ul>
-        </div>
-
-        <p className="text-sm font-medium">Como editar:</p>
-        <ol className="text-sm space-y-1 list-decimal pl-5">
-          <li>
-            Dentro da gira, aba <strong>"Atendimentos"</strong>
-          </li>
-          <li>
-            Clique no ícone <strong>✏️ Editar</strong> ao lado do atendimento
-          </li>
-          <li>Corrija o que precisar (médium, entidade, texto, tags)</li>
-          <li>
-            Clique em <strong>"Salvar alterações"</strong>
-          </li>
-        </ol>
-
-        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>⚠️ O que NÃO muda:</strong> consulente, data/hora original e
-          status. Só os dados do atendimento em si. O histórico fica intacto.
-        </div>
-
-        <div className="rounded-lg border bg-background p-3 text-sm">
-          <p className="text-muted-foreground">
-            💡 <strong>Onde editar:</strong> só dentro da gira. A lista geral em{" "}
-            <strong>Atendimentos</strong> (menu lateral) fica como arquivo de
-            consulta — sem botão de editar, pra evitar alterações em registros
-            antigos.
-          </p>
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "senha",
-    titulo: "Resetar senha de consulente",
-    emoji: "🔑",
-    conteudo: (
-      <div className="space-y-3">
-        <p className="text-sm">
-          Quando um consulente esquece a senha e não consegue recuperar pelo
-          e-mail:
-        </p>
-        <ol className="text-sm space-y-1 list-decimal pl-5">
-          <li>
-            Acesse <strong>Consulentes</strong> no menu
-          </li>
-          <li>Localize a pessoa na lista</li>
-          <li>
-            Clique no ícone <strong>🔑</strong> ao lado do nome
-          </li>
-          <li>
-            Clique em <strong>"Gerar"</strong> para criar uma senha temporária
-          </li>
-          <li>Copie a senha</li>
-          <li>Passe pro consulente por telefone ou WhatsApp</li>
-          <li>
-            Clique em <strong>"Resetar senha"</strong>
-          </li>
-        </ol>
-        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>⚠️ Importante:</strong> avise o consulente pra trocar a senha
-          depois, em "Meu Perfil".
-        </div>
-      </div>
-    ),
-  },
-  {
-    id: "avisos",
-    titulo: "Criar avisos",
-    emoji: "📢",
-    conteudo: (
-      <div className="space-y-3">
-        <p className="text-sm">
-          Avisos aparecem como <strong>popup</strong> quando o consulente abre
-          o app — uma vez por usuário.
-        </p>
-        <ol className="text-sm space-y-1 list-decimal pl-5">
-          <li>
-            Acesse <strong>Avisos</strong> no menu
-          </li>
-          <li>
-            Clique em <strong>"Novo aviso"</strong>
-          </li>
-          <li>Título (ex: 🎉 Festa de Ogum)</li>
-          <li>Mensagem com detalhes</li>
-          <li>Imagem de divulgação (opcional, mas chama atenção)</li>
-          <li>
-            <strong>Data de início</strong> (quando começa a aparecer)
-          </li>
-          <li>
-            <strong>Data de término</strong> (opcional — some sozinho)
-          </li>
-          <li>Salvar</li>
-        </ol>
-        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
-          <strong>💡 Dica:</strong> use imagens dos cartazes das festas. Fica
-          muito mais chamativo.
+          <strong>🚫 Bloqueio LGPD:</strong> se o consulente tem consentimento <strong>negado</strong>, o sistema <strong>não deixa</strong> registrar atendimento.
         </div>
       </div>
     ),
@@ -307,15 +249,15 @@ const secoes: Secao[] = [
             <li>Definir a escala</li>
             <li>Divulgar o link (botão "Compartilhar")</li>
             <li>Acompanhar reservas</li>
-            <li>Imprimir lista de reservas (se quiser)</li>
           </ul>
         </div>
         <div>
           <strong className="text-amber-800">🔹 Durante:</strong>
           <ul className="list-disc pl-5 mt-1 space-y-0.5 text-muted-foreground">
-            <li>Conferir lista de reservas</li>
-            <li>Cambones registram atendimentos</li>
-            <li>Acompanhar se todos estão lançando</li>
+            <li>Porteiro usa a tela "Iniciar Fila" para chamar senhas</li>
+            <li>TV mostra as senhas chamadas na porta</li>
+            <li>Cambones usam a tela "/cambone" para registrar</li>
+            <li>Médiuns são liberados automaticamente ao salvar</li>
           </ul>
         </div>
         <div>
@@ -341,7 +283,8 @@ const secoes: Secao[] = [
         <li>✅ Marque como "Realizada" logo após a gira (evita confusão)</li>
         <li>👥 Mantenha o cadastro de membros atualizado</li>
         <li>📢 Use avisos pra comunicar festas e mudanças importantes</li>
-        <li>✏️ Revise os atendimentos depois — corrija o que precisar</li>
+        <li>📺 Configure a TV antes da gira começar</li>
+        <li>📱 Certifique-se de que os cambones testaram o "/cambone" antes</li>
       </ul>
     ),
   },
@@ -399,19 +342,14 @@ export default function AjudaAdminPage() {
       </div>
 
       <div className="rounded-lg bg-amber-100/60 border border-amber-200 p-5 text-sm">
-        <p className="font-medium text-amber-900 mb-1">
-          Precisa de mais detalhes?
-        </p>
+        <p className="font-medium text-amber-900 mb-1">Precisa de mais detalhes?</p>
         <p className="text-amber-800">
           Consulte a documentação completa em PDF com o dirigente do terreiro.
         </p>
       </div>
 
       <div className="flex gap-3">
-        <Link
-          href="/ajuda"
-          className="text-sm text-amber-700 underline underline-offset-4"
-        >
+        <Link href="/ajuda" className="text-sm text-amber-700 underline underline-offset-4">
           ← Voltar para a Central de Ajuda
         </Link>
       </div>

@@ -43,11 +43,13 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
   ],
   membro: [
     { href: "/dashboard", label: "Menu", icon: Home },
+    { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
   consulente: [
-    { href: "/inicio", label: "Menu", icon: Home },
+    { href: "/inicio", label: "Giras", icon: CalendarDays }, // 🆕 Agora a tela inicial é a de giras
+    { href: "/menu", label: "Menu", icon: Home }, // 🆕 A tela de cards virou o menu
     {
       href: "/meus-atendimentos",
       label: "Meus Atendimentos",

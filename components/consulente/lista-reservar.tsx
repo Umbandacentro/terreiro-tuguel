@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import {
   CalendarPlus,
-  Clock,
   MapPin,
   Users,
   CheckCircle2,
   Star,
   Loader2,
   AlertCircle,
+  Ticket,
 } from "lucide-react"
 
 type Gira = {
@@ -37,6 +37,7 @@ type Gira = {
   imagem_divulgacao_url: string | null
   capacidade_atendimentos: number | null
   orixa_id: string | null
+  terreiro_id?: string | null
   orixas: { id: string; nome: string; imagem_url: string | null } | null
 }
 
@@ -54,12 +55,14 @@ export function ListaReservar({
   girasIniciais,
   minhasReservasIniciais,
   todasReservas,
+  enderecoTerreiro, // 🆕 Recebendo a prop
 }: {
   consulenteId: string
   prioridade: boolean
   girasIniciais: Gira[]
   minhasReservasIniciais: Reserva[]
   todasReservas: { gira_id: string; status: string }[]
+  enderecoTerreiro: string | null // 🆕 Tipagem
 }) {
   const [minhasReservas, setMinhasReservas] = useState(minhasReservasIniciais)
   const [giraSelecionada, setGiraSelecionada] = useState<Gira | null>(null)
@@ -91,11 +94,22 @@ export function ListaReservar({
 
     const supabase = createClient()
 
+    let terreiroId = giraSelecionada.terreiro_id
+    if (!terreiroId) {
+      const { data: giraData } = await supabase
+        .from("giras")
+        .select("terreiro_id")
+        .eq("id", giraSelecionada.id)
+        .single()
+      terreiroId = giraData?.terreiro_id
+    }
+
     const { data: nova, error } = await supabase
       .from("reservas")
       .insert({
         gira_id: giraSelecionada.id,
         consulente_id: consulenteId,
+        terreiro_id: terreiroId,
         status: "confirmada",
       })
       .select()
@@ -140,12 +154,9 @@ export function ListaReservar({
           <p className="text-muted-foreground">
             Nenhuma gira com reservas abertas no momento.
           </p>
-          <p className="text-sm text-muted-foreground">
-            Volte em breve para ver as próximas giras.
-          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {girasIniciais.map((g) => {
             const reserva = minhaReserva(g.id)
             const vagas = vagasPreenchidas(g.id)
@@ -155,80 +166,86 @@ export function ListaReservar({
 
             return (
               <Card key={g.id} className="overflow-hidden flex flex-col">
-                {g.imagem_divulgacao_url ? (
-                  <div className="aspect-video bg-muted">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="relative aspect-[16/9] bg-muted">
+                  {g.imagem_divulgacao_url ? (
                     <img
                       src={g.imagem_divulgacao_url}
                       alt={g.titulo}
                       className="w-full h-full object-cover"
                     />
-                  </div>
-                ) : (
-                  <div className="aspect-video bg-muted flex items-center justify-center">
-                    <CalendarPlus className="h-12 w-12 text-muted-foreground/30" />
-                  </div>
-                )}
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">{g.titulo}</CardTitle>
-                  <div className="flex flex-wrap gap-1">
+                  ) : (
+                    <div className="flex items-center justify-center w-full h-full">
+                      <CalendarPlus className="h-10 w-10 text-muted-foreground/30" />
+                    </div>
+                  )}
+                  
+                  {/* Selo de Reserva no Topo */}
+                  {!reserva && !cheia && (
+                    <button
+                      onClick={() => setGiraSelecionada(g)}
+                      className="absolute top-2 left-2 bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-md transition-colors flex items-center gap-1"
+                    >
+                      <CalendarPlus className="h-3 w-3" /> Reserve
+                    </button>
+                  )}
+
+                  {/* Selo de Senha no Topo (azul) */}
+                  {reserva && (
+                    <div className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-md flex items-center gap-1">
+                      <Ticket className="h-3 w-3" /> Senha {reserva.numero?.toString().padStart(3, "0")}
+                    </div>
+                  )}
+                  {cheia && !reserva && (
+                    <div className="absolute top-2 left-2 bg-zinc-600 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-md">
+                      Lotada
+                    </div>
+                  )}
+                </div>
+
+                <CardHeader className="p-3 pb-1">
+                  <CardTitle className="text-sm leading-tight line-clamp-1">{g.titulo}</CardTitle>
+                  <div className="flex flex-wrap gap-1 mt-1">
                     {g.tipo && (
-                      <Badge variant="secondary" className="text-xs">
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                         {g.tipo}
                       </Badge>
                     )}
                     {g.orixas && (
-                      <Badge variant="default" className="text-xs">
+                      <Badge variant="default" className="text-[10px] px-1.5 py-0">
                         {g.orixas.nome}
                       </Badge>
                     )}
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground flex-1 flex flex-col">
-                  <p className="flex items-center gap-2">
-                    <CalendarPlus className="h-4 w-4" />
-                    {formatarData(g.data)}
+                
+                <CardContent className="p-3 pt-1 space-y-1 text-xs text-muted-foreground flex-1 flex flex-col">
+                  {/* Data e Hora na mesma linha */}
+                  <p className="flex items-center gap-1.5">
+                    <CalendarPlus className="h-3 w-3 shrink-0" />
+                    {formatarData(g.data)} · {g.hora_inicio.substring(0, 5)}
                   </p>
-                  <p className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" />
-                    {g.hora_inicio.substring(0, 5)}
-                    {g.hora_fim && ` - ${g.hora_fim.substring(0, 5)}`}
-                  </p>
-                  {g.local && (
-                    <p className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4" />
-                      {g.local}
-                    </p>
+                  
+                  {/* 🆕 Local com link para o Google Maps usando o endereço do terreiro */}
+                  {(enderecoTerreiro || g.local) && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoTerreiro || g.local || "")}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 truncate hover:text-amber-600 hover:underline transition-colors"
+                      title="Abrir no Google Maps"
+                    >
+                      <MapPin className="h-3 w-3 shrink-0 text-amber-600" />
+                      {g.local || enderecoTerreiro}
+                    </a>
                   )}
+                  
+                  {/* Vagas */}
                   {g.capacidade_atendimentos && (
-                    <p className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
-                      {vagas} de {g.capacidade_atendimentos} vagas
+                    <p className="flex items-center gap-1.5">
+                      <Users className="h-3 w-3 shrink-0" />
+                      {vagas} / {g.capacidade_atendimentos} vagas
                     </p>
                   )}
-
-                  <div className="pt-2 mt-auto">
-                    {reserva ? (
-                      <div className="flex items-center gap-2 text-green-600">
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span className="text-sm font-medium">
-                          Reserva nº{" "}
-                          {reserva.numero?.toString().padStart(3, "0")}
-                        </span>
-                      </div>
-                    ) : cheia ? (
-                      <Badge variant="outline" className="text-xs">
-                        Lotada
-                      </Badge>
-                    ) : (
-                      <Button
-                        className="w-full"
-                        onClick={() => setGiraSelecionada(g)}
-                      >
-                        Reservar
-                      </Button>
-                    )}
-                  </div>
                 </CardContent>
               </Card>
             )
@@ -262,16 +279,7 @@ export function ListaReservar({
                   {formatarData(giraSelecionada.data)} às{" "}
                   {giraSelecionada.hora_inicio.substring(0, 5)}
                 </p>
-                {giraSelecionada.local && (
-                  <p className="text-muted-foreground">
-                    {giraSelecionada.local}
-                  </p>
-                )}
               </div>
-
-              <p className="text-muted-foreground">
-                Após confirmar, você receberá um número de reserva.
-              </p>
             </div>
           )}
 
@@ -290,7 +298,7 @@ export function ListaReservar({
             >
               Cancelar
             </Button>
-            <Button onClick={handleReservar} disabled={processando}>
+            <Button onClick={handleReservar} disabled={processando} className="bg-green-600 hover:bg-green-700">
               {processando && (
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
               )}
@@ -304,15 +312,15 @@ export function ListaReservar({
       <Dialog open={!!sucesso} onOpenChange={() => setSucesso(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
+            <DialogTitle className="flex items-center gap-2 text-green-600">
+              <CheckCircle2 className="h-5 w-5" />
               Reserva confirmada!
             </DialogTitle>
           </DialogHeader>
 
           <div className="text-center py-4">
             <p className="text-sm text-muted-foreground mb-2">
-              Seu número de reserva é
+              Sua senha de atendimento é
             </p>
             <p className="text-5xl font-bold font-mono text-primary">
               {sucesso?.numero.toString().padStart(3, "0")}
@@ -320,7 +328,7 @@ export function ListaReservar({
           </div>
 
           <DialogFooter>
-            <Button onClick={() => setSucesso(null)} className="w-full">
+            <Button onClick={() => setSucesso(null)} className="w-full bg-green-600 hover:bg-green-700">
               Entendi
             </Button>
           </DialogFooter>

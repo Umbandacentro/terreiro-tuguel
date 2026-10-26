@@ -8,16 +8,18 @@ import { MENUS_POR_PERFIL, type Perfil } from "@/lib/menus"
 export function Sidebar({
   perfil,
   logoUrl,
+  nomeTerreiro,
 }: {
   perfil: Perfil
   logoUrl?: string | null
+  nomeTerreiro?: string | null
 }) {
   const pathname = usePathname()
   const items = MENUS_POR_PERFIL[perfil] ?? []
 
   return (
     <aside className="hidden md:flex w-64 flex-col border-r bg-card">
-      <div className="h-16 flex items-center px-6 border-b gap-3">
+      <div className="min-h-[4rem] flex items-center px-6 py-2 border-b gap-3">
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -26,7 +28,10 @@ export function Sidebar({
             className="h-9 w-9 object-contain shrink-0"
           />
         ) : null}
-        <span className="font-bold text-lg truncate">Terreiro</span>
+        {/* 🆕 Nome do terreiro quebrando em 2 linhas se precisar */}
+        <span className="font-bold text-sm leading-tight line-clamp-2">
+          {nomeTerreiro || "Terreiro"}
+        </span>
       </div>
       <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {items.map((item) => {

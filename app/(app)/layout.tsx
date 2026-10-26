@@ -30,8 +30,10 @@ export default async function AppLayout({
     ? "membro"
     : "consulente"
 
-  // 🆕 Busca o logo
+  // 🆕 Busca o logo E o nome do terreiro
   let logoUrl: string | null = null
+  let nomeTerreiro: string | null = null
+
   if (membro?.terreiro_id) {
     const { data: config } = await supabase
       .from("configuracoes_terreiro")
@@ -40,11 +42,20 @@ export default async function AppLayout({
       .maybeSingle()
 
     logoUrl = config?.logo_url ?? null
+
+    // 🆕 Busca o nome na tabela de terreiros
+    const { data: terreiro } = await supabase
+      .from("terreiros")
+      .select("nome")
+      .eq("id", membro.terreiro_id)
+      .single()
+
+    nomeTerreiro = terreiro?.nome ?? null
   }
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar perfil={perfil} logoUrl={logoUrl} />
+      <Sidebar perfil={perfil} logoUrl={logoUrl} nomeTerreiro={nomeTerreiro} />
       <div className="flex-1 flex flex-col min-w-0">
         <Header nome={membro?.nome ?? user.email ?? ""} perfil={perfil} />
         <main className="flex-1 p-3 sm:p-6 min-w-0 overflow-x-hidden">

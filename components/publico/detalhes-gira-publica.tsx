@@ -48,6 +48,7 @@ import {
   Info,
   Share2,
   ShieldCheck,
+  Pencil,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -160,7 +161,6 @@ export function DetalhesGiraPublica({
     e.preventDefault()
     setErroDataNasc(null)
 
-    // Valida data de nascimento
     const erroData = validarDataNascimento(diaNasc, mesNasc, anoNasc)
     if (erroData) {
       setErroDataNasc(erroData)
@@ -300,7 +300,6 @@ export function DetalhesGiraPublica({
   return (
     <div className="min-h-screen bg-transparent">
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-        {/* TOPO: Voltar + Compartilhar */}
         <div className="flex items-center justify-between gap-2">
           <Button variant="outline" size="default" asChild className="shrink-0 h-11">
             <Link href="/">
@@ -321,11 +320,9 @@ export function DetalhesGiraPublica({
           </Button>
         </div>
 
-        {/* Cabeçalho da gira */}
         <div className="flex flex-col sm:flex-row gap-4 items-start">
           {gira.imagem_divulgacao_url ? (
             <div className="w-full sm:w-48 aspect-square sm:aspect-auto sm:h-48 rounded-lg overflow-hidden bg-muted shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={gira.imagem_divulgacao_url}
                 alt={gira.titulo}
@@ -398,7 +395,6 @@ export function DetalhesGiraPublica({
           </div>
         </div>
 
-        {/* Conteúdo principal */}
         {podeReservar && !lotada ? (
           logadoSemConsulente ? (
             // ============ ADMIN/MEMBRO LOGADO ============
@@ -450,19 +446,25 @@ export function DetalhesGiraPublica({
                   </div>
                 ) : (
                   <>
-                    <div className="text-sm space-y-1">
-                      <p className="text-muted-foreground">
-                        Reserva em nome de:
-                      </p>
-                      <p className="font-medium">{consulenteLogado.nome}</p>
-                      <p className="text-muted-foreground">
-                        {consulenteLogado.email}
-                      </p>
-                      {consulenteLogado.telefone && (
-                        <p className="text-muted-foreground">
-                          {consulenteLogado.telefone}
+                    {/* 🆕 Resumo dos dados com botão de editar */}
+                    <div className="bg-zinc-50 dark:bg-zinc-900 rounded-lg p-4 border space-y-2">
+                      <div className="flex justify-between items-center">
+                        <p className="text-sm font-medium text-muted-foreground">
+                          Seus dados de cadastro:
                         </p>
-                      )}
+                        <Button variant="link" size="sm" className="h-auto p-0 text-amber-600" asChild>
+                          <Link href="/meu-perfil">
+                            <Pencil className="h-3 w-3 mr-1" /> Editar
+                          </Link>
+                        </Button>
+                      </div>
+                      <div className="text-sm space-y-1">
+                        <p><span className="text-muted-foreground">Nome:</span> {consulenteLogado.nome}</p>
+                        <p><span className="text-muted-foreground">E-mail:</span> {consulenteLogado.email}</p>
+                        {consulenteLogado.telefone && (
+                          <p><span className="text-muted-foreground">Telefone:</span> {consulenteLogado.telefone}</p>
+                        )}
+                      </div>
                     </div>
 
                     {erro && (
@@ -554,7 +556,6 @@ export function DetalhesGiraPublica({
                       />
                     </div>
 
-                    {/* 🆕 Data de nascimento com 3 campos */}
                     <div className="md:col-span-2">
                       <CampoDataNascimento
                         dia={diaNasc}
