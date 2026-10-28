@@ -55,6 +55,7 @@ export default function CadastroPage() {
   const [erro, setErro] = useState<string | null>(null)
 
   const [telefone, setTelefone] = useState("")
+  const [cep, setCep] = useState("") // 🆕 Estado para o CEP
   const [diaNasc, setDiaNasc] = useState("")
   const [mesNasc, setMesNasc] = useState("")
   const [anoNasc, setAnoNasc] = useState("")
@@ -68,6 +69,7 @@ export default function CadastroPage() {
   const reqNumero = /[0-9]/.test(senha)
   const senhaValida = reqTamanho && reqLetra && reqNumero
 
+  // 🆕 Máscara do telefone (voltou!)
   function formatarTelefone(valor: string) {
     const n = valor.replace(/\D/g, "").slice(0, 11)
     if (n.length <= 2) return n
@@ -109,7 +111,7 @@ export default function CadastroPage() {
       return
     }
 
-    // 🆕 REDIRECIONA DIRETO PARA AS GIRAS (sem tela de sucesso)
+    // Redireciona direto para as giras
     router.push("/inicio")
     router.refresh()
   }
@@ -174,7 +176,7 @@ export default function CadastroPage() {
                 />
               </div>
 
-              {/* Telefone */}
+              {/* Telefone com máscara */}
               <div className="space-y-1.5">
                 <Label htmlFor="telefone" className="text-sm font-medium">
                   Telefone <span className="text-red-500">*</span>
@@ -193,7 +195,7 @@ export default function CadastroPage() {
                 />
               </div>
 
-              {/* Data de nascimento com 3 campos */}
+              {/* Data de nascimento */}
               <CampoDataNascimento
                 dia={diaNasc}
                 mes={mesNasc}
@@ -204,6 +206,98 @@ export default function CadastroPage() {
                 erro={erroDataNasc ?? undefined}
                 disabled={salvando}
               />
+
+              {/* Endereço (Opcional) */}
+              <div className="border-t pt-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                    Endereço (opcional)
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label htmlFor="cep" className="text-sm font-medium">
+                      CEP
+                    </Label>
+                    <Input
+                      id="cep"
+                      name="cep"
+                      value={cep}
+                      onChange={(e) => setCep(e.target.value)}
+                      placeholder="00000-000"
+                      maxLength={9}
+                      className="h-11 text-base"
+                      inputMode="numeric"
+                      disabled={salvando}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="numero" className="text-sm font-medium">
+                      Número
+                    </Label>
+                    <Input
+                      id="numero"
+                      name="numero"
+                      placeholder="Ex: 123 ou s/n"
+                      className="h-11 text-base"
+                      disabled={salvando}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="logradouro" className="text-sm font-medium">
+                    Logradouro (rua/avenida)
+                  </Label>
+                  <Input
+                    id="logradouro"
+                    name="logradouro"
+                    className="h-11 text-base"
+                    disabled={salvando}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="bairro" className="text-sm font-medium">
+                    Bairro
+                  </Label>
+                  <Input
+                    id="bairro"
+                    name="bairro"
+                    className="h-11 text-base"
+                    disabled={salvando}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div className="sm:col-span-3 space-y-1.5">
+                    <Label htmlFor="cidade" className="text-sm font-medium">
+                      Cidade
+                    </Label>
+                    <Input
+                      id="cidade"
+                      name="cidade"
+                      className="h-11 text-base"
+                      disabled={salvando}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="estado" className="text-sm font-medium">
+                      UF
+                    </Label>
+                    <Input
+                      id="estado"
+                      name="estado"
+                      maxLength={2}
+                      placeholder="SP"
+                      className="h-11 text-base uppercase"
+                      disabled={salvando}
+                    />
+                  </div>
+                </div>
+              </div>
 
               {/* Senha */}
               <div className="border-t pt-5 space-y-1.5">

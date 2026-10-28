@@ -20,7 +20,11 @@ export default async function InicioConsulentePage() {
 
   if (!consulente) redirect("/")
 
-  // Busca as giras abertas ou planejadas
+  // 🆕 Data de hoje (Brasil) para o filtro
+  const tzoffset = (new Date()).getTimezoneOffset() * 60000
+  const hoje = new Date(Date.now() - tzoffset).toISOString().split("T")[0]
+
+  // Busca as giras abertas ou planejadas A PARTIR DE HOJE
   const { data: giras } = await supabase
     .from("giras")
     .select(`
@@ -29,6 +33,7 @@ export default async function InicioConsulentePage() {
       orixas:orixa_id (id, nome, imagem_url)
     `)
     .in("status", ["planejada", "aberta"])
+    .gte("data", hoje) // 🆕 Filtra a partir de hoje
     .order("data", { ascending: true })
 
   // Reservas do consulente
@@ -43,7 +48,7 @@ export default async function InicioConsulentePage() {
     .select("gira_id, status")
     .in("status", ["pendente", "confirmada"])
 
-  // 🆕 Busca o endereço do terreiro
+  // Busca o endereço do terreiro
   const enderecoTerreiro = await buscarEnderecoTerreiro()
 
   const girasNormalizadas = (giras ?? []).map((g) => ({
@@ -66,7 +71,7 @@ export default async function InicioConsulentePage() {
         girasIniciais={girasNormalizadas}
         minhasReservasIniciais={reservas ?? []}
         todasReservas={todasReservas ?? []}
-        enderecoTerreiro={enderecoTerreiro} // 🆕 Passando o endereço
+        enderecoTerreiro={enderecoTerreiro}
       />
     </div>
   )

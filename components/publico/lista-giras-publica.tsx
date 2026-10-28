@@ -67,24 +67,24 @@ export function ListaGirasPublica({
       <Link
         href={`/gira/${g.id}`}
         className={cn(
-          "border rounded-lg overflow-hidden bg-card group transition-all flex flex-col",
+          "border rounded-lg overflow-hidden bg-white group transition-all flex flex-col w-full max-w-sm",
           destaque && reservavel
             ? "hover:shadow-lg hover:border-green-500 border-green-200"
             : "hover:shadow-md",
           "cursor-pointer"
         )}
       >
-        {/* Imagem grande */}
+        {/* Imagem que se adapta ao tamanho real */}
         {g.imagem_divulgacao_url ? (
-          <div className="bg-muted relative h-[420px] overflow-hidden flex items-center justify-center">
+          <div className="relative w-full overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={g.imagem_divulgacao_url}
               alt={g.titulo}
-              className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform"
+              className="w-full h-auto block group-hover:scale-105 transition-transform"
             />
             {reservavel && destaque && (
-              <Badge className="absolute top-2 left-2 bg-green-600 text-white text-xs">
+              <Badge className="absolute top-2 left-2 bg-green-600 hover:bg-green-700 text-white text-xs shadow-md">
                 Reserve sua senha
               </Badge>
             )}
@@ -93,7 +93,7 @@ export function ListaGirasPublica({
           <div className="h-[200px] bg-muted flex items-center justify-center relative">
             <CalendarDays className="h-12 w-12 text-muted-foreground/30" />
             {reservavel && destaque && (
-              <Badge className="absolute top-2 left-2 bg-green-600 text-white text-xs">
+              <Badge className="absolute top-2 left-2 bg-green-600 hover:bg-green-700 text-white text-xs shadow-md">
                 Reserve sua senha
               </Badge>
             )}
@@ -101,7 +101,7 @@ export function ListaGirasPublica({
         )}
 
         {/* Conteúdo compacto */}
-        <div className="p-3 space-y-1.5">
+        <div className="p-3 space-y-1.5 flex-1 flex flex-col">
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-semibold text-sm leading-tight">{g.titulo}</h3>
             <Badge
@@ -121,7 +121,7 @@ export function ListaGirasPublica({
             </p>
           )}
 
-          <div className="space-y-0.5 text-xs text-muted-foreground">
+          <div className="space-y-0.5 text-xs text-muted-foreground flex-1">
             <p className="flex items-center gap-1.5">
               <CalendarDays className="h-3 w-3" />
               {formatarData(g.data)}
@@ -154,7 +154,7 @@ export function ListaGirasPublica({
           )}
 
           {!reservavel && (
-            <div className="text-xs text-muted-foreground flex items-center gap-2 pt-1">
+            <div className="text-xs text-muted-foreground flex items-center gap-2 pt-1 mt-auto">
               <Lock className="h-3 w-3" />
               {g.status === "realizada"
                 ? "Gira já realizada"
@@ -169,8 +169,6 @@ export function ListaGirasPublica({
       </Link>
     )
   }
-
-  const umaAberta = girasAbertasIniciais.length === 1
 
   return (
     <div className="space-y-3">
@@ -191,12 +189,8 @@ export function ListaGirasPublica({
               Nenhuma gira com inscrições abertas no momento.
             </p>
           </div>
-        ) : umaAberta ? (
-          <div className="max-w-sm mx-auto">
-            <CardGira g={girasAbertasIniciais[0]} destaque />
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="flex flex-wrap justify-center gap-4">
             {girasAbertasIniciais.map((g) => (
               <CardGira key={g.id} g={g} destaque />
             ))}
@@ -235,13 +229,7 @@ export function ListaGirasPublica({
                 </p>
               </div>
             ) : (
-              <div
-                className={cn(
-                  girasPassadasIniciais.length === 1
-                    ? "max-w-sm mx-auto"
-                    : "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"
-                )}
-              >
+              <div className="flex flex-wrap justify-center gap-4">
                 {girasPassadasIniciais.map((g) => (
                   <CardGira key={g.id} g={g} />
                 ))}

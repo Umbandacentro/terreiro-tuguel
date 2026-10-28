@@ -105,7 +105,7 @@ const secoes: Secao[] = [
           <li>Remova quem não puder comparecer</li>
         </ul>
         <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de abrir a gira para reservas.
+          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de abrir a gira para reservas. Associe cada cambone ao médium que ele vai acompanhar.
         </div>
       </div>
     ),
@@ -192,14 +192,15 @@ const secoes: Secao[] = [
     conteudo: (
       <div className="space-y-3">
         <p className="text-sm">
-          O Cambone do médium usa o celular dele para registrar o que a entidade falou, em vez de usar a tela de Atendimentos antiga.
+          O Cambone do médium usa o celular dele para registrar o que a entidade falou. A tela é focada só no atendimento, sem distrações.
         </p>
 
         <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
           <p className="font-medium text-foreground">📌 Como usar:</p>
           <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
             <li>O Cambone acessa no celular: <strong>app.sostoyota.com.br/cambone</strong></li>
-            <li>Ele escolhe o nome do médium que está acompanhando.</li>
+            <li>O sistema já deve abrir direto no médium que ele está escalado. (Se não abrir, ele escolhe o médium na tela).</li>
+            <li>Se ele precisar trocar de médium (porque o cambone faltou ou mudou de médium), ele clica em <strong>"Trocar Médium"</strong>.</li>
             <li>Quando o Porteiro encaminha alguém para ele, a tela apita e mostra os campos.</li>
             <li>O Cambone digita o texto, as orientações e clica em <strong>"Salvar e Liberar"</strong>.</li>
             <li>O médium fica "Livre" novamente na tela do Porteiro.</li>
@@ -246,7 +247,7 @@ const secoes: Secao[] = [
           <strong className="text-amber-800">🔹 Antes:</strong>
           <ul className="list-disc pl-5 mt-1 space-y-0.5 text-muted-foreground">
             <li>Criar a gira com status "Aberta"</li>
-            <li>Definir a escala</li>
+            <li>Definir a escala (e o médium de cada cambone)</li>
             <li>Divulgar o link (botão "Compartilhar")</li>
             <li>Acompanhar reservas</li>
           </ul>

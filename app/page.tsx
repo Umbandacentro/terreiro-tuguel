@@ -3,8 +3,8 @@ import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { ListaGirasPublica } from "@/components/publico/lista-giras-publica"
 import { um } from "@/lib/supabase/normalizar"
+import { buscarLogoPublico, buscarNomeTerreiro } from "@/lib/actions/terreiro"
 import { Flame } from "lucide-react"
-import { buscarLogoPublico } from "@/lib/actions/terreiro"
 
 export default async function Home() {
   const supabase = await createClient()
@@ -34,7 +34,11 @@ export default async function Home() {
   }
 
   const hoje = new Date().toISOString().split("T")[0]
-  const logoUrl = await buscarLogoPublico()
+
+  const [nomeTerreiro, logoUrl] = await Promise.all([
+    buscarNomeTerreiro(),
+    buscarLogoPublico()
+  ])
 
   const { data: girasAbertas } = await supabase
     .from("giras")
@@ -70,12 +74,11 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 pt-3 pb-4 space-y-4">
+      <div className="max-w-5xl mx-auto px-4 pt-4 pb-4 space-y-4">
         
-        {/* 🆕 Header: Esquerda (Logo+Nome) e Direita (Botão) */}
-        <div className="flex items-center justify-between gap-2 pb-1">
+        {/* 🆕 Header com borda inferior */}
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-200">
           
-          {/* Lado Esquerdo */}
           <div className="flex items-center gap-2 min-w-0">
             {logoUrl && (
               <img
@@ -85,11 +88,10 @@ export default async function Home() {
               />
             )}
             <h1 className="text-lg sm:text-2xl font-bold leading-tight text-zinc-900 truncate">
-              Terreiro Só Toyota
+              {nomeTerreiro}
             </h1>
           </div>
 
-          {/* Lado Direito (Botão) */}
           <Link
             href="/sobre"
             className="group flex items-center justify-center gap-1.5 rounded-full border border-amber-300 bg-amber-50/50 px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-amber-900 shadow-sm transition-all hover:border-amber-500 hover:bg-amber-100 hover:scale-105 shrink-0"
@@ -100,7 +102,7 @@ export default async function Home() {
               <div className="rounded-full bg-amber-500 p-0.5 sm:p-1"><Flame className="h-3 w-3 text-white" /></div>
             )}
             
-            <span>Conheça a Casa</span>
+            <span>Sobre a Casa</span>
             
             {logoUrl ? (
               <img src={logoUrl} alt="Logo" className="h-4 w-4 sm:h-5 sm:w-5 rounded-full object-cover bg-white border border-amber-200 group-hover:rotate-12 transition-transform" />
@@ -110,13 +112,12 @@ export default async function Home() {
           </Link>
         </div>
 
-        {/* Lista de Giras */}
         <ListaGirasPublica
           girasAbertasIniciais={girasAbertasNormalizadas}
           girasPassadasIniciais={girasPassadasNormalizadas}
         />
 
-        <div className="text-center text-xs text-muted-foreground pt-2">
+        <div className="text-center text-xs text-muted-foreground pt-3">
           <a href="/login" className="hover:underline">
             Já tem cadastro? Faça login
           </a>
