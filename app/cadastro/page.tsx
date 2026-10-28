@@ -33,7 +33,6 @@ import {
   Check,
   X,
   ArrowLeft,
-  CheckCircle2,
   ShieldCheck,
 } from "lucide-react"
 
@@ -54,7 +53,6 @@ export default function CadastroPage() {
   const router = useRouter()
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
-  const [sucesso, setSucesso] = useState(false)
 
   const [telefone, setTelefone] = useState("")
   const [diaNasc, setDiaNasc] = useState("")
@@ -111,50 +109,9 @@ export default function CadastroPage() {
       return
     }
 
-    setSucesso(true)
-  }
-
-  // Tela de sucesso
-  if (sucesso) {
-    return (
-      <div className="min-h-screen bg-amber-50 flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-green-600 text-xl">
-              <CheckCircle2 className="h-6 w-6" />
-              Cadastro feito!
-            </CardTitle>
-            <CardDescription>
-              Que alegria ter você com a gente 🌿
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-4">
-              <p className="text-sm text-blue-900 dark:text-blue-100">
-                Enviamos um e-mail de boas-vindas com todas as informações.
-                Verifique também a caixa de <strong>spam</strong>.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Button
-                className="w-full h-11 bg-green-600 hover:bg-green-700"
-                onClick={() => router.push("/meus-atendimentos")}
-              >
-                Ir para o app
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full h-11"
-                onClick={() => router.push("/")}
-              >
-                Ver giras abertas
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
+    // 🆕 REDIRECIONA DIRETO PARA AS GIRAS (sem tela de sucesso)
+    router.push("/inicio")
+    router.refresh()
   }
 
   return (
@@ -236,7 +193,7 @@ export default function CadastroPage() {
                 />
               </div>
 
-              {/* 🆕 Data de nascimento com 3 campos */}
+              {/* Data de nascimento com 3 campos */}
               <CampoDataNascimento
                 dia={diaNasc}
                 mes={mesNasc}
