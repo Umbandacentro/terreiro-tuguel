@@ -34,11 +34,8 @@ function LoginContent() {
   const [loading, setLoading] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
-  // Se veio de uma gira específica, leva pra ela (com cadastro embutido)
-  // Senão, leva pra página /cadastro dedicada
-  const linkCadastro = nextUrl.startsWith("/gira/")
-    ? `${nextUrl}?cadastro=1`
-    : "/cadastro"
+  // 🆕 Agora o link de cadastro SEMPRE vai para a página dedicada /cadastro
+  const linkCadastro = "/cadastro"
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
