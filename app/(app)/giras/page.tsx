@@ -8,12 +8,12 @@ export default async function GirasPage() {
   const { data: giras } = await supabase
     .from("giras")
     .select(`
-      id, titulo, data, hora_inicio, hora_fim, local, tipo, status,
+      id, titulo, data, hora_inicio, hora_fim, local, tipo, tipo_gira_id, status,
       capacidade_atendimentos, imagem_divulgacao_url, observacoes, orixa_id,
       linhas_dedicadas,
       orixas:orixa_id (id, nome, imagem_url)
     `)
-    .order("data", { ascending: false })
+    .order("data", { ascending: false }) as any
 
   const { data: orixas } = await supabase
     .from("orixas")
@@ -21,8 +21,7 @@ export default async function GirasPage() {
     .eq("ativo", true)
     .order("nome", { ascending: true })
 
-  // Normaliza: Supabase retorna relações como array, componentes esperam objeto
-  const girasNormalizadas = (giras ?? []).map((g) => ({
+  const girasNormalizadas = (giras ?? []).map((g: any) => ({
     ...g,
     orixas: um(g.orixas),
   }))

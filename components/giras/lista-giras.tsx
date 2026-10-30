@@ -1,19 +1,37 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  CalendarDays,
+  Clock,
+  MapPin,
+  Users,
+  MoreVertical,
+  Pencil,
+  Trash2,
   Plus,
   Search,
-  CalendarDays,
-  MapPin,
-  Clock,
-  Users,
 } from "lucide-react"
+import { formatarData } from "@/lib/utils"
 import { FormGira } from "./form-gira"
+import { toast } from "sonner"
 
 export type Gira = {
   id: string
@@ -23,12 +41,13 @@ export type Gira = {
   hora_fim: string | null
   local: string | null
   tipo: string | null
+  tipo_gira_id: string | null
   status: string
   capacidade_atendimentos: number | null
   imagem_divulgacao_url: string | null
   observacoes: string | null
   orixa_id: string | null
-  linhas_dedicadas: string[] | null
+  linhas_dedicadas: string[]
   orixas: { id: string; nome: string; imagem_url: string | null } | null
 }
 
@@ -52,218 +71,226 @@ export function ListaGiras({
   girasIniciais: Gira[]
   orixas: Orixa[]
 }) {
-  const [giras, setGiras] = useState<Gira[]>(girasIniciais)
+  const [giras, setGiras] = useState(girasIniciais)
   const [busca, setBusca] = useState("")
-  const [filtroStatus, setFiltroStatus] = useState<string>("todas")
+  const [filtroStatus, setFiltroStatus] = useState<string>("todos")
   const [modalAberto, setModalAberto] = useState(false)
+  const [giraParaEditar, setGiraParaEditar] = useState<Gira | null>(null)
 
-  const filtradas = useMemo(() => {
-    return giras.filter((g) => {
-      if (filtroStatus !== "todas" && g.status !== filtroStatus) return false
-      if (busca) {
-        const b = busca.toLowerCase()
-        return (
-          g.titulo.toLowerCase().includes(b) ||
-          (g.local?.toLowerCase().includes(b) ?? false) ||
-          (g.orixas?.nome.toLowerCase().includes(b) ?? false) ||
-          (g.linhas_dedicadas?.some((l) => l.toLowerCase().includes(b)) ??
-            false)
-        )
-      }
-      return true
-    })
-  }, [giras, busca, filtroStatus])
+  const girasFiltradas = giras.filter((g) => {
+    const matchBusca =
+      g.titulo.toLowerCase().includes(busca.toLowerCase()) ||
+      (g.local && g.local.toLowerCase().includes(busca.toLowerCase())) ||
+      (g.orixas && g.orixas.nome.toLowerCase().includes(busca.toLowerCase()))
 
-  function handleSalvo(nova: Gira, editando: boolean) {
+    const matchStatus = filtroStatus === "todos" || g.status === filtroStatus
+
+    return matchBusca && matchStatus
+  })
+
+  function handleNovo() {
+    setGiraParaEditar(null)
+    setModalAberto(true)
+  }
+
+  function handleEditar(gira: Gira) {
+    setGiraParaEditar(gira)
+    setModalAberto(true)
+  }
+
+  function handleSalvo(giraSalva: Gira, editando: boolean) {
     if (editando) {
-      setGiras((prev) =>
-        prev
-          .map((g) => (g.id === nova.id ? nova : g))
-          .sort((a, b) => b.data.localeCompare(a.data))
-      )
+      setGiras(giras.map((g) => (g.id === giraSalva.id ? giraSalva : g)))
+      toast.success("Gira atualizada!")
     } else {
-      setGiras((prev) =>
-        [...prev, nova].sort((a, b) => b.data.localeCompare(a.data))
-      )
+      setGiras([giraSalva, ...giras])
+      toast.success("Gira criada!")
     }
     setModalAberto(false)
   }
 
-  function handleNovo() {
-    setModalAberto(true)
-  }
+  async function handleDeletar(gira: Gira) {
+    if (!confirm(`Tem certeza que deseja excluir a gira "${gira.titulo}"?`)) return
 
-  function handleFechar() {
-    setModalAberto(false)
-  }
-
-  function formatarData(data: string) {
-    const [ano, mes, dia] = data.split("-")
-    const meses = [
-      "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
-      "Jul", "Ago", "Set", "Out", "Nov", "Dez",
-    ]
-    return `${dia}/${meses[parseInt(mes) - 1]}/${ano}`
-  }
-
-  function formatarHora(hora: string) {
-    return hora.substring(0, 5)
+    const res = await fetch(`/api/giras/${gira.id}`, { method: "DELETE" })
+    if (res.ok) {
+      setGiras(giras.filter((g) => g.id !== gira.id))
+      toast.success("Gira excluída")
+    } else {
+      toast.error("Erro ao excluir gira")
+    }
   }
 
   return (
     <div className="space-y-4">
-      {/* Filtros */}
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      {/* BARRA DE FERRAMENTAS */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar por título, local, orixá ou linha..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="pl-9 h-11 text-base"
+            className="pl-9 h-11"
           />
         </div>
 
         <div className="flex gap-2">
-          <select
-            value={filtroStatus}
-            onChange={(e) => setFiltroStatus(e.target.value)}
-            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
-          >
-            <option value="todas">Todos</option>
-            <option value="planejada">Planejada</option>
-            <option value="aberta">Aberta</option>
-            <option value="lotada">Lotada</option>
-            <option value="realizada">Realizada</option>
-            <option value="cancelada">Cancelada</option>
-          </select>
+          <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+            <SelectTrigger className="w-[180px] h-11">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              <SelectItem value="planejada">Planejada</SelectItem>
+              <SelectItem value="aberta">Aberta</SelectItem>
+              <SelectItem value="lotada">Lotada</SelectItem>
+              <SelectItem value="realizada">Realizada</SelectItem>
+              <SelectItem value="cancelada">Cancelada</SelectItem>
+            </SelectContent>
+          </Select>
 
-          <Button onClick={handleNovo} className="h-11 shrink-0">
+          <Button onClick={handleNovo} className="h-11">
             <Plus className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Nova gira</span>
-            <span className="sm:hidden">Nova</span>
+            Nova gira
           </Button>
         </div>
       </div>
 
       <div className="text-sm text-muted-foreground">
-        {filtradas.length} {filtradas.length === 1 ? "gira" : "giras"}
+        {girasFiltradas.length} gira{girasFiltradas.length !== 1 ? "s" : ""}
       </div>
 
-      {filtradas.length === 0 ? (
+      {/* LISTA DE GIRAS */}
+      {girasFiltradas.length === 0 ? (
         <div className="border rounded-lg p-12 text-center space-y-3">
           <CalendarDays className="h-12 w-12 mx-auto text-muted-foreground" />
           <p className="text-muted-foreground">
-            {giras.length === 0
-              ? "Nenhuma gira cadastrada ainda."
-              : "Nenhuma gira encontrada com esses filtros."}
+            Nenhuma gira encontrada com os filtros atuais.
           </p>
-          {giras.length === 0 && (
-            <Button onClick={handleNovo} variant="outline" className="h-11">
-              <Plus className="h-4 w-4 mr-2" />
-              Criar primeira gira
-            </Button>
-          )}
+          <Button onClick={handleNovo} variant="outline">
+            <Plus className="h-4 w-4 mr-2" />
+            Criar primeira gira
+          </Button>
         </div>
       ) : (
         <div className="space-y-3">
-          {filtradas.map((g) => (
-            <Link
+          {girasFiltradas.map((g) => (
+            <div
               key={g.id}
-              href={`/giras/${g.id}`}
-              className="border rounded-lg p-3 sm:p-4 flex gap-3 sm:gap-4 hover:bg-accent/50 transition-colors group cursor-pointer"
+              className="border rounded-lg hover:border-amber-400 transition-colors bg-white relative group"
             >
-              {/* Imagem */}
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden bg-muted shrink-0 flex items-center justify-center">
-                {g.imagem_divulgacao_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={g.imagem_divulgacao_url}
-                    alt={g.titulo}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <CalendarDays className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground/30" />
-                )}
-              </div>
+              {/* 🆕 Link invisível sobre o card inteiro (exceto o menu de ações) */}
+              <Link
+                href={`/giras/${g.id}`}
+                className="absolute inset-0 z-10"
+                aria-label={`Ver detalhes de ${g.titulo}`}
+              />
 
-              {/* Conteúdo */}
-              <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-sm sm:text-base leading-tight truncate">
-                      {g.titulo}
-                    </h3>
+              <div className="p-4">
+                <div className="flex flex-col sm:flex-row gap-4">
+                  {/* IMAGEM */}
+                  {g.imagem_divulgacao_url && (
+                    <div className="w-full sm:w-24 h-24 rounded-lg overflow-hidden bg-muted shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={g.imagem_divulgacao_url}
+                        alt={g.titulo}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+
+                  {/* CONTEÚDO */}
+                  <div className="flex-1 space-y-2 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-lg group-hover:underline">
+                        {g.titulo}
+                      </h3>
+                      <Badge
+                        variant="outline"
+                        className={`border shrink-0 ${CORES_STATUS[g.status]}`}
+                      >
+                        {g.status}
+                      </Badge>
+                    </div>
+
                     {g.orixas && (
-                      <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                      <p className="text-sm text-muted-foreground">
                         Homenagem: <strong>{g.orixas.nome}</strong>
                       </p>
                     )}
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className={`${CORES_STATUS[g.status] ?? ""} border shrink-0 text-xs`}
-                  >
-                    {g.status}
-                  </Badge>
-                </div>
 
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs sm:text-sm text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                    {formatarData(g.data)}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                    {formatarHora(g.hora_inicio)}
-                    {g.hora_fim && ` - ${formatarHora(g.hora_fim)}`}
-                  </span>
-                  {g.local && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                      <span className="truncate">{g.local}</span>
-                    </span>
-                  )}
-                  {g.capacidade_atendimentos && (
-                    <span className="flex items-center gap-1">
-                      <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                      {g.capacidade_atendimentos} vagas
-                    </span>
-                  )}
-                </div>
+                    <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <CalendarDays className="h-4 w-4" />
+                        {formatarData(g.data)}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-4 w-4" />
+                        {g.hora_inicio.substring(0, 5)}
+                        {g.hora_fim && ` - ${g.hora_fim.substring(0, 5)}`}
+                      </span>
+                      {g.local && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-4 w-4" />
+                          {g.local}
+                        </span>
+                      )}
+                      {g.capacidade_atendimentos && (
+                        <span className="flex items-center gap-1">
+                          <Users className="h-4 w-4" />
+                          {g.capacidade_atendimentos} vagas
+                        </span>
+                      )}
+                    </div>
 
-                {(g.tipo ||
-                  (g.linhas_dedicadas && g.linhas_dedicadas.length > 0)) && (
-                  <div className="flex flex-wrap gap-1 pt-0.5">
-                    {g.tipo && (
-                      <Badge variant="secondary" className="text-xs">
-                        {g.tipo}
-                      </Badge>
-                    )}
-                    {g.linhas_dedicadas &&
-                      g.linhas_dedicadas.slice(0, 2).map((l) => (
-                        <Badge key={l} variant="outline" className="text-xs">
+                    <div className="flex flex-wrap gap-1.5">
+                      {g.tipo && <Badge variant="secondary">{g.tipo}</Badge>}
+                      {g.linhas_dedicadas?.map((l) => (
+                        <Badge key={l} variant="outline">
                           {l}
                         </Badge>
                       ))}
-                    {g.linhas_dedicadas && g.linhas_dedicadas.length > 2 && (
-                      <Badge variant="outline" className="text-xs">
-                        +{g.linhas_dedicadas.length - 2}
-                      </Badge>
-                    )}
+                    </div>
                   </div>
-                )}
+
+                  {/* AÇÕES (com z-index maior para ficar acima do link) */}
+                  <div className="shrink-0 relative z-20">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleEditar(g)}>
+                          <Pencil className="h-4 w-4 mr-2" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleDeletar(g)}
+                          className="text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Excluir
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
               </div>
-            </Link>
+            </div>
           ))}
         </div>
       )}
 
+      {/* MODAL DE CRIAR/EDITAR */}
       <FormGira
         aberto={modalAberto}
-        onFechar={handleFechar}
+        onFechar={() => setModalAberto(false)}
         onSalvo={handleSalvo}
-        giraParaEditar={null}
+        giraParaEditar={giraParaEditar}
         orixas={orixas}
       />
     </div>
