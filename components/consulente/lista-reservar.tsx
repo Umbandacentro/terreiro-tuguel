@@ -55,14 +55,14 @@ export function ListaReservar({
   girasIniciais,
   minhasReservasIniciais,
   todasReservas,
-  enderecoTerreiro, // 🆕 Recebendo a prop
+  enderecoTerreiro,
 }: {
   consulenteId: string
   prioridade: boolean
   girasIniciais: Gira[]
   minhasReservasIniciais: Reserva[]
   todasReservas: { gira_id: string; status: string }[]
-  enderecoTerreiro: string | null // 🆕 Tipagem
+  enderecoTerreiro: string | null
 }) {
   const [minhasReservas, setMinhasReservas] = useState(minhasReservasIniciais)
   const [giraSelecionada, setGiraSelecionada] = useState<Gira | null>(null)
@@ -179,7 +179,6 @@ export function ListaReservar({
                     </div>
                   )}
                   
-                  {/* Selo de Reserva no Topo */}
                   {!reserva && !cheia && (
                     <button
                       onClick={() => setGiraSelecionada(g)}
@@ -189,7 +188,6 @@ export function ListaReservar({
                     </button>
                   )}
 
-                  {/* Selo de Senha no Topo (azul) */}
                   {reserva && (
                     <div className="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded-md shadow-md flex items-center gap-1">
                       <Ticket className="h-3 w-3" /> Senha {reserva.numero?.toString().padStart(3, "0")}
@@ -219,14 +217,13 @@ export function ListaReservar({
                 </CardHeader>
                 
                 <CardContent className="p-3 pt-1 space-y-1 text-xs text-muted-foreground flex-1 flex flex-col">
-                  {/* Data e Hora na mesma linha */}
+                  {/* 🆕 Só a data, SEM horário */}
                   <p className="flex items-center gap-1.5">
                     <CalendarPlus className="h-3 w-3 shrink-0" />
-                    {formatarData(g.data)} · {g.hora_inicio.substring(0, 5)}
+                    {formatarData(g.data)}
                   </p>
                   
-                  {/* 🆕 Local com link para o Google Maps usando o endereço do terreiro */}
-                  {(enderecoTerreiro || g.local) && (
+                  {g.local && (
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(enderecoTerreiro || g.local || "")}`}
                       target="_blank"
@@ -239,7 +236,6 @@ export function ListaReservar({
                     </a>
                   )}
                   
-                  {/* Vagas */}
                   {g.capacidade_atendimentos && (
                     <p className="flex items-center gap-1.5">
                       <Users className="h-3 w-3 shrink-0" />
@@ -253,7 +249,6 @@ export function ListaReservar({
         </div>
       )}
 
-      {/* Modal de confirmação */}
       <Dialog
         open={!!giraSelecionada && !sucesso}
         onOpenChange={(open) => {
@@ -267,7 +262,7 @@ export function ListaReservar({
           <DialogHeader>
             <DialogTitle>Confirmar reserva</DialogTitle>
             <DialogDescription>
-              Você vai reservar um horário para esta gira
+              Você vai reservar uma senha para esta gira
             </DialogDescription>
           </DialogHeader>
 
@@ -276,8 +271,7 @@ export function ListaReservar({
               <div className="border rounded-lg p-3 space-y-1">
                 <p className="font-medium">{giraSelecionada.titulo}</p>
                 <p className="text-muted-foreground">
-                  {formatarData(giraSelecionada.data)} às{" "}
-                  {giraSelecionada.hora_inicio.substring(0, 5)}
+                  {formatarData(giraSelecionada.data)}
                 </p>
               </div>
             </div>
@@ -308,7 +302,6 @@ export function ListaReservar({
         </DialogContent>
       </Dialog>
 
-      {/* Modal de sucesso */}
       <Dialog open={!!sucesso} onOpenChange={() => setSucesso(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -324,6 +317,9 @@ export function ListaReservar({
             </p>
             <p className="text-5xl font-bold font-mono text-primary">
               {sucesso?.numero.toString().padStart(3, "0")}
+            </p>
+            <p className="text-xs text-muted-foreground mt-4">
+              A ordem de atendimento segue o número da senha, não o horário. Chegue cedo para garantir seu lugar na fila.
             </p>
           </div>
 

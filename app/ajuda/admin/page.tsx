@@ -37,7 +37,7 @@ const secoes: Secao[] = [
 
         <ul className="text-sm space-y-2 list-disc pl-5">
           <li><strong>Divulgar giras</strong> pra comunidade</li>
-          <li><strong>Permitir que consulentes reservem</strong> vaga antecipadamente</li>
+          <li><strong>Permitir que consulentes reservem</strong> a senha antecipadamente</li>
           <li><strong>Gerenciar a fila de atendimento</strong> no dia da gira</li>
           <li><strong>Organizar a escala</strong> (cambones, ogãs, apoios)</li>
           <li><strong>Registrar os atendimentos</strong> que aconteceram durante a gira</li>
@@ -75,6 +75,38 @@ const secoes: Secao[] = [
     ),
   },
   {
+    id: "tipos-gira",
+    titulo: "Tipos de Gira (Personalização)",
+    emoji: "🏷️",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Antes de criar uma gira, você pode cadastrar os <strong>tipos de gira</strong> que o terreiro trabalha. Isso ajuda a organizar e definir para quem a gira é destinada.
+        </p>
+
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
+          <p className="font-medium text-foreground">📌 Como cadastrar:</p>
+          <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
+            <li>Acesse <strong>Tipos de Gira</strong> no menu lateral.</li>
+            <li>Clique em <strong>"Novo Tipo"</strong>.</li>
+            <li>Dê um nome (ex: "Gira de Cura", "Festa de Ogum", "Desenvolvimento").</li>
+            <li>Escreva uma breve descrição do que acontece nesse tipo de gira.</li>
+            <li>Marque quem participa: <strong>Consulentes</strong> e/ou <strong>Membros da Corrente</strong>.</li>
+            <li>Salve.</li>
+          </ol>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Vantagem:</strong> Quando você for criar uma gira, o tipo já estará lá para ser selecionado. Isso evita erros de digitação e padroniza a agenda do terreiro.
+        </div>
+
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>Exemplos de tipos que você pode criar:</strong> Gira de Atendimento, Gira de Cura, Gira de Desenvolvimento, Gira Festiva, Gira de Descarrego, etc.
+        </div>
+      </div>
+    ),
+  },
+  {
     id: "gira",
     titulo: "Criar uma nova gira",
     emoji: "📅",
@@ -83,6 +115,7 @@ const secoes: Secao[] = [
         <li>Acesse <strong>Giras</strong> no menu lateral</li>
         <li>Clique em <strong>"Nova gira"</strong></li>
         <li>Preencha: data, hora, local, orixá homenageado, descrição</li>
+        <li>Selecione o <strong>Tipo de Gira</strong> (que você já cadastrou)</li>
         <li>Adicione imagem de divulgação (opcional)</li>
         <li>Defina as <strong>linhas que vão trabalhar</strong></li>
         <li>Deixe o status como <strong>"Aberta"</strong> para receber reservas</li>
@@ -151,6 +184,10 @@ const secoes: Secao[] = [
             <li><strong>Encaminhar:</strong> O Porteiro escolhe qual médium vai atender aquela pessoa.</li>
             <li><strong>Salão (Médiuns):</strong> Mostra todos os médiuns, quem está "Livre" ou "Atendendo".</li>
           </ul>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>⚠️ Muito importante:</strong> O atendimento segue a <strong>ordem da senha</strong>, e não um horário marcado. Avise os consulentes para chegarem cedo, pois a senha 020 pode ser chamada às 20:00 ou às 21:30, dependendo da fila andar.
         </div>
 
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
@@ -246,6 +283,7 @@ const secoes: Secao[] = [
         <div>
           <strong className="text-amber-800">🔹 Antes:</strong>
           <ul className="list-disc pl-5 mt-1 space-y-0.5 text-muted-foreground">
+            <li>Criar os tipos de gira (se ainda não tiver)</li>
             <li>Criar a gira com status "Aberta"</li>
             <li>Definir a escala (e o médium de cada cambone)</li>
             <li>Divulgar o link (botão "Compartilhar")</li>
@@ -286,6 +324,7 @@ const secoes: Secao[] = [
         <li>📢 Use avisos pra comunicar festas e mudanças importantes</li>
         <li>📺 Configure a TV antes da gira começar</li>
         <li>📱 Certifique-se de que os cambones testaram o "/cambone" antes</li>
+        <li>🏷️ Cadastre os tipos de gira para organizar a agenda</li>
       </ul>
     ),
   },

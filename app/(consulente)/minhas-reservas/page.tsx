@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CalendarCheck, CalendarDays, Clock, MapPin } from "lucide-react"
+import { CalendarCheck, CalendarDays, MapPin, Ticket } from "lucide-react"
 import { BotaoCancelarReserva } from "@/components/consulente/botao-cancelar-reserva"
 
 export default async function MinhasReservasPage() {
@@ -26,7 +26,7 @@ export default async function MinhasReservasPage() {
     .select(
       `
       id, numero, horario, status,
-      gira:gira_id (id, titulo, data, hora_inicio, local)
+      gira:gira_id (id, titulo, data, local)
     `
     )
     .eq("consulente_id", consulente.id)
@@ -37,7 +37,7 @@ export default async function MinhasReservasPage() {
       <div>
         <h1 className="text-3xl font-bold">Minhas Reservas</h1>
         <p className="text-muted-foreground">
-          Acompanhe suas reservas para as giras
+          Acompanhe suas senhas de atendimento
         </p>
       </div>
 
@@ -77,14 +77,6 @@ export default async function MinhasReservasPage() {
                           : "—"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>
-                        {r.horario
-                          ? r.horario.substring(0, 5)
-                          : r.gira?.hora_inicio?.substring(0, 5) ?? "—"}
-                      </span>
-                    </div>
                     {r.gira?.local && (
                       <div className="flex items-center gap-2">
                         <MapPin className="h-3.5 w-3.5" />
@@ -93,14 +85,21 @@ export default async function MinhasReservasPage() {
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="text-xs text-muted-foreground">Sua senha</p>
+                    <p className="text-xs text-muted-foreground flex items-center justify-end gap-1 mb-0.5">
+                      <Ticket className="h-3 w-3" /> Sua senha
+                    </p>
                     <p className="text-3xl font-bold font-mono text-primary">
                       {r.numero?.toString().padStart(3, "0") ?? "—"}
                     </p>
                   </div>
                 </div>
 
-                {/* 🆕 Botão de cancelar (só aparece se a gira não passou) */}
+                <div className="rounded-md bg-amber-50 border border-amber-200 p-2.5">
+                  <p className="text-xs text-amber-800 leading-tight">
+                    <strong>⚠️ Importante:</strong> o atendimento segue a ordem da <strong>senha</strong>, e não um horário marcado. Chegue cedo para garantir seu lugar na fila.
+                  </p>
+                </div>
+
                 <div className="border-t pt-3 flex justify-end">
                   <BotaoCancelarReserva reservaId={r.id} />
                 </div>

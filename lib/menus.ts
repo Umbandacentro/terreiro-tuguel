@@ -14,6 +14,7 @@ import {
   Megaphone,
   Home,
   Flame,
+  Tag,
   type LucideIcon,
 } from "lucide-react"
 
@@ -34,6 +35,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/orixas", label: "Orixás", icon: Sun },
     { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
     { href: "/giras", label: "Giras", icon: CalendarDays },
+    { href: "/tipos-gira", label: "Tipos de Gira", icon: Tag }, // 🆕 Novo item
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/avisos", label: "Avisos", icon: Megaphone },
@@ -48,8 +50,8 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
   consulente: [
-    { href: "/inicio", label: "Giras", icon: CalendarDays }, // 🆕 Agora a tela inicial é a de giras
-    { href: "/menu", label: "Menu", icon: Home }, // 🆕 A tela de cards virou o menu
+    { href: "/inicio", label: "Giras", icon: CalendarDays },
+    { href: "/menu", label: "Menu", icon: Home },
     {
       href: "/meus-atendimentos",
       label: "Meus Atendimentos",

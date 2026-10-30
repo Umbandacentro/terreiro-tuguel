@@ -36,9 +36,22 @@ const secoes: Secao[] = [
         </p>
 
         <ul className="text-sm space-y-2 list-disc pl-5">
-          <li><strong>Reservar sua vaga</strong> nas giras — antes do dia.</li>
-          <li><strong>Registrar o que foi dito pra você</strong> durante o atendimento presencial.</li>
-          <li><strong>Consultar depois</strong> o que foi falado, caso você esqueça.</li>
+          <li>
+            <strong>Reservar sua senha</strong> nas giras — antes do dia, sem
+            precisar ligar ou mandar mensagem
+          </li>
+          <li>
+            <strong>Registrar o que foi dito pra você</strong> durante o
+            atendimento presencial na gira (feito pelo cambone)
+          </li>
+          <li>
+            <strong>Consultar depois</strong> o que foi falado, caso você
+            esqueça ou tenha dúvidas
+          </li>
+          <li>
+            <strong>Acompanhar sua vida no terreiro</strong> — reservas, histórico
+            de atendimentos, pontos cantados e mais
+          </li>
         </ul>
 
         <div className="rounded-lg border bg-background p-3 text-sm">
@@ -59,21 +72,29 @@ const secoes: Secao[] = [
       <div className="space-y-3">
         <p className="text-sm">Você pode se cadastrar de duas formas:</p>
         <ul className="text-sm space-y-1 list-disc pl-5">
-          <li><strong>Direto pela reserva:</strong> clica em "Reservar" na gira, preenche os dados e pronto</li>
-          <li><strong>Antes de reservar:</strong> clica em "Entrar" → "Não tem cadastro? Clique aqui"</li>
+          <li>
+            <strong>Direto pela reserva:</strong> clica em "Reservar" na gira,
+            preenche os dados e pronto
+          </li>
+          <li>
+            <strong>Antes de reservar:</strong> clica em "Entrar" → "Não tem
+            cadastro? Clique aqui"
+          </li>
         </ul>
         <p className="text-sm">
-          Sua senha precisa ter pelo menos <strong>6 caracteres</strong> com <strong>letras e números</strong>.
+          Sua senha precisa ter pelo menos <strong>6 caracteres</strong> com{" "}
+          <strong>letras e números</strong>.
         </p>
         <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>⭐ Prioridade 60+:</strong> se você tem 60 anos ou mais, suas reservas são automaticamente marcadas como prioritárias.
+          <strong>⭐ Prioridade 60+:</strong> se você tem 60 anos ou mais, suas
+          reservas são automaticamente marcadas como prioritárias.
         </div>
       </div>
     ),
   },
   {
     id: "reservar",
-    titulo: "Reservar uma gira",
+    titulo: "Reservar uma gira (e como funciona a senha)",
     emoji: "📅",
     conteudo: (
       <div className="space-y-3">
@@ -91,18 +112,19 @@ const secoes: Secao[] = [
           </p>
         </div>
 
-        <div className="rounded-lg border bg-background p-3 text-sm">
-          <p className="font-medium mb-1">📌 Como funciona no dia:</p>
-          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
-            <li>Sua senha fica salva em <strong>Minhas Reservas</strong></li>
-            <li>Chegando no terreiro, é por ela que você é chamado</li>
-            <li><strong>Prioritários (60+)</strong> são organizados antes, com respeito ao Estatuto do Idoso</li>
-          </ul>
+        <div className="rounded-lg border-l-4 border-red-500 bg-red-50 p-3 text-sm">
+          <p className="font-semibold text-red-900 mb-1">🚨 Muito importante</p>
+          <p className="text-red-800">
+            O atendimento <strong>não tem horário marcado</strong>. Ele acontece por ordem da senha. Se você tem a senha 004, será atendido depois do 003 e antes do 005, conforme a fila andar.
+          </p>
+          <p className="text-red-800 mt-2">
+            Por isso, <strong>chegue cedo no dia da gira</strong> e fique atento à TV, que vai chamando os números conforme as vagas vão abrindo.
+          </p>
         </div>
 
         <div className="rounded-lg border bg-background p-3 text-sm">
           <p className="text-muted-foreground">
-            📌 <strong>Sua reserva garante sua vaga</strong>, mas o atendimento em si é presencial. Se não puder ir, cancele em <strong>Minhas Reservas</strong> para liberar pra outra pessoa.
+            📌 <strong>Sua reserva garante sua vaga na fila</strong>, mas o atendimento em si é presencial. Se não puder ir, cancele em <strong>Minhas Reservas</strong> para liberar pra outra pessoa.
           </p>
         </div>
       </div>
@@ -220,6 +242,12 @@ const secoes: Secao[] = [
           <p><strong>📱 Android (Chrome):</strong> menu ⋮ → "Instalar app" ou "Adicionar à tela inicial"</p>
           <p><strong>🍎 iPhone (Safari):</strong> botão Compartilhar → "Adicionar à Tela de Início"</p>
         </div>
+        <p className="text-sm text-muted-foreground">
+          Depois de instalar, o ícone da velinha 🕯️ aparece na tela inicial do celular — e você abre com um toque.
+        </p>
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> este passo é <strong>opcional</strong>. Você pode usar o app normalmente pelo navegador, sem instalar.
+        </div>
       </div>
     ),
   },
@@ -277,14 +305,19 @@ export default function AjudaConsulentePage() {
       </div>
 
       <div className="rounded-lg bg-amber-100/60 border border-amber-200 p-5 text-sm">
-        <p className="font-medium text-amber-900 mb-1">Ainda com dúvidas?</p>
+        <p className="font-medium text-amber-900 mb-1">
+          Ainda com dúvidas?
+        </p>
         <p className="text-amber-800">
           Fale com a administração do terreiro pelo telefone ou WhatsApp.
         </p>
       </div>
 
       <div className="flex gap-3">
-        <Link href="/ajuda" className="text-sm text-amber-700 underline underline-offset-4">
+        <Link
+          href="/ajuda"
+          className="text-sm text-amber-700 underline underline-offset-4"
+        >
           ← Voltar para a Central de Ajuda
         </Link>
       </div>

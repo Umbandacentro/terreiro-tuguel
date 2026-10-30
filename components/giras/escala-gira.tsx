@@ -38,6 +38,7 @@ import {
   Trash2,
   Loader2,
   Sparkles,
+  UserCheck,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +46,7 @@ type MembroEscalado = {
   id: string
   funcao: string
   status: string
+  cambone_de_membro_id: string | null
   membros: {
     id: string
     nome: string
@@ -123,6 +125,11 @@ export function EscalaGira({
     (m) => !idsEscalados.has(m.id)
   )
 
+  // 🆕 Lista de médiuns já escalados (para o dropdown do cambone)
+  const mediunsEscalados = escalados
+    .filter((e) => e.funcao === "medium" && e.membros)
+    .map((e) => e.membros!)
+
   const totalConfirmados = escalados.filter(
     (e) => e.status === "confirmado"
   ).length
@@ -134,13 +141,12 @@ export function EscalaGira({
     const { data } = await supabase
       .from("gira_membros")
       .select(`
-        id, funcao, status,
+        id, funcao, status, cambone_de_membro_id,
         membros:membro_id (id, nome, sexo, email, telefone, pode_incorporar, pode_cambonear)
       `)
       .eq("gira_id", giraId)
       .order("created_at", { ascending: true })
 
-    // Normaliza: Supabase retorna relação como array, tipo espera objeto
     const normalizados = (data ?? []).map((e) => ({
       ...e,
       membros: um(e.membros),
@@ -206,9 +212,7 @@ export function EscalaGira({
       return
     }
 
-    setSucesso(
-      `${mediunsDisponiveis.length} médium(ns) adicionado(s).`
-    )
+    setSucesso(`${mediunsDisponiveis.length} médium(ns) adicionado(s).`)
     await recarregar()
   }
 
@@ -217,7 +221,6 @@ export function EscalaGira({
     setErro(null)
     setSucesso(null)
 
-    // 1. Descobre IDs das entidades cujas linhas estão nas linhas dedicadas
     const idsEntidadesDasLinhas = new Set(
       todasEntidades
         .filter((e) => e.linha && linhasDedicadas.includes(e.linha))
@@ -225,14 +228,11 @@ export function EscalaGira({
     )
 
     if (idsEntidadesDasLinhas.size === 0) {
-      setErro(
-        `Nenhuma entidade encontrada nas linhas: ${linhasDedicadas.join(", ")}`
-      )
+      setErro(`Nenhuma entidade encontrada nas linhas: ${linhasDedicadas.join(", ")}`)
       setProcessando(false)
       return
     }
 
-    // 2. Descobre membros que incorporam essas entidades
     const idsMembrosElegiveis = new Set<string>()
     membroEntidades.forEach((me) => {
       if (idsEntidadesDasLinhas.has(me.entidade_id)) {
@@ -240,7 +240,6 @@ export function EscalaGira({
       }
     })
 
-    // 3. Filtra: só membros ativos, com pode_incorporar, e que ainda NÃO estão escalados
     const elegiveis = todosMembros.filter(
       (m) =>
         m.pode_incorporar &&
@@ -249,14 +248,11 @@ export function EscalaGira({
     )
 
     if (elegiveis.length === 0) {
-      setSucesso(
-        "Nenhum médium novo para adicionar. Todos que incorporam essas linhas já estão na escala."
-      )
+      setSucesso("Nenhum médium novo para adicionar. Todos que incorporam essas linhas já estão na escala.")
       setProcessando(false)
       return
     }
 
-    // 4. Insere
     const supabase = createClient()
     const { error } = await supabase.from("gira_membros").insert(
       elegiveis.map((m) => ({
@@ -274,9 +270,7 @@ export function EscalaGira({
       return
     }
 
-    setSucesso(
-      `${elegiveis.length} médium(ns) convidado(s) das linhas ${linhasDedicadas.join(", ")}.`
-    )
+    setSucesso(`${elegiveis.length} médium(ns) convidado(s) das linhas ${linhasDedicadas.join(", ")}.`)
     await recarregar()
   }
 
@@ -299,7 +293,20 @@ export function EscalaGira({
     const supabase = createClient()
     const { error } = await supabase
       .from("gira_membros")
-      .update({ funcao: novaFuncao })
+      .update({ funcao: novaFuncao, cambone_de_membro_id: null }) // 🆕 limpa o vínculo se mudar de função
+      .eq("id", id)
+
+    if (!error) {
+      await recarregar()
+    }
+  }
+
+  // 🆕 Vincula o cambone ao médium
+  async function handleVincularCambone(id: string, membroId: string | null) {
+    const supabase = createClient()
+    const { error } = await supabase
+      .from("gira_membros")
+      .update({ cambone_de_membro_id: membroId })
       .eq("id", id)
 
     if (!error) {
@@ -386,17 +393,6 @@ export function EscalaGira({
           <p className="text-muted-foreground">
             Nenhum membro escalado ainda.
           </p>
-          {temLinhasDedicadas ? (
-            <p className="text-xs text-muted-foreground">
-              Use <strong>"Convidar médiuns das linhas dedicadas"</strong> para
-              começar rápido
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Use <strong>"Adicionar todos os médiuns"</strong> pra começar
-              rápido
-            </p>
-          )}
         </div>
       ) : (
         <div className="border rounded-lg overflow-x-auto">
@@ -405,6 +401,7 @@ export function EscalaGira({
               <tr className="border-b bg-muted/50">
                 <th className="text-left p-3 font-medium">Nome</th>
                 <th className="text-left p-3 font-medium">Função</th>
+                <th className="text-left p-3 font-medium">Acompanha</th>
                 <th className="text-left p-3 font-medium">Status</th>
                 <th className="text-right p-3 font-medium w-20">Ações</th>
               </tr>
@@ -423,6 +420,33 @@ export function EscalaGira({
                       {FUNCOES.find((f) => f.valor === e.funcao)?.label ??
                         e.funcao}
                     </Badge>
+                  </td>
+                  <td className="p-3">
+                    {/* 🆕 Se for cambone, mostra o select de médium */}
+                    {e.funcao === "cambone" ? (
+                      <Select
+                        value={e.cambone_de_membro_id || "__nenhum__"}
+                        onValueChange={(v) =>
+                          handleVincularCambone(e.id, v === "__nenhum__" ? null : v)
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-xs w-44">
+                          <SelectValue placeholder="Selecione o médium" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__nenhum__">
+                            <span className="text-muted-foreground">Sem vínculo</span>
+                          </SelectItem>
+                          {mediunsEscalados.map((m) => (
+                            <SelectItem key={m.id} value={m.id}>
+                              {m.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
                   </td>
                   <td className="p-3">
                     <Badge
@@ -445,9 +469,7 @@ export function EscalaGira({
                       <DropdownMenuContent align="end">
                         {e.status !== "confirmado" && (
                           <DropdownMenuItem
-                            onClick={() =>
-                              handleMudarStatus(e.id, "confirmado")
-                            }
+                            onClick={() => handleMudarStatus(e.id, "confirmado")}
                           >
                             <Check className="h-4 w-4 mr-2" />
                             Confirmar
@@ -455,9 +477,7 @@ export function EscalaGira({
                         )}
                         {e.status !== "recusado" && (
                           <DropdownMenuItem
-                            onClick={() =>
-                              handleMudarStatus(e.id, "recusado")
-                            }
+                            onClick={() => handleMudarStatus(e.id, "recusado")}
                           >
                             <X className="h-4 w-4 mr-2" />
                             Marcar como recusado
@@ -465,9 +485,7 @@ export function EscalaGira({
                         )}
                         {e.status !== "pendente" && (
                           <DropdownMenuItem
-                            onClick={() =>
-                              handleMudarStatus(e.id, "pendente")
-                            }
+                            onClick={() => handleMudarStatus(e.id, "pendente")}
                           >
                             <Loader2 className="h-4 w-4 mr-2" />
                             Voltar para pendente
@@ -478,9 +496,7 @@ export function EscalaGira({
                           (f) => (
                             <DropdownMenuItem
                               key={f.valor}
-                              onClick={() =>
-                                handleMudarFuncao(e.id, f.valor)
-                              }
+                              onClick={() => handleMudarFuncao(e.id, f.valor)}
                             >
                               Mudar para {f.label}
                             </DropdownMenuItem>

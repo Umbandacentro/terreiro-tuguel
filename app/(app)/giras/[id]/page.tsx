@@ -1,12 +1,12 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Play, Image as ImageIcon } from "lucide-react"
+import { ArrowLeft, Play, Image as ImageIcon, Users, Settings } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GiraStatsClient } from "./client"
-import { BotaoEditarGira } from "./client-edit" // 🆕 Importa o botão de edição
+import { BotaoEditarGira } from "./client-edit"
 
 export default async function GiraDetalhesPage({
   params,
@@ -22,7 +22,6 @@ export default async function GiraDetalhesPage({
 
   if (!user) redirect("/login")
 
-  // 1. Busca os dados da gira
   const { data: gira } = await supabase
     .from("giras")
     .select(`*, orixas ( nome )`)
@@ -31,27 +30,21 @@ export default async function GiraDetalhesPage({
 
   if (!gira) redirect("/giras")
 
-  // 2. Busca os orixás para o formulário de edição
   const { data: orixas } = await supabase
     .from("orixas")
     .select("id, nome")
     .eq("ativo", true)
     .order("nome")
 
-  // 3. Busca detalhes para as estatísticas
   const { data: reservas } = await supabase
     .from("reservas")
-    .select(`
-      id, numero, status,
-      consulentes ( nome )
-    `)
+    .select(`id, numero, status, consulentes ( nome )`)
     .eq("gira_id", gira.id)
     .order("numero")
 
   const reservasFeitas = reservas?.filter(r => r.status === "confirmada") || []
   const atendidos = reservas?.filter(r => r.status === "atendeu") || []
 
-  // 4. Busca médiuns
   const { data: mediuns } = await supabase
     .from("membros")
     .select("id, nome")
@@ -60,7 +53,6 @@ export default async function GiraDetalhesPage({
     .eq("ativo", true)
     .order("nome")
 
-  // Formata data
   const dataFormatada = new Date(gira.data + "T12:00:00").toLocaleDateString("pt-BR", {
     weekday: "long", day: "2-digit", month: "long", year: "numeric",
   })
@@ -86,13 +78,12 @@ export default async function GiraDetalhesPage({
             </Button>
           )}
           
-          {/* 🆕 Botão de Editar (Modal) */}
           <BotaoEditarGira gira={gira} orixas={orixas || []} />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* COLUNA ESQUERDA: IMAGEM E INFORMAÇÕES BÁSICAS */}
+        {/* COLUNA ESQUERDA */}
         <div className="md:col-span-1 space-y-6">
           <Card className="overflow-hidden">
             <div className="aspect-square bg-muted flex items-center justify-center relative">
@@ -119,10 +110,9 @@ export default async function GiraDetalhesPage({
           </Card>
         </div>
 
-        {/* COLUNA DIREITA: PAINEL E DETALHES */}
+        {/* COLUNA DIREITA */}
         <div className="md:col-span-2 space-y-6">
           
-          {/* PAINEL DE ESTATÍSTICAS INTERATIVO */}
           <GiraStatsClient
             totalReservas={reservasFeitas.length}
             totalAtendidos={atendidos.length}
@@ -131,6 +121,26 @@ export default async function GiraDetalhesPage({
             reservasFeitas={reservasFeitas as any}
             atendidos={atendidos as any}
           />
+
+          {/* 🆕 BOTÃO PARA GERENCIAR A ESCALA */}
+          <Card className="border-amber-200 bg-amber-50/30">
+            <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="bg-amber-100 p-2 rounded-full">
+                  <Users className="h-6 w-6 text-amber-700" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-lg">Escala da Gira</h3>
+                  <p className="text-sm text-muted-foreground">Gerencie os médiuns, cambones e apoios.</p>
+                </div>
+              </div>
+              <Button asChild className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 h-11 px-6">
+                <Link href={`/giras/${gira.id}/escala`}>
+                  <Settings className="mr-2 h-4 w-4" /> Gerenciar Escala
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
 
           {/* DETALHES DA GIRA */}
           <Card>
