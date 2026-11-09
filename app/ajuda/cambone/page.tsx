@@ -83,9 +83,9 @@ const secoes: Secao[] = [
             <ul className="list-disc pl-5 mt-1">
               <li>Se seu nome está na lista</li>
               <li>
-                Qual <strong>linha</strong> você vai trabalhar
+                Qual <strong>médium você vai acompanhar</strong> (o Admin já deixa isso vinculado)
               </li>
-              <li>Com quem está escalado</li>
+              <li>Qual <strong>linha</strong> vai trabalhar</li>
             </ul>
           </li>
         </ol>
@@ -107,33 +107,33 @@ const secoes: Secao[] = [
         </p>
 
         <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
-          <p className="font-medium text-foreground">📌 Como acessar:</p>
+          <p className="font-medium text-foreground">📌 Como funciona a conexão com o Porteiro:</p>
           <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
-            <li>No celular, acesse: <strong>app.sostoyota.com.br/cambone</strong></li>
-            <li>Faça login com seu e-mail e senha</li>
-            <li>A tela vai pedir: <strong>"Quem você está acompanhando?"</strong></li>
-            <li>Escolha o nome do Médium que você acompanha hoje.</li>
+            <li>O <strong>Porteiro</strong> chama uma senha e encaminha o consulente para o seu Médium.</li>
+            <li>No mesmo instante, a <strong>sua tela apita</strong> e mostra os campos para preencher.</li>
+            <li>Você anota o que a entidade falou e as orientações.</li>
+            <li>Clica em <strong>"Salvar e Liberar"</strong>.</li>
+            <li>O Médium fica "Livre" na tela do Porteiro automaticamente, e ele já pode chamar o próximo.</li>
           </ol>
         </div>
 
         <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
-          <p className="font-medium text-foreground">📌 Como registrar:</p>
+          <p className="font-medium text-foreground">📌 Como acessar no celular:</p>
           <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
-            <li>Quando o Porteiro encaminhar um consulente para o seu Médium, a tela apita e mostra os campos.</li>
-            <li>Digite <strong>o que a entidade falou</strong>.</li>
-            <li>Digite as <strong>recomendações</strong> (vela, reza, etc).</li>
-            <li>Clique em <strong>"Salvar e Liberar"</strong>.</li>
-            <li>O Médium fica "Livre" automaticamente na tela do Porteiro.</li>
+            <li>No celular, acesse: <strong>app.sostoyota.com.br/cambone</strong></li>
+            <li>Faça login com seu e-mail e senha</li>
+            <li>A tela vai abrir <strong>direto no Médium que o Admin te vinculou</strong>.</li>
+            <li>Se precisar mudar de Médium (porque alguém faltou ou remanejou), clique em <strong>"Trocar Médium"</strong> e escolha o nome dele.</li>
           </ol>
         </div>
 
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
-          <strong>🎤 Dica de Ouro:</strong> Use o <strong>microfone do teclado</strong> do celular para ditar o texto. É muito mais rápido do que digitar letra por letra!
+          <strong>🎤 Dica de Ouro:</strong> Use o <strong>microfone do teclado</strong> do celular para ditar o texto. É muito mais rápido do que digitar letra por letra, e agiliza a fila do Porteiro!
         </div>
       </div>
     ),
   },
-  {
+    {
     id: "registrar-antigo",
     titulo: "Registrar pela tela de Atendimentos (alternativa)",
     emoji: "📝",

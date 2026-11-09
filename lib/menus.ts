@@ -15,6 +15,7 @@ import {
   Home,
   Flame,
   Tag,
+  Leaf,
   type LucideIcon,
 } from "lucide-react"
 
@@ -35,8 +36,9 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/orixas", label: "Orixás", icon: Sun },
     { href: "/consulentes", label: "Consulentes", icon: HeartHandshake },
     { href: "/giras", label: "Giras", icon: CalendarDays },
-    { href: "/tipos-gira", label: "Tipos de Gira", icon: Tag }, // 🆕 Novo item
+    { href: "/tipos-gira", label: "Tipos de Gira", icon: Tag },
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
+    { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf }, // 🆕
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/avisos", label: "Avisos", icon: Megaphone },
     { href: "/configuracoes", label: "Configurações", icon: Settings },
@@ -46,6 +48,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
   membro: [
     { href: "/dashboard", label: "Menu", icon: Home },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
+    { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf }, // 🆕
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
@@ -70,6 +73,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
       requerFlag: "orixas_visiveis_logados",
     },
     { href: "/pontos", label: "Pontos Cantados", icon: Music },
+    { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf }, // 🆕
     { href: "/meu-perfil", label: "Meu Perfil", icon: User },
     { href: "/ajuda/consulente", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },

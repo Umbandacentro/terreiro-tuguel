@@ -38,7 +38,6 @@ import {
   Trash2,
   Loader2,
   Sparkles,
-  UserCheck,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -82,6 +81,11 @@ const FUNCOES = [
   { valor: "medium", label: "Médium" },
   { valor: "cambone", label: "Cambone" },
   { valor: "oga", label: "Ogã" },
+  { valor: "ekedi", label: "Ekedi" },
+  { valor: "curimbeiro", label: "Curimbeiro" },
+  { valor: "iyabasse", label: "Iyabassé" },
+  { valor: "axogun", label: "Axogun" },
+  { valor: "porteiro", label: "Porteiro / Recepção" },
   { valor: "apoio", label: "Apoio" },
 ]
 
@@ -89,6 +93,11 @@ const CORES_FUNCAO: Record<string, string> = {
   medium: "bg-blue-100 text-blue-800 border-blue-300",
   cambone: "bg-purple-100 text-purple-800 border-purple-300",
   oga: "bg-amber-100 text-amber-800 border-amber-300",
+  ekedi: "bg-pink-100 text-pink-800 border-pink-300",
+  curimbeiro: "bg-teal-100 text-teal-800 border-teal-300",
+  iyabasse: "bg-orange-100 text-orange-800 border-orange-300",
+  axogun: "bg-red-100 text-red-800 border-red-300",
+  porteiro: "bg-indigo-100 text-indigo-800 border-indigo-300",
   apoio: "bg-gray-100 text-gray-800 border-gray-300",
 }
 
@@ -119,13 +128,24 @@ export function EscalaGira({
   const [erro, setErro] = useState<string | null>(null)
   const [sucesso, setSucesso] = useState<string | null>(null)
 
-  const idsEscalados = new Set(escalados.map((e) => e.membros?.id))
+  // Ignora recusados para permitir que sejam re-adicionados pelo modal
+  const idsEscalados = new Set(
+    escalados
+      .filter((e) => e.status !== "recusado")
+      .map((e) => e.membros?.id)
+  )
 
   const membrosDisponiveis = todosMembros.filter(
     (m) => !idsEscalados.has(m.id)
   )
 
-  // 🆕 Lista de médiuns já escalados (para o dropdown do cambone)
+  // 👇 NOVA LÓGICA: Descobre quem já está sendo acompanhado para não duplicar
+  const mediunsJaVinculados = new Set(
+    escalados
+      .filter((e) => e.funcao === "cambone" && e.cambone_de_membro_id)
+      .map((e) => e.cambone_de_membro_id)
+  )
+
   const mediunsEscalados = escalados
     .filter((e) => e.funcao === "medium" && e.membros)
     .map((e) => e.membros!)
@@ -164,7 +184,7 @@ export function EscalaGira({
       gira_id: giraId,
       membro_id: membroId,
       funcao,
-      status: "pendente",
+      status: "confirmado", 
     })
 
     setProcessando(false)
@@ -179,7 +199,7 @@ export function EscalaGira({
   }
 
   async function handleAdicionarTodosMediuns() {
-    if (!confirm("Adicionar todos os médiuns ativos como pendentes?")) return
+    if (!confirm("Adicionar todos os médiuns ativos como confirmados?")) return
 
     setProcessando(true)
     setErro(null)
@@ -201,7 +221,7 @@ export function EscalaGira({
         gira_id: giraId,
         membro_id: m.id,
         funcao: "medium",
-        status: "pendente",
+        status: "confirmado", 
       }))
     )
 
@@ -259,7 +279,7 @@ export function EscalaGira({
         gira_id: giraId,
         membro_id: m.id,
         funcao: "medium",
-        status: "pendente",
+        status: "confirmado",
       }))
     )
 
@@ -293,7 +313,7 @@ export function EscalaGira({
     const supabase = createClient()
     const { error } = await supabase
       .from("gira_membros")
-      .update({ funcao: novaFuncao, cambone_de_membro_id: null }) // 🆕 limpa o vínculo se mudar de função
+      .update({ funcao: novaFuncao, cambone_de_membro_id: null })
       .eq("id", id)
 
     if (!error) {
@@ -301,25 +321,35 @@ export function EscalaGira({
     }
   }
 
-  // 🆕 Vincula o cambone ao médium
   async function handleVincularCambone(id: string, membroId: string | null) {
+    // 1. Atualiza a tela IMEDIATAMENTE (Otimista) para não travar o select
+    setEscalados((prev) =>
+      prev.map((e) =>
+        e.id === id ? { ...e, cambone_de_membro_id: membroId } : e
+      )
+    )
+
     const supabase = createClient()
+    
+    // 2. Envia para o banco
     const { error } = await supabase
       .from("gira_membros")
       .update({ cambone_de_membro_id: membroId })
       .eq("id", id)
 
-    if (!error) {
-      await recarregar()
+    // 3. Se o banco der erro, avisa e desfaz a mudança na tela
+    if (error) {
+      alert("Erro ao salvar no banco: " + error.message)
+      await recarregar() // Volta pro estado original do banco
     }
   }
 
   async function handleRemover(id: string) {
-    if (!confirm("Remover este membro da escala?")) return
+    if (!confirm("Marcar este membro como recusado/removido da escala?")) return
     const supabase = createClient()
     const { error } = await supabase
       .from("gira_membros")
-      .delete()
+      .update({ status: "recusado" })
       .eq("id", id)
 
     if (!error) {
@@ -422,7 +452,6 @@ export function EscalaGira({
                     </Badge>
                   </td>
                   <td className="p-3">
-                    {/* 🆕 Se for cambone, mostra o select de médium */}
                     {e.funcao === "cambone" ? (
                       <Select
                         value={e.cambone_de_membro_id || "__nenhum__"}
@@ -430,18 +459,30 @@ export function EscalaGira({
                           handleVincularCambone(e.id, v === "__nenhum__" ? null : v)
                         }
                       >
-                        <SelectTrigger className="h-8 text-xs w-44">
+                        {/* 👇 O key força o componente a atualizar quando o valor muda (corrige bug de tabela) */}
+                        <SelectTrigger className="h-8 text-xs w-44" key={e.cambone_de_membro_id}>
                           <SelectValue placeholder="Selecione o médium" />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__nenhum__">
                             <span className="text-muted-foreground">Sem vínculo</span>
                           </SelectItem>
-                          {mediunsEscalados.map((m) => (
-                            <SelectItem key={m.id} value={m.id}>
-                              {m.nome}
-                            </SelectItem>
+                          
+                          {/* 👇 Filtra os médiuns: se já estiver vinculado a outro, não aparece */}
+                          {mediunsEscalados
+                            .filter((m) => !mediunsJaVinculados.has(m.id) || m.id === e.cambone_de_membro_id)
+                            .map((m) => (
+                              <SelectItem key={m.id} value={m.id}>
+                                {m.nome}
+                              </SelectItem>
                           ))}
+
+                          {/* 👇 Feedback se todo mundo já tiver par */}
+                          {mediunsEscalados.filter((m) => !mediunsJaVinculados.has(m.id) || m.id === e.cambone_de_membro_id).length === 0 && (
+                            <div className="p-2 text-xs text-muted-foreground text-center">
+                              Todos os médiuns já têm cambone
+                            </div>
+                          )}
                         </SelectContent>
                       </Select>
                     ) : (

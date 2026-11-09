@@ -39,7 +39,7 @@ const secoes: Secao[] = [
           <li><strong>Divulgar giras</strong> pra comunidade</li>
           <li><strong>Permitir que consulentes reservem</strong> a senha antecipadamente</li>
           <li><strong>Gerenciar a fila de atendimento</strong> no dia da gira</li>
-          <li><strong>Organizar a escala</strong> (cambones, ogãs, apoios)</li>
+          <li><strong>Organizar a escala</strong> (médiuns, cambones, ekedis, etc)</li>
           <li><strong>Registrar os atendimentos</strong> que aconteceram durante a gira</li>
           <li><strong>Guardar o histórico</strong> de cada consulente</li>
           <li><strong>Comunicar avisos</strong> importantes</li>
@@ -96,12 +96,8 @@ const secoes: Secao[] = [
           </ol>
         </div>
 
-        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>💡 Vantagem:</strong> Quando você for criar uma gira, o tipo já estará lá para ser selecionado. Isso evita erros de digitação e padroniza a agenda do terreiro.
-        </div>
-
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
-          <strong>Exemplos de tipos que você pode criar:</strong> Gira de Atendimento, Gira de Cura, Gira de Desenvolvimento, Gira Festiva, Gira de Descarrego, etc.
+          <strong>Exemplos de tipos:</strong> Gira de Atendimento, Gira de Cura, Gira de Desenvolvimento, Gira Festiva, Gira de Descarrego, etc.
         </div>
       </div>
     ),
@@ -124,21 +120,86 @@ const secoes: Secao[] = [
     ),
   },
   {
+    id: "funcoes",
+    titulo: "Funções no Terreiro (Escala)",
+    emoji: "👥",
+    conteudo: (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Na hora de montar a <strong>Escala da Gira</strong>, você pode designar cada membro para uma função. Entenda o que cada uma faz:
+        </p>
+
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-3">
+          <div>
+            <p className="font-bold text-blue-700">Médium</p>
+            <p className="text-muted-foreground">É quem incorpora as entidades e realiza o atendimento espiritual.</p>
+          </div>
+          <div>
+            <p className="font-bold text-purple-700">Cambone</p>
+            <p className="text-muted-foreground">Auxilia o médium durante a incorporação. É ele quem registra o atendimento no app. <strong>Precisa ser vinculado a um médium.</strong></p>
+          </div>
+          <div>
+            <p className="font-bold text-amber-700">Ogã</p>
+            <p className="text-muted-foreground">Autoridade masculina que não incorpora. Sustenta a gira com o toque dos atabaques e cânticos.</p>
+          </div>
+          <div>
+            <p className="font-bold text-pink-700">Ekedi</p>
+            <p className="text-muted-foreground">Autoridade feminina que não incorpora. Zelar pelas entidades, arrumar os médiuns, cuidar do altar (peji) e manter a ordem.</p>
+          </div>
+          <div>
+            <p className="font-bold text-teal-700">Curimbeiro</p>
+            <p className="text-muted-foreground">Integrante do grupo de apoio musical que canta e toca junto aos ogãs.</p>
+          </div>
+          <div>
+            <p className="font-bold text-orange-700">Iyabassé</p>
+            <p className="text-muted-foreground">Responsável pela preparação das comidas rituais e oferendas.</p>
+          </div>
+          <div>
+            <p className="font-bold text-red-700">Axogun</p>
+            <p className="text-muted-foreground">Responsável pela execução dos preceitos e ritos com animais (quando aplicável à linha da casa).</p>
+          </div>
+          <div>
+            <p className="font-bold text-indigo-700">Porteiro / Recepção</p>
+            <p className="text-muted-foreground">Orienta quem vem de fora (assistência), organiza a fila de entrada e chama as senhas.</p>
+          </div>
+          <div>
+            <p className="font-bold text-gray-700">Apoio</p>
+            <p className="text-muted-foreground">Ajuda na organização geral do terreiro, limpeza, etc.</p>
+          </div>
+        </div>
+
+        <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> Apenas a função <strong>Cambone</strong> precisa de vínculo com um médium (para o registro do atendimento funcionar). As outras funções não precisam.
+        </div>
+      </div>
+    ),
+  },
+  {
     id: "escala",
-    titulo: "Escala de gira",
+    titulo: "Montar a Escala",
     emoji: "🎯",
     conteudo: (
       <div className="space-y-3">
         <p className="text-sm">
-          Dentro da gira, aba <strong>"Escala"</strong>:
+          Dentro da gira, clique no card <strong>"Gerenciar Escala"</strong>.
         </p>
         <ul className="text-sm space-y-1 list-disc pl-5">
-          <li>Adicione <strong>cambones, ogãs e apoios</strong> por linha</li>
-          <li>Convide membros da corrente</li>
-          <li>Remova quem não puder comparecer</li>
+          <li>Adicione <strong>todos os membros</strong> que vão trabalhar na gira.</li>
+          <li>Use os botões <strong>"Convidar médiuns das linhas dedicadas"</strong> e <strong>"Adicionar todos os médiuns"</strong> para agilizar.</li>
+          <li>Toda pessoa que <strong>você (Admin) adiciona</strong> já entra automaticamente com o status <strong>"Confirmado"</strong> (badge verde).</li>
+          <li>Defina a <strong>função</strong> de cada um no dropdown (menu de 3 pontinhos).</li>
+          <li>Se a pessoa for <strong>Cambone</strong>, escolha no campo <strong>"Acompanha"</strong> qual médium ele vai auxiliar.</li>
         </ul>
         <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de abrir a gira para reservas. Associe cada cambone ao médium que ele vai acompanhar.
+          <strong>⚠️ Regras Importantes:</strong>
+          <ul className="list-disc pl-5 mt-1">
+            <li>Um Médium só pode ter <strong>um único Cambone</strong> por gira. Se ele já tiver par, o nome dele não aparece na lista dos outros cambones.</li>
+            <li>Se você mudar a função de alguém (ex: de Médium para Cambone), o sistema apaga o vínculo antigo automaticamente para você escolher o novo par.</li>
+            <li>Ao clicar em <strong>"Remover da escala"</strong> (ícone de lixeira), a pessoa não é apagada do banco, apenas fica com o status <strong>"Recusado"</strong> (badge vermelho), preservando o histórico.</li>
+          </ul>
+        </div>
+        <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
+          <strong>💡 Dica:</strong> defina a escala <strong>antes</strong> de abrir a gira para reservas. Assim, no dia, todos já sabem onde ficar.
         </div>
       </div>
     ),
@@ -167,31 +228,53 @@ const secoes: Secao[] = [
       </div>
     ),
   },
-  {
+   {
     id: "fila",
-    titulo: "Fila de Atendimento em Tempo Real",
+    titulo: "Fila de Atendimento em Tempo Real (Passo a Passo do Porteiro)",
     emoji: "🎟️",
     conteudo: (
       <div className="space-y-3">
         <p className="text-sm">
-          Esta é a tela onde o Porteiro gerencia as senhas no dia da gira. Acesse pelo botão <strong>"Iniciar Fila"</strong> na tela de detalhes da gira.
+          Esta é a tela onde o <strong>Porteiro</strong> gerencia as senhas no dia da gira. Acesse pelo botão <strong>"Iniciar Fila"</strong> na tela de detalhes da gira.
         </p>
         
-        <div className="rounded-lg border bg-background p-3 text-sm space-y-2">
-          <p className="font-medium text-foreground">📌 Como funciona:</p>
-          <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground">
-            <li><strong>Porta / Saguão:</strong> O Porteiro chama 1, 3 ou 5 pessoas para a entrada.</li>
-            <li><strong>Encaminhar:</strong> O Porteiro escolhe qual médium vai atender aquela pessoa.</li>
-            <li><strong>Salão (Médiuns):</strong> Mostra todos os médiuns, quem está "Livre" ou "Atendendo".</li>
-          </ul>
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-3">
+          <p className="font-medium text-foreground">📌 O Passo a Passo do Porteiro:</p>
+          
+          <div>
+            <p className="font-semibold text-amber-800">1. Chamar para o Saguão</p>
+            <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground mt-1">
+              <li>O Porteiro clica nos botões <strong>"Chamar 1"</strong>, <strong>"Chamar 3"</strong> ou <strong>"Chamar 5"</strong>.</li>
+              <li>O sistema avança automaticamente para as próximas senhas da fila.</li>
+              <li>As senhas chamadas aparecem na TV da parede em letras gigantes para o consulente ver.</li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-semibold text-amber-800">2. Encaminhar para o Médium</p>
+            <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground mt-1">
+              <li>Quando o consulente entra no salão, o Porteiro olha a lista de Médiuns.</li>
+              <li>Os Médiuns aparecem com status <strong>"Livre"</strong> ou <strong>"Atendendo"</strong>.</li>
+              <li>O Porteiro clica no Médium que está "Livre" e seleciona a senha do consulente que acabou de entrar.</li>
+              <li>A senha some da TV, e o Médium muda para "Atendendo".</li>
+            </ul>
+          </div>
+
+          <div>
+            <p className="font-semibold text-amber-800">3. Liberação Automática</p>
+            <ul className="text-sm space-y-1 list-disc pl-5 text-muted-foreground mt-1">
+              <li>Assim que o Cambone daquele Médium salva o atendimento pelo celular, o Médium volta a ficar "Livre" automaticamente.</li>
+              <li>O Porteiro já pode encaminhar a próxima pessoa da fila para ele.</li>
+            </ul>
+          </div>
         </div>
 
         <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 p-3 text-sm">
-          <strong>⚠️ Muito importante:</strong> O atendimento segue a <strong>ordem da senha</strong>, e não um horário marcado. Avise os consulentes para chegarem cedo, pois a senha 020 pode ser chamada às 20:00 ou às 21:30, dependendo da fila andar.
+          <strong>⚠️ Muito importante:</strong> O atendimento segue a <strong>ordem da senha</strong>, e não um horário marcado. Avise os consulentes para chegarem cedo.
         </div>
 
         <div className="rounded-lg border-l-4 border-green-500 bg-green-50 p-3 text-sm">
-          <strong>💡 Dica:</strong> Use a TV na parede (veja o tópico abaixo) para que os consulentes vejam as senhas chamadas.
+          <strong>💡 Dica:</strong> Mantenha a TV ligada na rota <strong>app.sostoyota.com.br/painel-tv</strong>. Ela atualiza sozinha a cada 3 segundos e avisa os consulentes sem precisar de gritaria no salão.
         </div>
       </div>
     ),
@@ -211,8 +294,8 @@ const secoes: Secao[] = [
           <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
             <li>Abra o navegador da TV e acesse: <strong>app.sostoyota.com.br/painel-tv</strong> (não precisa de login).</li>
             <li>A tela vai mostrar o logo e o nome do terreiro, e o "Aguarde" no centro.</li>
-            <li>Quando o Porteiro clica em <strong>"Chamar 3"</strong>, as 3 senhas aparecem <strong>lado a lado</strong> na tela (uma grade com todas).</li>
-            <li>Quando o Porteiro <strong>encaminha</strong> uma pessoa para um médium, a senha dela <strong>some da TV</strong> (porque ela já está no salão).</li>
+            <li>Quando o Porteiro clica em <strong>"Chamar 3"</strong>, as 3 senhas aparecem <strong>lado a lado</strong> na tela.</li>
+            <li>Quando o Porteiro <strong>encaminha</strong> uma pessoa para um médium, a senha dela <strong>some da TV</strong>.</li>
           </ol>
         </div>
 
@@ -236,8 +319,8 @@ const secoes: Secao[] = [
           <p className="font-medium text-foreground">📌 Como usar:</p>
           <ol className="text-sm space-y-1 list-decimal pl-5 text-muted-foreground">
             <li>O Cambone acessa no celular: <strong>app.sostoyota.com.br/cambone</strong></li>
-            <li>O sistema já deve abrir direto no médium que ele está escalado. (Se não abrir, ele escolhe o médium na tela).</li>
-            <li>Se ele precisar trocar de médium (porque o cambone faltou ou mudou de médium), ele clica em <strong>"Trocar Médium"</strong>.</li>
+            <li>O sistema abre direto no médium que ele foi vinculado na escala pelo Admin.</li>
+            <li>Se ele precisar trocar de médium, ele clica em <strong>"Trocar Médium"</strong>.</li>
             <li>Quando o Porteiro encaminha alguém para ele, a tela apita e mostra os campos.</li>
             <li>O Cambone digita o texto, as orientações e clica em <strong>"Salvar e Liberar"</strong>.</li>
             <li>O médium fica "Livre" novamente na tela do Porteiro.</li>
