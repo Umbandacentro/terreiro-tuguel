@@ -20,11 +20,11 @@ export default async function AgendarPage() {
 
   if (!consulente) redirect("/inicio") // Se não for consulente, volta pra home
 
-  // Pega os agendamentos vagos (pendentes) a partir de amanhã, para a agenda aberta
-  const amanha = new Date()
-  amanha.setDate(amanha.getDate() + 1)
-  amanha.setHours(0, 0, 0, 0)
+  // Define o horário de corte: Agora + 2 horas (Regra de antecedência)
+  const agora = new Date()
+  const dataCorte = new Date(agora.getTime() + 2 * 60 * 60 * 1000) // Adiciona 2 horas
 
+  // Pega os agendamentos vagos (pendentes) que estão a mais de 2h de distância
   const { data: horariosVagos } = await supabase
     .from("agendamentos")
     .select(`
@@ -34,7 +34,7 @@ export default async function AgendarPage() {
     .eq("terreiro_id", consulente.terreiro_id)
     .eq("status", "pendente")
     .is("consulente_id", null)
-    .gte("data_hora_inicio", amanha.toISOString())
+    .gte("data_hora_inicio", dataCorte.toISOString()) // 👈 Filtro das 2 horas
     .order("data_hora_inicio", { ascending: true })
 
   // Pega os agendamentos que esse consulente já fez
@@ -45,7 +45,7 @@ export default async function AgendarPage() {
       tipos_atendimento (nome)
     `)
     .eq("consulente_id", consulente.id)
-    .gte("data_hora_inicio", new Date().toISOString())
+    .gte("data_hora_inicio", agora.toISOString())
     .order("data_hora_inicio", { ascending: true })
 
   return (
@@ -54,6 +54,9 @@ export default async function AgendarPage() {
         <div>
           <h1 className="text-3xl font-bold text-amber-800">Agendar Atendimento</h1>
           <p className="text-muted-foreground">Escolha um horário disponível para seu passe ou consulta.</p>
+          <p className="text-xs text-amber-600 mt-1">
+            * Agendamentos permitidos apenas com 2 horas de antecedência.
+          </p>
         </div>
         <Link href="/inicio">
           <Button variant="outline" className="gap-2">
