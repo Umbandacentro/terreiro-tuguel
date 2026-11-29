@@ -4,18 +4,29 @@ import { useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Calendar } from "@/components/ui/calendar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { Clock, User, MessageCircle, Check, X, Trash2 } from "lucide-react"
+import { Clock, CalendarDays, CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
+import { useRouter } from "next/navigation"
 
-export function AgendaCalendario({ agendamentosIniciais, terreiroNome }: { agendamentosIniciais: any[], terreiroNome: string }) {
+export function AgendarConsultas({ 
+  agendamentosIniciais, 
+  consulenteId, 
+  terreiroNome 
+}: { 
+  agendamentosIniciais: any[], 
+  consulenteId: string, 
+  terreiroNome: string 
+}) {
+  const router = useRouter()
   const [dataSelecionada, setDataSelecionada] = useState<Date | undefined>(new Date())
   const [agendamentos, setAgendamentos] = useState(agendamentosIniciais)
+  const [pending, setPending] = useState(false)
 
-  const agendamentosDoDia = agendamentos.filter((ag) => {
+  // Filtra os agendamentos do dia selecionado que ainda estão livres (consulente_id nulo)
+  const horariosDoDia = agendamentos.filter((ag) => {
     if (!dataSelecionada) return false
     const dataAgendamento = new Date(ag.data_hora_inicio)
     return (
@@ -25,60 +36,48 @@ export function AgendaCalendario({ agendamentosIniciais, terreiroNome }: { agend
     )
   })
 
-  const diasComAgendamento = agendamentos.map((ag) => new Date(ag.data_hora_inicio))
+  // Dias que possuem pelo menos um horário livre para marcar no calendário
+  const diasComVagas = agendamentos
+    .filter(ag => ag.status === 'disponivel' || !ag.consulente_id)
+    .map((ag) => new Date(ag.data_hora_inicio))
 
-  function formatarData(dataIso: string) {
-    return new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).format(new Date(dataIso)).replace(',', ' às')
-  }
+  async function handleAgendar(id: string, hora: string) {
+    if (!confirm(`Deseja agendar seu atendimento para às ${hora}?`)) return
+    setPending(true)
 
-  async function handleMudarStatus(id: string, novoStatus: string) {
     const supabase = createClient()
+    
+    // Atualiza o agendamento com o ID do consulente
     const { error } = await supabase
       .from("agendamentos")
-      .update({ status: novoStatus })
+      .update({ 
+        consulente_id: consulenteId,
+        status: 'pendente'
+      })
       .eq("id", id)
 
-    if (error) return toast.error("Erro: " + error.message)
-    
-    setAgendamentos((prev) => prev.map((a) => a.id === id ? { ...a, status: novoStatus } : a))
-    toast.success(`Status alterado!`)
-  }
+    if (error) {
+      toast.error("Erro ao agendar: " + error.message)
+      setPending(false)
+      return
+    }
 
-  async function handleExcluir(id: string) {
-    if (!confirm("Excluir este agendamento?")) return
-    
-    const supabase = createClient()
-    const { error } = await supabase.from("agendamentos").delete().eq("id", id)
-
-    if (error) return toast.error("Erro ao excluir: " + error.message)
-    
-    setAgendamentos((prev) => prev.filter((a) => a.id !== id))
-    toast.success("Agendamento excluído!")
-  }
-
-  function enviarWhatsApp(telefone: string, nome: string, tipo: string, dataHora: string) {
-    const dataFormatada = formatarData(dataHora)
-    const texto = encodeURIComponent(
-      `Olá ${nome}, passando para confirmar seu ${tipo} no ${terreiroNome} para o dia ${dataFormatada}.\n\n` +
-      `Para confirmar, basta responder:\n\n` +
-      `*[ 1 ] SIM*, estarei presente\n` +
-      `*[ 2 ] NÃO*, não poderei ir\n\n` +
-      `Atenciosamente,\n${terreiroNome}`
-    )
-    window.open(`https://wa.me/55${telefone.replace(/\D/g, "")}?text=${texto}`, "_blank")
+    // Atualiza a tela localmente
+    setAgendamentos((prev) => prev.map((a) => a.id === id ? { ...a, consulente_id: consulenteId, status: 'pendente' } : a))
+    toast.success("Horário reservado com sucesso! Aguarde a confirmação do terreiro.")
+    setPending(false)
+    router.refresh() // Recarrega os dados do servidor
   }
 
   return (
-    // 👇 O grid com lg:grid-cols-2 garante que no celular fica 1 embaixo do outro
     <div className="grid lg:grid-cols-2 gap-4 md:gap-6 items-start">
       
       {/* COLUNA 1: CALENDÁRIO */}
       <Card>
-        {/* 👇 Reduzi o padding e mudei o título */}
         <CardHeader className="py-3 px-4">
-          <CardTitle className="text-lg">Horários Disponíveis</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <CalendarDays className="h-5 w-5 text-amber-600" /> Escolha uma data
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex justify-center px-2 py-2">
           <Calendar
@@ -86,22 +85,21 @@ export function AgendaCalendario({ agendamentosIniciais, terreiroNome }: { agend
             selected={dataSelecionada}
             onSelect={setDataSelecionada}
             locale={ptBR}
-            modifiers={{ comAgendamento: diasComAgendamento }}
+            modifiers={{ comVagas: diasComVagas }}
             modifiersStyles={{
-              comAgendamento: {
+              comVagas: {
                 fontWeight: "bold",
                 color: "#ffffff",
                 backgroundColor: "#d97706",
                 borderRadius: "50%",
               },
             }}
-            // 👇 Controla o tamanho do calendário no celular para não estourar a tela
             className="scale-90 sm:scale-100 origin-top"
           />
         </CardContent>
       </Card>
 
-      {/* COLUNA 2: LISTA DO DIA */}
+      {/* COLUNA 2: HORÁRIOS DISPONÍVEIS */}
       <Card className="min-h-[400px] lg:min-h-[500px] flex flex-col">
         <CardHeader className="py-3 px-4 border-b">
           <CardTitle className="text-base sm:text-lg">
@@ -111,68 +109,55 @@ export function AgendaCalendario({ agendamentosIniciais, terreiroNome }: { agend
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
-          {agendamentosDoDia.length === 0 ? (
-            <p className="text-center text-muted-foreground text-sm py-8">
-              Nenhum atendimento marcado para este dia.
-            </p>
+          
+          {horariosDoDia.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground text-sm">
+                Nenhum horário disponível para este dia.
+              </p>
+            </div>
           ) : (
-            agendamentosDoDia.map((ag) => (
-              <div key={ag.id} className="flex flex-col p-3 border rounded-lg bg-card hover:bg-muted/10 transition-colors gap-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="bg-amber-100 text-amber-800 p-1.5 rounded-md">
-                      <Clock className="h-4 w-4" />
+            horariosDoDia.map((ag) => {
+              const isLivre = !ag.consulente_id || ag.status === 'disponivel'
+              const isMeu = ag.consulente_id === consulenteId
+              
+              return (
+                <div key={ag.id} className={`flex flex-col p-3 border rounded-lg transition-colors gap-3 ${isLivre ? 'bg-white hover:border-amber-400 cursor-pointer shadow-sm' : 'bg-gray-50 opacity-80'}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="bg-amber-100 text-amber-800 p-2 rounded-md">
+                        <Clock className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm">
+                          {new Date(ag.data_hora_inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        <p className="text-xs font-medium text-amber-700">
+                          {ag.tipos_atendimento?.nome || "Atendimento"}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-sm">
-                        {new Date(ag.data_hora_inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                      <p className="text-xs font-medium text-amber-700">
-                        {ag.tipos_atendimento?.nome}
-                      </p>
-                    </div>
-                  </div>
-                  <Badge 
-                    variant={ag.status === 'confirmado' ? 'default' : 'secondary'}
-                    className={
-                      ag.status === 'confirmado' ? 'bg-green-600 hover:bg-green-700' : 
-                      ag.status === 'pendente' ? 'bg-amber-500 hover:bg-amber-600' : 
-                      'bg-red-500 hover:bg-red-600'
-                    }
-                  >
-                    {ag.status}
-                  </Badge>
-                </div>
 
-                <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                  <User className="h-3 w-3" /> 
-                  {ag.consulentes?.nome || "Disponível (vago)"}
-                </div>
-
-                {ag.consulente_id && (
-                  <div className="flex flex-wrap items-center justify-between pt-2 border-t mt-1 gap-2">
-                    <Button variant="outline" size="sm" onClick={() => enviarWhatsApp(ag.consulentes?.telefone, ag.consulentes?.nome, ag.tipos_atendimento?.nome, ag.data_hora_inicio)} className="h-8">
-                      <MessageCircle className="h-3 w-3 mr-1 text-green-600" /> WhatsApp
-                    </Button>
-                    
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-green-700 hover:bg-green-100" onClick={() => handleMudarStatus(ag.id, 'confirmado')} title="Confirmar">
-                        <Check className="h-4 w-4" />
+                    {isLivre ? (
+                      <Button 
+                        size="sm" 
+                        onClick={() => handleAgendar(ag.id, new Date(ag.data_hora_inicio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))}
+                        disabled={pending}
+                        className="bg-amber-600 hover:bg-amber-700 text-white"
+                      >
+                        Agendar
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-700 hover:bg-amber-100" onClick={() => handleMudarStatus(ag.id, 'pendente')} title="Aguardando">
-                        <Clock className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-700 hover:bg-red-100" onClick={() => handleMudarStatus(ag.id, 'cancelado')} title="Cancelar">
-                        <X className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-700 hover:bg-red-100 border-l pl-2 sm:pl-3 rounded-none" onClick={() => handleExcluir(ag.id)} title="Excluir Agendamento">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    ) : isMeu ? (
+                      <div className="flex items-center gap-1 text-green-700 font-semibold text-sm bg-green-50 px-3 py-1 rounded-full">
+                        <CheckCircle2 className="h-4 w-4" /> Agendado por você
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground bg-gray-200 px-3 py-1 rounded-full">Indisponível</span>
+                    )}
                   </div>
-                )}
-              </div>
-            ))
+                </div>
+              )
+            })
           )}
         </CardContent>
       </Card>
