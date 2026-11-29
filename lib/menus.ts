@@ -17,6 +17,11 @@ import {
   Tag,
   Leaf,
   Clock,
+  ShoppingBag,
+  Package,
+  ReceiptText,
+  Store,
+  Tags,
   type LucideIcon,
 } from "lucide-react"
 
@@ -43,6 +48,14 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/avisos", label: "Avisos", icon: Megaphone },
+
+    // ---- LOJA ----
+    { href: "/loja/admin", label: "Loja", icon: ShoppingBag },
+    { href: "/loja/admin/categorias", label: "Categorias da Loja", icon: Tags },
+    { href: "/loja/admin/produtos", label: "Produtos", icon: Package },
+    { href: "/loja/admin/pedidos", label: "Pedidos", icon: ReceiptText },
+    { href: "/loja/admin/configuracoes", label: "Config. da Loja", icon: Store },
+
     { href: "/configuracoes", label: "Configurações", icon: Settings },
     { href: "/ajuda/admin", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
@@ -56,7 +69,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
   ],
   consulente: [
     { href: "/inicio", label: "Giras", icon: CalendarDays },
-    { href: "/agendar", label: "Agendar Consulta", icon: Clock }, // 👈 NOVO ITEM AQUI
+    { href: "/agendar", label: "Agendar Consulta", icon: Clock },
     { href: "/menu", label: "Menu", icon: Home },
     {
       href: "/meus-atendimentos",

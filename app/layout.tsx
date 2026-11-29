@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
-// import { Toaster } from "@/components/ui/sonner"
+import { Toaster } from "@/components/ui/sonner"
 // import { RegistrarSW } from "@/components/pwa/registrar-sw"
 // import { AvisoPopup } from "@/components/avisos/aviso-popup"
 // import { ErrorBoundary } from "@/components/error-boundary"
+
+// NOVO IMPORT AQUI:
+import { CartProvider } from '@/lib/contexts/cart-context'
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -65,10 +68,17 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <body className={`${inter.className} bg-amber-50`} suppressHydrationWarning>
-        {children}
+        
+        {/* ENVOLVENDO O APP COM O CARRINHO */}
+        <CartProvider>
+          {children}
+        </CartProvider>
+
+        {/* Toaster ativado para as notificações do carrinho */}
+        <Toaster position="top-center" richColors />
+        
         {/* 
           Componentes desativados temporariamente para teste:
-          <Toaster position="top-center" richColors />
           <RegistrarSW />
           <ErrorBoundary>
             <AvisoPopup />
