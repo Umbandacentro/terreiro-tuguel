@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Terreiro App 🌿
 
-## Getting Started
+O **Terreiro App** é um sistema completo (SaaS) de gestão para terreiros de Umbanda e Candomblé. O objetivo é tirar a gestão do papel, organizar a fila de atendimento, gerenciar a escala de médiuns/cambones, registrar o prontuário espiritual e oferecer uma loja virtual integrada para artigos religiosos.
 
-First, run the development server:
+## ✨ Principais Funcionalidades
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Gestão de Giras:** Criação de giras, definição de tipos e montagem de escala (médiuns, cambones, ogãs, etc.).
+- **Fila de Atendimento:** Emissão de senhas pelos consulentes e gestão de chamadas pelo porteiro.
+- **Prontuário Espiritual:** Tela mobile para o cambone registrar o atendimento e as orientações da entidade.
+- **Painel de TV:** Tela pública para exibir as senhas chamadas no saguão em tempo real.
+- **Agenda de Atendimentos:** Agendamento de consultas e tratamentos espirituais.
+- **Loja Virtual (E-commerce):** Vitrine pública com carrinho, gestão de produtos, categorias e pagamento via PIX (manual).
+- **Gestão de Membros e Consulentes:** Cadastro completo com regras de LGPD e prioridades.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🚀 Tecnologias Utilizadas
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Frontend:** [Next.js 16](https://nextjs.org/) (App Router), React, Tailwind CSS, shadcn/ui.
+- **Backend:** [Supabase](https://supabase.com/) (PostgreSQL, Auth, Storage).
+- **Formulários e Validação:** React Hook Form + Zod.
+- **Deploy:** [Vercel](https://vercel.com/).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📚 Documentação e Manuais
 
-## Learn More
+A documentação completa do sistema, arquitetura de banco de dados e os manuais de uso estão disponíveis na pasta [`docs`](./docs).
 
-To learn more about Next.js, take a look at the following resources:
+- [Guia de Arquitetura](./docs/01-arquitetura.md)
+- [Manual do Administrador](./docs/manual-admin.md)
+- [Manual do Consulente](./docs/manual-consulente.md)
+- [Manual do Cambone](./docs/manual-cambone.md)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 💻 Como rodar o projeto localmente
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Clone o repositório:
+   ```bash
+   git clone https://github.com/Umbandacentro/terreiro-app.git

@@ -18,6 +18,7 @@ import {
   Leaf,
   Clock,
   ShoppingBag,
+  ShoppingCart, // <-- O CULPADO ESTAVA AQUI (Faltava importar)
   Package,
   ReceiptText,
   Store,
@@ -50,10 +51,10 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/avisos", label: "Avisos", icon: Megaphone },
 
     // ---- LOJA ----
-    { href: "/loja/admin", label: "Loja", icon: ShoppingBag },
-    { href: "/loja/admin/categorias", label: "Categorias da Loja", icon: Tags },
+    { href: "/loja/admin", label: "Painel da Loja", icon: ShoppingBag },
+    { href: "/loja/admin/pedidos", label: "Pedidos Recebidos", icon: ReceiptText },
     { href: "/loja/admin/produtos", label: "Produtos", icon: Package },
-    { href: "/loja/admin/pedidos", label: "Pedidos", icon: ReceiptText },
+    { href: "/loja/admin/categorias", label: "Categorias", icon: Tags },
     { href: "/loja/admin/configuracoes", label: "Config. da Loja", icon: Store },
 
     { href: "/configuracoes", label: "Configurações", icon: Settings },
@@ -70,6 +71,11 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
   consulente: [
     { href: "/inicio", label: "Giras", icon: CalendarDays },
     { href: "/agendar", label: "Agendar Consulta", icon: Clock },
+    
+    // ---- LOJA DO CONSULENTE ----
+    { href: "/loja", label: "Loja de Artigos", icon: ShoppingBag },
+    { href: "/loja/carrinho", label: "Meu Carrinho", icon: ShoppingCart },
+    
     { href: "/menu", label: "Menu", icon: Home },
     {
       href: "/meus-atendimentos",

@@ -22,14 +22,6 @@ export function LojaHeader() {
 
   return (
     <header style={{ backgroundColor: '#1F3D2C', position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 4px 15px rgba(0,0,0,0.15)' }}>
-      <style>{`
-        .search-input::placeholder {
-          font-weight: 700;
-          color: #6B7B68;
-        }
-      `}</style>
-      
-      {/* Altura reduzida de 64px para 56px para ganhar espaço */}
       <div style={{ maxWidth: '1200px', margin: '0 auto', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', gap: '16px' }}>
         
         <Link href="/loja" style={{ fontWeight: 'bold', fontSize: '18px', color: '#ffffff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -41,7 +33,6 @@ export function LojaHeader() {
           <Search style={{ position: 'absolute', left: '12px', color: '#1F3D2C', width: '20px', height: '20px' }} />
           <input 
             type="text"
-            className="search-input"
             placeholder="Buscar velas, guias, ervas..." 
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
@@ -54,8 +45,8 @@ export function LojaHeader() {
             <ArrowLeft size={16} /> <span className="hidden md:block">Voltar</span>
           </Link>
           
-          {/* Carrinho em Amarelo Ouro */}
-          <Link href="/carrinho" style={{ color: '#FBBF24', position: 'relative' }}>
+          {/* Link do carrinho atualizado */}
+          <Link href="/loja/carrinho" style={{ color: '#FBBF24', position: 'relative' }}>
             <ShoppingCart size={26} strokeWidth={2.5} />
             {isMounted && totalItems > 0 && (
               <span style={{ position: 'absolute', top: '-6px', right: '-8px', backgroundColor: '#ffffff', color: '#1F3D2C', fontSize: '11px', fontWeight: 'bold', width: '18px', height: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '2px solid #1F3D2C' }}>
