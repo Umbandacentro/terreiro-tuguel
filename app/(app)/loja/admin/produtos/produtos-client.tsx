@@ -1,0 +1,366 @@
+'use client'
+
+import { useState, useTransition, useRef } from 'react'
+import { Pencil, Plus, Trash2, Image as ImageIcon, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { Badge } from '@/components/ui/badge'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter,
+  DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import { salvarProduto, toggleProduto, excluirProduto } from '@/lib/actions/loja/produtos'
+
+type Produto = any 
+type Categoria = { id: string; nome: string }
+
+export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], categorias: Categoria[] }) {
+  const [openForm, setOpenForm] = useState(false)
+  const [editando, setEditando] = useState<Produto | null>(null)
+  const [excluirId, setExcluirId] = useState<string | null>(null)
+  const [pending, startTransition] = useTransition()
+  
+  // Estados do formulário
+  const [ativo, setAtivo] = useState(true)
+  const [destaque, setDestaque] = useState(false)
+  
+  // Estado para preview de imagens
+  const [imagensPreview, setImagensPreview] = useState<string[]>([])
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  function abrirCriar() {
+    setEditando(null)
+    setAtivo(true)
+    setDestaque(false)
+    setImagensPreview([])
+    setOpenForm(true)
+  }
+
+  function abrirEditar(p: Produto) {
+    setEditando(p)
+    setAtivo(p.ativo)
+    setDestaque(p.destaque)
+    setImagensPreview(p.imagens_urls || [])
+    setOpenForm(true)
+  }
+
+  // Validação de 2MB no Frontend
+  function handleImagensChange(e: React.ChangeEvent<HTMLInputElement>) {
+    if (!e.target.files) return
+    const files = Array.from(e.target.files)
+    
+    // 1. Valida quantidade
+    if (files.length + imagensPreview.length > 4) {
+      toast.error('Máximo de 4 imagens por produto.')
+      return
+    }
+
+    // 2. Valida tamanho de 2MB
+    const temArquivoGrande = files.some(f => f.size > 2 * 1024 * 1024)
+    if (temArquivoGrande) {
+      toast.error('Cada imagem deve ter no máximo 2MB.')
+      return
+    }
+
+    // 3. Cria os previews
+    const newPreviews = files.map(f => URL.createObjectURL(f))
+    setImagensPreview(prev => [...prev, ...newPreviews])
+  }
+
+  function removerImagem(index: number) {
+    setImagensPreview(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function handleSalvar(formData: FormData) {
+    formData.append('ativo', String(ativo))
+    formData.append('destaque', String(destaque))
+
+    const existentes = imagensPreview.filter(url => url.startsWith('http'))
+    formData.append('imagens_existentes', JSON.stringify(existentes))
+    
+    if (editando) formData.append('id', editando.id)
+
+    startTransition(async () => {
+      const res = await salvarProduto(formData)
+      if (!res.ok) { toast.error(res.error); return }
+      toast.success(editando ? 'Produto atualizado.' : 'Produto criado.')
+      setOpenForm(false)
+    })
+  }
+
+  function handleToggle(id: string, campo: 'ativo' | 'destaque', valor: boolean) {
+    startTransition(async () => {
+      const res = await toggleProduto(id, campo, valor)
+      if (!res.ok) { toast.error(res.error); return }
+      toast.success('Produto atualizado.')
+    })
+  }
+
+  function handleExcluir() {
+    if (!excluirId) return
+    startTransition(async () => {
+      const res = await excluirProduto(excluirId)
+      if (!res.ok) { toast.error(res.error); return }
+      toast.success('Produto excluído.')
+      setExcluirId(null)
+    })
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button onClick={abrirCriar} className="w-full sm:w-auto">
+          <Plus className="mr-2 h-4 w-4" /> Novo Produto
+        </Button>
+      </div>
+
+      {/* MOBILE: LISTA DE CARDS */}
+      <div className="md:hidden flex flex-col gap-3">
+        {produtos.map((p) => (
+          <div key={p.id} className="flex flex-col gap-3 rounded-lg border bg-card p-4 shadow-sm">
+            <div className="flex gap-4">
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-muted flex items-center justify-center border">
+                {p.imagens_urls?.[0] ? (
+                  <img src={p.imagens_urls[0]} alt={p.nome} className="h-full w-full object-cover" />
+                ) : (
+                  <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
+                )}
+              </div>
+              <div className="flex-1">
+                <p className="font-medium line-clamp-2">{p.nome}</p>
+                <p className="text-xs text-muted-foreground">{p.categorias_produto?.nome || 'Sem categoria'}</p>
+                <p className="mt-1 font-semibold text-primary">
+                  R$ {p.preco_promocional ? p.preco_promocional.toFixed(2) : p.preco.toFixed(2)}
+                </p>
+                <p className="text-xs text-muted-foreground">Estoque: {p.estoque}</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between mt-2 pt-2 border-t">
+              <div className="flex gap-4">
+                 <div className="flex items-center gap-1">
+                   <Switch checked={p.ativo} onCheckedChange={(v) => handleToggle(p.id, 'ativo', v)} />
+                   <span className="text-xs">Ativo</span>
+                 </div>
+                 <div className="flex items-center gap-1">
+                   <Switch checked={p.destaque} onCheckedChange={(v) => handleToggle(p.id, 'destaque', v)} />
+                   <span className="text-xs">Destaque</span>
+                 </div>
+              </div>
+              <div className="flex gap-1">
+                <Button variant="ghost" size="icon" onClick={() => abrirEditar(p)}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => setExcluirId(p.id)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* DESKTOP: TABELA */}
+      <div className="hidden md:block rounded-md border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-20">Imagem</TableHead>
+              <TableHead>Produto</TableHead>
+              <TableHead>Categoria</TableHead>
+              <TableHead>Preço</TableHead>
+              <TableHead className="text-center">Estoque</TableHead>
+              <TableHead className="text-center">Ativo</TableHead>
+              <TableHead className="text-center">Destaque</TableHead>
+              <TableHead className="text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {produtos.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                  Nenhum produto cadastrado.
+                </TableCell>
+              </TableRow>
+            )}
+            {produtos.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>
+                  <div className="h-10 w-10 overflow-hidden rounded bg-muted border flex items-center justify-center">
+                    {p.imagens_urls?.[0] ? (
+                      <img src={p.imagens_urls[0]} alt={p.nome} className="h-full w-full object-cover" />
+                    ) : (
+                      <ImageIcon className="h-5 w-5 text-muted-foreground/50" />
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="font-medium">{p.nome}</TableCell>
+                <TableCell className="text-muted-foreground">{p.categorias_produto?.nome || '-'}</TableCell>
+                <TableCell>
+                  {p.preco_promocional ? (
+                    <div className="flex flex-col">
+                      <span className="text-xs text-green-600 font-semibold">R$ {p.preco_promocional.toFixed(2)}</span>
+                      <span className="text-xs text-muted-foreground line-through">R$ {p.preco.toFixed(2)}</span>
+                    </div>
+                  ) : (
+                    <span className="font-semibold">R$ {p.preco.toFixed(2)}</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-center">
+                  <Badge variant={p.estoque > 0 ? "secondary" : "destructive"}>{p.estoque}</Badge>
+                </TableCell>
+                <TableCell className="text-center">
+                  <Switch checked={p.ativo} onCheckedChange={(v) => handleToggle(p.id, 'ativo', v)} />
+                </TableCell>
+                <TableCell className="text-center">
+                  <Switch checked={p.destaque} onCheckedChange={(v) => handleToggle(p.id, 'destaque', v)} />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Button variant="ghost" size="icon" onClick={() => abrirEditar(p)}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => setExcluirId(p.id)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* MODAL: FORMULÁRIO */}
+      <Dialog open={openForm} onOpenChange={setOpenForm}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>{editando ? 'Editar Produto' : 'Novo Produto'}</DialogTitle>
+          </DialogHeader>
+          
+          <form action={handleSalvar} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome do Produto *</Label>
+              <Input name="nome" defaultValue={editando?.nome} required />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Categoria *</Label>
+                <Select name="categoria_id" defaultValue={editando?.categoria_id} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categorias.map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Estoque *</Label>
+                <Input name="estoque" type="number" min="0" defaultValue={editando?.estoque ?? 0} required />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Preço Original (R$) *</Label>
+                <Input name="preco" type="number" step="0.01" min="0" defaultValue={editando?.preco} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Preço Promocional (R$)</Label>
+                <Input name="preco_promocional" type="number" step="0.01" min="0" defaultValue={editando?.preco_promocional || ''} />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Descrição</Label>
+              <Textarea name="descricao" defaultValue={editando?.descricao} rows={3} />
+            </div>
+
+            <div className="flex gap-6 py-2">
+              <div className="flex items-center gap-2">
+                <Switch checked={ativo} onCheckedChange={setAtivo} />
+                <Label>Ativo na Loja</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={destaque} onCheckedChange={setDestaque} />
+                <Label>Destaque na Home</Label>
+              </div>
+            </div>
+
+            {/* UPLOAD DE IMAGENS */}
+            <div className="space-y-3 border-t pt-4">
+              <Label>Imagens (Máx 4 - Até 2MB cada)</Label>
+              <div className="flex flex-wrap gap-2">
+                {imagensPreview.map((url, i) => (
+                  <div key={i} className="relative h-20 w-20 overflow-hidden rounded-md border">
+                    <img src={url} alt="Preview" className="h-full w-full object-cover" />
+                    <button 
+                      type="button" 
+                      onClick={() => removerImagem(i)}
+                      className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                {imagensPreview.length < 4 && (
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    className="h-20 w-20 flex-col gap-1 text-muted-foreground border-dashed"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Plus className="h-5 w-5" />
+                    <span className="text-[10px]">Add Foto</span>
+                  </Button>
+                )}
+              </div>
+              <Input 
+                type="file" 
+                name="imagens" 
+                multiple 
+                accept="image/*" 
+                className="hidden" 
+                ref={fileInputRef}
+                onChange={handleImagensChange}
+              />
+            </div>
+
+            <DialogFooter className="pt-4">
+              <Button type="button" variant="outline" onClick={() => setOpenForm(false)}>Cancelar</Button>
+              <Button type="submit" disabled={pending}>Salvar Produto</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* MODAL: EXCLUIR */}
+      <Dialog open={Boolean(excluirId)} onOpenChange={(v) => !v && setExcluirId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir produto?</DialogTitle>
+            <DialogDescription>
+              Essa ação não pode ser desfeita e removerá o produto da loja.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExcluirId(null)} disabled={pending}>Cancelar</Button>
+            <Button variant="destructive" onClick={handleExcluir} disabled={pending}>Excluir</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
