@@ -21,7 +21,7 @@ export function LojaHeader() {
   }
 
   return (
-    <header style={{ backgroundColor: '#1F3D2C', position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 4px 15px rgba(0,0,0,0.15)' }}>
+    <header suppressHydrationWarning style={{ backgroundColor: '#1F3D2C', position: 'sticky', top: 0, zIndex: 50, boxShadow: '0 4px 15px rgba(0,0,0,0.15)' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto', height: '56px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', gap: '16px' }}>
         
         <Link href="/loja" style={{ fontWeight: 'bold', fontSize: '18px', color: '#ffffff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -41,11 +41,19 @@ export function LojaHeader() {
         </form>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexShrink: 0 }}>
-          <Link href="/inicio" style={{ fontSize: '13px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px', textDecoration: 'none', fontWeight: 600 }}>
-            <ArrowLeft size={16} /> <span className="hidden md:block">Voltar</span>
-          </Link>
           
-          {/* Link do carrinho atualizado */}
+          {/* BOTÃO VOLTAR INTELIGENTE */}
+          <button 
+            onClick={() => router.back()} 
+            style={{ 
+              fontSize: '13px', color: '#ffffff', display: 'flex', alignItems: 'center', 
+              gap: '6px', background: 'none', border: 'none', cursor: 'pointer', 
+              fontWeight: 600, padding: 0 
+            }}
+          >
+            <ArrowLeft size={16} /> <span className="hidden md:block">Voltar</span>
+          </button>
+          
           <Link href="/loja/carrinho" style={{ color: '#FBBF24', position: 'relative' }}>
             <ShoppingCart size={26} strokeWidth={2.5} />
             {isMounted && totalItems > 0 && (

@@ -18,7 +18,7 @@ import {
   Leaf,
   Clock,
   ShoppingBag,
-  ShoppingCart, // <-- O CULPADO ESTAVA AQUI (Faltava importar)
+  ShoppingCart,
   Package,
   ReceiptText,
   Store,
@@ -75,6 +75,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     // ---- LOJA DO CONSULENTE ----
     { href: "/loja", label: "Loja de Artigos", icon: ShoppingBag },
     { href: "/loja/carrinho", label: "Meu Carrinho", icon: ShoppingCart },
+    { href: "/minhas-compras", label: "Minhas Compras", icon: Package }, // <-- NOVO ITEM ADICIONADO AQUI
     
     { href: "/menu", label: "Menu", icon: Home },
     {

@@ -180,7 +180,7 @@ export function ListaGiras({
               key={g.id}
               className="border rounded-lg hover:border-amber-400 transition-colors bg-white relative group"
             >
-              {/* 🆕 Link invisível sobre o card inteiro (exceto o menu de ações) */}
+              {/* Link invisível sobre o card inteiro (exceto o menu de ações) */}
               <Link
                 href={`/giras/${g.id}`}
                 className="absolute inset-0 z-10"
@@ -221,28 +221,30 @@ export function ListaGiras({
                       </p>
                     )}
 
-                    <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <CalendarDays className="h-4 w-4" />
-                        {formatarData(g.data)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
-                        {g.hora_inicio.substring(0, 5)}
-                        {g.hora_fim && ` - ${g.hora_fim.substring(0, 5)}`}
-                      </span>
-                      {g.local && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="h-4 w-4" />
-                          {g.local}
+                    {/* DATA E HORA JUNTAS EM NEGRITO + LOCAL E VAGAS ABAIXO */}
+                    <div className="flex flex-col gap-2 mt-1 mb-2">
+                      <div className="flex items-center gap-2 text-base font-bold text-zinc-800">
+                        <CalendarDays className="h-5 w-5 text-zinc-500" />
+                        <span>
+                          {formatarData(g.data)} às {g.hora_inicio.substring(0, 5)}
+                          {g.hora_fim && ` - ${g.hora_fim.substring(0, 5)}`}
                         </span>
-                      )}
-                      {g.capacidade_atendimentos && (
-                        <span className="flex items-center gap-1">
-                          <Users className="h-4 w-4" />
-                          {g.capacidade_atendimentos} vagas
-                        </span>
-                      )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                        {g.local && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-4 w-4" />
+                            {g.local}
+                          </span>
+                        )}
+                        {g.capacidade_atendimentos && (
+                          <span className="flex items-center gap-1">
+                            <Users className="h-4 w-4" />
+                            {g.capacidade_atendimentos} vagas
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">

@@ -18,6 +18,7 @@ export type CartItem = {
 type CartContextType = {
   items: CartItem[]
   addItem: (item: Omit<CartItem, 'quantidade'>, quantidade: number) => void
+  buyNow: (item: Omit<CartItem, 'quantidade'>, quantidade: number) => void // <-- NOVA FUNÇÃO
   removeItem: (produto_id: string) => void
   updateQuantity: (produto_id: string, quantidade: number) => void
   clearCart: () => void
@@ -32,30 +33,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isMounted, setIsMounted] = useState(false)
 
-  // Carrega do localStorage ao iniciar
   useEffect(() => {
     setIsMounted(true)
     try {
       const saved = localStorage.getItem('@terreiro:cart')
-      if (saved) {
-        setItems(JSON.parse(saved))
-      }
+      if (saved) setItems(JSON.parse(saved))
     } catch (e) {
       console.error('Erro ao carregar carrinho', e)
     }
   }, [])
 
-  // Salva no localStorage sempre que mudar
   useEffect(() => {
-    if (isMounted) {
-      localStorage.setItem('@terreiro:cart', JSON.stringify(items))
-    }
+    if (isMounted) localStorage.setItem('@terreiro:cart', JSON.stringify(items))
   }, [items, isMounted])
 
   function addItem(newItem: Omit<CartItem, 'quantidade'>, quantidade: number) {
     setItems((prev) => {
       const existing = prev.find((i) => i.produto_id === newItem.produto_id)
-      
       if (existing) {
         const newQty = existing.quantidade + quantidade
         if (newQty > newItem.estoque_max) {
@@ -63,19 +57,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           return prev
         }
         toast.success('Quantidade atualizada no carrinho!')
-        return prev.map((i) =>
-          i.produto_id === newItem.produto_id ? { ...i, quantidade: newQty } : i
-        )
+        return prev.map((i) => i.produto_id === newItem.produto_id ? { ...i, quantidade: newQty } : i)
       }
-
       if (quantidade > newItem.estoque_max) {
         toast.error(`Temos apenas ${newItem.estoque_max} unidades em estoque.`)
         return prev
       }
-
       toast.success('Produto adicionado ao carrinho!')
       return [...prev, { ...newItem, quantidade }]
     })
+  }
+
+  // NOVA FUNÇÃO: Limpa o carrinho atual e coloca apenas este item
+  function buyNow(newItem: Omit<CartItem, 'quantidade'>, quantidade: number) {
+    setItems([{ ...newItem, quantidade }])
   }
 
   function removeItem(produto_id: string) {
@@ -106,15 +101,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }
 
   const totalItems = items.reduce((acc, item) => acc + item.quantidade, 0)
-  const totalPrice = items.reduce((acc, item) => {
-    const preco = item.preco_promocional || item.preco
-    return acc + preco * item.quantidade
-  }, 0)
+  const totalPrice = items.reduce((acc, item) => acc + (item.preco_promocional || item.preco) * item.quantidade, 0)
 
   return (
-    <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isMounted }}
-    >
+    <CartContext.Provider value={{ items, addItem, buyNow, removeItem, updateQuantity, clearCart, totalItems, totalPrice, isMounted }}>
       {children}
     </CartContext.Provider>
   )
@@ -122,8 +112,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const context = useContext(CartContext)
-  if (!context) {
-    throw new Error('useCart deve ser usado dentro de um CartProvider')
-  }
+  if (!context) throw new Error('useCart deve ser usado dentro de um CartProvider')
   return context
 }
