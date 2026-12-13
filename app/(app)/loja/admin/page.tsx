@@ -5,14 +5,7 @@ export default function LojaAdminPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Cabeçalho acolhedor, no padrão do Dashboard */}
-      <div className="text-center sm:text-left">
-        <h1 className="text-3xl font-bold tracking-tight text-stone-800">
-          Gestão da Loja 🌿
-        </h1>
-        <p className="mt-2 text-muted-foreground text-lg">
-          Administre o comércio de artigos religiosos da sua casa.
-        </p>
-      </div>
+      
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         

@@ -130,32 +130,35 @@ export function ListaConsulentes({
 
   return (
     <div className="space-y-4">
-      {/* Filtros e botão Novo */}
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      {/* 🆕 BARRA DE FILTROS UNIFICADA */}
+      <div className="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center bg-card p-2 rounded-lg border shadow-sm">
+        
+        {/* Busca */}
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar por nome, e-mail ou telefone..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="pl-9 h-11 text-base"
+            className="pl-9 h-11 text-base border-none bg-transparent shadow-none focus-visible:ring-0"
           />
         </div>
 
-        <div className="flex gap-2">
+        {/* Filtros e Botão */}
+        <div className="flex flex-col sm:flex-row gap-2">
           <select
             value={filtroTipo}
             onChange={(e) =>
               setFiltroTipo(e.target.value as typeof filtroTipo)
             }
-            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
+            className="w-full sm:w-[140px] border rounded-md px-3 h-11 text-sm bg-background focus:ring-primary focus:border-primary outline-none"
           >
             <option value="todos">Todos</option>
             <option value="externos">Externos</option>
             <option value="membros">Membros</option>
           </select>
 
-          <Button onClick={handleNovo} className="h-11 shrink-0">
+          <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
             <Plus className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Novo consulente</span>
             <span className="sm:hidden">Novo</span>
@@ -163,21 +166,21 @@ export function ListaConsulentes({
         </div>
       </div>
 
-      <div className="text-sm text-muted-foreground">
+      <div className="text-sm text-muted-foreground pl-1">
         {filtrados.length}{" "}
         {filtrados.length === 1 ? "consulente" : "consulentes"}
       </div>
 
       {filtrados.length === 0 ? (
-        <div className="border rounded-lg p-12 text-center space-y-3">
-          <HeartHandshake className="h-12 w-12 mx-auto text-muted-foreground" />
+        <div className="border rounded-lg p-12 text-center space-y-3 bg-primary/5 border-primary/20">
+          <HeartHandshake className="h-12 w-12 mx-auto text-primary/40" />
           <p className="text-muted-foreground">
             {consulentes.length === 0
               ? "Nenhum consulente cadastrado ainda."
               : "Nenhum consulente encontrado com esses filtros."}
           </p>
           {consulentes.length === 0 && (
-            <Button onClick={handleNovo} variant="outline">
+            <Button onClick={handleNovo} variant="outline" className="h-11 text-primary border-primary/30 hover:bg-primary/10">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeiro consulente
             </Button>
@@ -190,19 +193,19 @@ export function ListaConsulentes({
             {filtrados.map((c) => (
               <div
                 key={c.id}
-                className="border rounded-lg bg-card p-4 space-y-3"
+                className="border rounded-lg bg-card p-4 space-y-3 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-semibold text-base">{c.nome}</h3>
                       {c.is_membro && (
-                        <Badge variant="secondary" className="text-xs">
+                        <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 text-xs border-none">
                           Membro
                         </Badge>
                       )}
                       {c.prioridade && (
-                        <Badge className="bg-amber-500 text-white gap-1 text-xs">
+                        <Badge className="bg-amber-500 text-white gap-1 text-xs border-none">
                           <Star className="h-3 w-3 fill-white" />
                           {c.motivo_prioridade
                             ? LABEL_MOTIVO[c.motivo_prioridade] ?? "Prioritário"
@@ -259,11 +262,11 @@ export function ListaConsulentes({
                   </div>
                 </div>
 
-                <div className="flex gap-2 pt-2 border-t">
+                <div className="flex gap-2 pt-2 border-t mt-2">
                   <Button
                     variant="outline"
                     onClick={() => handleEditar(c)}
-                    className="flex-1 h-10"
+                    className="flex-1 h-10 border-primary/30 hover:bg-primary/10 hover:text-primary"
                   >
                     <Pencil className="h-4 w-4 mr-2" />
                     Editar
@@ -271,7 +274,7 @@ export function ListaConsulentes({
                   <Button
                     variant="outline"
                     onClick={() => setConsulenteResetando(c)}
-                    className="h-10"
+                    className="h-10 border-primary/30 hover:bg-primary/10 hover:text-primary"
                     title="Resetar senha"
                   >
                     <KeyRound className="h-4 w-4" />
@@ -282,48 +285,48 @@ export function ListaConsulentes({
           </div>
 
           {/* 💻 DESKTOP — Tabela */}
-          <div className="hidden md:block border rounded-lg overflow-x-auto">
+          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm bg-card">
             <table className="w-full">
               <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left p-3 font-medium">Nome</th>
-                  <th className="text-left p-3 font-medium">E-mail</th>
-                  <th className="text-left p-3 font-medium">Telefone</th>
-                  <th className="text-left p-3 font-medium">Cadastro</th>
-                  <th className="text-left p-3 font-medium">Nascimento</th>
-                  <th className="text-left p-3 font-medium">Prioridade</th>
-                  <th className="text-left p-3 font-medium">LGPD</th>
-                  <th className="text-right p-3 font-medium w-24">Ações</th>
+                <tr className="border-b bg-primary/5">
+                  <th className="text-left p-4 font-medium text-primary">Nome</th>
+                  <th className="text-left p-4 font-medium text-primary">E-mail</th>
+                  <th className="text-left p-4 font-medium text-primary">Telefone</th>
+                  <th className="text-left p-4 font-medium text-primary">Cadastro</th>
+                  <th className="text-left p-4 font-medium text-primary">Nascimento</th>
+                  <th className="text-left p-4 font-medium text-primary">Prioridade</th>
+                  <th className="text-left p-4 font-medium text-primary">LGPD</th>
+                  <th className="text-right p-4 font-medium w-24 text-primary">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {filtrados.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">
+                  <tr key={c.id} className="border-b last:border-0 hover:bg-primary/5 transition-colors">
+                    <td className="p-4 font-medium">
                       <div className="flex items-center gap-2">
                         {c.nome}
                         {c.is_membro && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 text-xs border-none">
                             Membro
                           </Badge>
                         )}
                       </div>
                     </td>
-                    <td className="p-3 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground">
                       {c.email ?? "—"}
                     </td>
-                    <td className="p-3 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground">
                       {c.telefone ?? "—"}
                     </td>
-                    <td className="p-3 text-muted-foreground text-xs">
+                    <td className="p-4 text-muted-foreground text-xs">
                       {formatarCadastro(c.created_at)}
                     </td>
-                    <td className="p-3 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground">
                       {formatarNascimento(c.data_nascimento)}
                     </td>
-                    <td className="p-3">
+                    <td className="p-4">
                       {c.prioridade ? (
-                        <Badge className="bg-amber-500 text-white gap-1">
+                        <Badge className="bg-amber-500 text-white gap-1 border-none">
                           <Star className="h-3 w-3 fill-white" />
                           {c.motivo_prioridade
                             ? LABEL_MOTIVO[c.motivo_prioridade] ?? "Prioritário"
@@ -333,7 +336,7 @@ export function ListaConsulentes({
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-4">
                       <Badge
                         variant="outline"
                         className={
@@ -343,12 +346,13 @@ export function ListaConsulentes({
                         {LABEL_LGPD[c.consentimento_nivel ?? "negado"] ?? "—"}
                       </Badge>
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="p-4 text-right">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => setConsulenteResetando(c)}
+                          className="hover:bg-primary/10 hover:text-primary"
                           title="Resetar senha"
                         >
                           <KeyRound className="h-4 w-4" />
@@ -357,6 +361,7 @@ export function ListaConsulentes({
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEditar(c)}
+                          className="hover:bg-primary/10 hover:text-primary"
                           title="Editar"
                         >
                           <Pencil className="h-4 w-4" />

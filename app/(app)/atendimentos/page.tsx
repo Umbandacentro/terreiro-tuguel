@@ -36,12 +36,7 @@ export default async function AtendimentosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Atendimentos</h1>
-        <p className="text-muted-foreground">
-          Histórico completo de atendimentos do terreiro
-        </p>
-      </div>
+      
 
       <ListaAtendimentos
         atendimentosIniciais={atendimentosNormalizados}

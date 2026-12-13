@@ -18,10 +18,7 @@ export default async function TiposGiraPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Tipos de Gira</h1>
-        <p className="text-muted-foreground">Cadastre os tipos de gira e defina quem participa.</p>
-      </div>
+      
       <ListaTiposGira tiposIniciais={tipos ?? []} />
     </div>
   )

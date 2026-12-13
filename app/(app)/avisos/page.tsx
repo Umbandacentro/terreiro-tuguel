@@ -17,14 +17,7 @@ export default async function AvisosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          📢 Avisos
-        </h1>
-        <p className="text-muted-foreground">
-          Comunicados que aparecem como popup para quem entra no app
-        </p>
-      </div>
+      
 
       <ListaAvisos avisosIniciais={avisos ?? []} />
     </div>

@@ -12,12 +12,7 @@ export default async function ProdutosPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Produtos</h1>
-        <p className="text-sm text-muted-foreground">
-          Gerencie os artigos religiosos, estoque e imagens da sua loja.
-        </p>
-      </div>
+      
       <ProdutosClient produtos={produtos} categorias={categorias} />
     </div>
   )

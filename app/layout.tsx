@@ -1,90 +1,77 @@
-import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
-import "./globals.css"
-import { Toaster } from "@/components/ui/sonner"
-// import { RegistrarSW } from "@/components/pwa/registrar-sw"
-// import { AvisoPopup } from "@/components/avisos/aviso-popup"
-// import { ErrorBoundary } from "@/components/error-boundary"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+import { Sidebar } from "@/components/sidebar"
+import { Header } from "@/components/header"
 
-// NOVO IMPORT AQUI:
-import { CartProvider } from '@/lib/contexts/cart-context'
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  
+  if (!user) redirect("/login")
 
-const inter = Inter({ subsets: ["latin"] })
+  const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
+  if (!terreiroId) redirect("/login")
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://app.sostoyota.com.br"),
-  title: {
-    default: "Terreiro App",
-    template: "%s · Terreiro",
-  },
-  description: "Gestão de terreiro de umbanda",
-  applicationName: "Terreiro",
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    title: "Terreiro",
-    statusBarStyle: "default",
-  },
-  formatDetection: {
-    telephone: false,
-  },
-  icons: {
-    icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
-    shortcut: ["/icon-192.png"],
-  },
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    url: "https://app.sostoyota.com.br",
-    siteName: "Terreiro",
-    title: "Terreiro App",
-    description: "Gestão de terreiro de umbanda",
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Terreiro" }],
-  },
-  twitter: {
-    card: "summary",
-    title: "Terreiro App",
-    description: "Gestão de terreiro de umbanda",
-    images: ["/icon-512.png"],
-  },
-}
+  const { data: membro } = await supabase
+    .from("membros").select("nome, is_admin").eq("user_id", user.id).eq("terreiro_id", terreiroId).maybeSingle()
 
-export const viewport: Viewport = {
-  themeColor: "#B45309",
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-}
+  const { data: config } = await supabase
+    .from("configuracoes_terreiro").select("cor_primaria, cor_menu, logo_url").eq("terreiro_id", terreiroId).maybeSingle()
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+  const { data: terreiro } = await supabase
+    .from("terreiros").select("nome").eq("id", terreiroId).single()
+
+  const corTema = config?.cor_primaria || "#d97706"
+  const corMenu = config?.cor_menu || ""
+  
+  // 🆕 Calcula a cor do texto baseado na cor do menu
+  function isLightColor(hex: string) {
+    if (!hex) return true;
+    const c = hex.substring(1);
+    const rgb = parseInt(c, 16); 
+    const r = (rgb >> 16) & 0xff;
+    const g = (rgb >> 8) & 0xff;
+    const b = (rgb >> 0) & 0xff;
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return luma > 128;
+  }
+
+  const menuTextClass = corMenu ? (isLightColor(corMenu) ? "text-black" : "text-white") : "text-primary";
+  const menuHoverClass = corMenu ? (isLightColor(corMenu) ? "hover:bg-black/10" : "hover:bg-white/10") : "hover:bg-primary/10";
+
+  const nomeUsuario = membro?.nome || user.email?.split('@')[0] || "Usuário"
+  const perfilUsuario = membro?.is_admin ? "admin" : "membro"
+
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
-      <body className={`${inter.className} bg-amber-50`} suppressHydrationWarning>
-        
-        {/* ENVOLVENDO O APP COM O CARRINHO */}
-        <CartProvider>
-          {children}
-        </CartProvider>
+    <div className="flex min-h-screen bg-background">
+      <style dangerouslySetInnerHTML={{ __html: `
+        :root { 
+          --primary: ${corTema}; 
+          --ring: ${corTema}; 
+          --primary-foreground: #ffffff;
+        } 
+      `}} />
 
-        {/* Toaster ativado para as notificações do carrinho */}
-        <Toaster position="top-center" richColors />
-        
-        {/* 
-          Componentes desativados temporariamente para teste:
-          <RegistrarSW />
-          <ErrorBoundary>
-            <AvisoPopup />
-          </ErrorBoundary> 
-        */}
-      </body>
-    </html>
+      <Sidebar 
+        perfil={perfilUsuario as any} 
+        logoUrl={config?.logo_url} 
+        nomeTerreiro={terreiro?.nome} 
+        corMenu={corMenu}
+        menuTextClass={menuTextClass}
+        menuHoverClass={menuHoverClass}
+      />
+      
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <Header 
+          nome={nomeUsuario} 
+          perfil={perfilUsuario as any} 
+          corMenu={corMenu}
+          menuTextClass={menuTextClass}
+        />
+        <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+          {children}
+        </main>
+      </div>
+    </div>
   )
 }

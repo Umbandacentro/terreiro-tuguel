@@ -49,16 +49,26 @@ export function ListaMembros({
 }) {
   const [membros, setMembros] = useState<Membro[]>(membrosIniciais)
   const [busca, setBusca] = useState("")
-  const [filtroStatus, setFiltroStatus] = useState<"ativos" | "inativos" | "todos">(
-    "ativos"
-  )
+  
+  // 🆕 Novos estados de filtro
+  const [filtroStatus, setFiltroStatus] = useState<"ativos" | "inativos" | "todos">("ativos")
+  const [filtroFuncao, setFiltroFuncao] = useState<"todos" | "admin" | "medium" | "cambone">("todos")
+  
   const [modalAberto, setModalAberto] = useState(false)
   const [membroEditando, setMembroEditando] = useState<Membro | null>(null)
 
   const filtrados = useMemo(() => {
     return membros.filter((m) => {
+      // Filtro de Status
       if (filtroStatus === "ativos" && !m.ativo) return false
       if (filtroStatus === "inativos" && m.ativo) return false
+      
+      // 🆕 Filtro de Função
+      if (filtroFuncao === "admin" && !m.is_admin) return false
+      if (filtroFuncao === "medium" && !m.pode_incorporar) return false
+      if (filtroFuncao === "cambone" && !m.pode_cambonear) return false
+
+      // Filtro de Busca
       if (busca) {
         const b = busca.toLowerCase()
         return (
@@ -69,7 +79,7 @@ export function ListaMembros({
       }
       return true
     })
-  }, [membros, busca, filtroStatus])
+  }, [membros, busca, filtroStatus, filtroFuncao])
 
   function handleSalvo(novo: Membro, editando: boolean) {
     if (editando) {
@@ -159,32 +169,47 @@ export function ListaMembros({
 
   return (
     <div className="space-y-4">
-      {/* Filtros */}
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      {/* 🆕 BARRA DE FILTROS EM UMA LINHA */}
+      <div className="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center bg-card p-2 rounded-lg border shadow-sm">
+        
+        {/* Busca */}
+        <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar por nome, e-mail ou telefone..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="pl-9 h-11 text-base"
+            className="pl-9 h-11 text-base border-none bg-transparent shadow-none focus-visible:ring-0"
           />
         </div>
 
-        <div className="flex gap-2">
+        {/* Filtros e Botão */}
+        <div className="flex flex-col sm:flex-row gap-2">
+          {/* Filtro de Função */}
+          <select
+            value={filtroFuncao}
+            onChange={(e) => setFiltroFuncao(e.target.value as any)}
+            className="w-full sm:w-[160px] border rounded-md px-3 h-11 text-sm bg-background focus:ring-primary focus:border-primary outline-none"
+          >
+            <option value="todos">Todas as funções</option>
+            <option value="admin">Administradores</option>
+            <option value="medium">Médiuns</option>
+            <option value="cambone">Cambones</option>
+          </select>
+
+          {/* Filtro de Status */}
           <select
             value={filtroStatus}
-            onChange={(e) =>
-              setFiltroStatus(e.target.value as typeof filtroStatus)
-            }
-            className="flex-1 border rounded-md px-3 h-11 text-base bg-background focus:ring-primary focus:border-primary"
+            onChange={(e) => setFiltroStatus(e.target.value as any)}
+            className="w-full sm:w-[120px] border rounded-md px-3 h-11 text-sm bg-background focus:ring-primary focus:border-primary outline-none"
           >
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
           </select>
 
-          <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground">
+          {/* Botão Novo Membro */}
+          <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
             <Plus className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Novo membro</span>
             <span className="sm:hidden">Novo</span>
@@ -192,7 +217,7 @@ export function ListaMembros({
         </div>
       </div>
 
-      <div className="text-sm text-muted-foreground">
+      <div className="text-sm text-muted-foreground pl-1">
         {filtrados.length} {filtrados.length === 1 ? "membro" : "membros"}
       </div>
 
@@ -255,14 +280,6 @@ export function ListaMembros({
                       <span>{m.telefone}</span>
                     </div>
                   )}
-                  {m.sexo && (
-                    <div className="flex items-start gap-2">
-                      <span className="text-muted-foreground shrink-0 w-20">
-                        Sexo:
-                      </span>
-                      <span>{m.sexo}</span>
-                    </div>
-                  )}
                 </div>
 
                 <div className="flex gap-2 pt-2 border-t mt-2">
@@ -296,45 +313,45 @@ export function ListaMembros({
           </div>
 
           {/* 💻 DESKTOP — Tabela */}
-          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm">
+          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm bg-card">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-primary/5">
-                  <th className="text-left p-3 font-medium text-primary">Nome</th>
-                  <th className="text-left p-3 font-medium text-primary">E-mail</th>
-                  <th className="text-left p-3 font-medium text-primary">Telefone</th>
-                  <th className="text-left p-3 font-medium text-primary">Sexo</th>
-                  <th className="text-left p-3 font-medium text-primary">Funções</th>
-                  <th className="text-left p-3 font-medium text-primary">Status</th>
-                  <th className="text-right p-3 font-medium w-20 text-primary">Ações</th>
+                  <th className="text-left p-4 font-medium text-primary">Nome</th>
+                  <th className="text-left p-4 font-medium text-primary">E-mail</th>
+                  <th className="text-left p-4 font-medium text-primary">Telefone</th>
+                  <th className="text-left p-4 font-medium text-primary">Sexo</th>
+                  <th className="text-left p-4 font-medium text-primary">Funções</th>
+                  <th className="text-left p-4 font-medium text-primary">Status</th>
+                  <th className="text-right p-4 font-medium w-20 text-primary">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {filtrados.map((m) => (
                   <tr key={m.id} className="border-b last:border-0 hover:bg-primary/5 transition-colors">
-                    <td className="p-3 font-medium">
+                    <td className="p-4 font-medium">
                       <span className={!m.ativo ? "text-muted-foreground" : ""}>
                         {m.nome}
                       </span>
                     </td>
-                    <td className="p-3 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground">
                       {m.email ?? "—"}
                     </td>
-                    <td className="p-3 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground">
                       {m.telefone ?? "—"}
                     </td>
-                    <td className="p-3">{m.sexo ?? "—"}</td>
-                    <td className="p-3">
+                    <td className="p-4">{m.sexo ?? "—"}</td>
+                    <td className="p-4">
                       <FuncoesBadges m={m} />
                     </td>
-                    <td className="p-3">
+                    <td className="p-4">
                       {m.ativo ? (
                         <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 border-none">Ativo</Badge>
                       ) : (
                         <Badge variant="outline" className="text-muted-foreground">Inativo</Badge>
                       )}
                     </td>
-                    <td className="p-3 text-right">
+                    <td className="p-4 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary">

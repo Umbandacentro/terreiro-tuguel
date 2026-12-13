@@ -13,12 +13,7 @@ export default async function OrixasPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Orixás</h1>
-        <p className="text-muted-foreground">
-          Cadastro dos orixás do terreiro
-        </p>
-      </div>
+      
 
       <ListaOrixas orixasIniciais={orixas ?? []} />
     </div>

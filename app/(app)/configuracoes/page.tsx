@@ -44,12 +44,7 @@ export default async function ConfiguracoesPage() {
 
   return (
     <div className="space-y-8 max-w-3xl">
-      <div>
-        <h1 className="text-3xl font-bold">Configurações</h1>
-        <p className="text-muted-foreground">
-          Ajustes gerais do terreiro no app
-        </p>
-      </div>
+      
 
       {/* NOME DO TERREIRO */}
       <div className="space-y-3">

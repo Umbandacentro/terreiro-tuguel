@@ -13,12 +13,7 @@ export default async function ConsulentesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Consulentes</h1>
-        <p className="text-muted-foreground">
-          Pessoas que consultam no terreiro
-        </p>
-      </div>
+      
 
       <ListaConsulentes consulentesIniciais={consulentes ?? []} />
     </div>

@@ -9,12 +9,7 @@ export default async function ConfiguracoesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Configurações da Loja</h1>
-        <p className="text-sm text-muted-foreground">
-          Defina os dados de pagamento, contato e funcionamento da vitrine.
-        </p>
-      </div>
+      
       <ConfiguracoesClient initialData={config} />
     </div>
   )

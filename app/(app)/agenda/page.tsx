@@ -59,10 +59,7 @@ export default async function AgendaPage() {
       
       {/* 👇 CABEÇALHO COM O BOTÃO DO CALENDÁRIO */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-amber-800">Agenda de Atendimentos</h1>
-          <p className="text-muted-foreground">Gerencie passes, consultas e tratamentos de cura.</p>
-        </div>
+        
         
         <Link href="/agenda/calendario">
           <Button variant="outline" className="gap-2">

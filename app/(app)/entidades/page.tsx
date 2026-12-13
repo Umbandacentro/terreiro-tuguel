@@ -11,12 +11,7 @@ export default async function EntidadesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Entidades</h1>
-        <p className="text-muted-foreground">
-          Cadastro das entidades espirituais do terreiro
-        </p>
-      </div>
+      
 
       <ListaEntidades entidadesIniciais={entidades ?? []} />
     </div>

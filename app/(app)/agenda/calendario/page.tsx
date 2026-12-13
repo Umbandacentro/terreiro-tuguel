@@ -45,10 +45,7 @@ export default async function CalendarioPage() {
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-amber-800">Calendário de Atendimentos</h1>
-          <p className="text-muted-foreground">Clique em um dia para ver e gerenciar os horários.</p>
-        </div>
+        
         <Link href="/agenda">
           <Button variant="outline" className="gap-2">
             <ArrowLeft className="h-4 w-4" />

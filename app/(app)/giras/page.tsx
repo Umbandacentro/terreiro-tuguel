@@ -28,12 +28,7 @@ export default async function GirasPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Giras</h1>
-        <p className="text-muted-foreground">
-          Agenda de giras e eventos do terreiro
-        </p>
-      </div>
+      
 
       <ListaGiras girasIniciais={girasNormalizadas} orixas={orixas ?? []} />
     </div>
