@@ -4,6 +4,7 @@ import { ToggleOrixas } from "@/components/configuracoes/toggle-orixas"
 import { SecaoSobre } from "@/components/configuracoes/secao-sobre"
 import { FormEnderecoTerreiro } from "@/components/configuracoes/form-endereco-terreiro"
 import { FormNomeTerreiro } from "@/components/configuracoes/form-nome-terreiro"
+import { FormCorTerreiro } from "@/components/configuracoes/form-cor-terreiro" // <-- NOVO IMPORT
 import { Card, CardContent } from "@/components/ui/card"
 
 export default async function ConfiguracoesPage() {
@@ -21,17 +22,17 @@ export default async function ConfiguracoesPage() {
   const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
   if (!ehAdmin) redirect("/dashboard")
 
-  // 🆕 Busca o nome do terreiro na tabela terreiros
+  // Busca o nome do terreiro na tabela terreiros
   const { data: terreiro } = await supabase
     .from("terreiros")
     .select("nome")
     .eq("id", terreiroId)
     .single()
 
-  // Busca as configurações (logo, endereço, etc)
+  // Busca as configurações (Incluindo a COR agora)
   const { data: config } = await supabase
     .from("configuracoes_terreiro")
-    .select("orixas_visiveis_logados, logo_url, cep, logradouro, numero, bairro, cidade, estado")
+    .select("orixas_visiveis_logados, logo_url, cep, logradouro, numero, bairro, cidade, estado, cor_primaria")
     .eq("terreiro_id", terreiroId)
     .maybeSingle()
 
@@ -50,7 +51,7 @@ export default async function ConfiguracoesPage() {
         </p>
       </div>
 
-      {/* 🆕 NOME DO TERREIRO */}
+      {/* NOME DO TERREIRO */}
       <div className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
           Nome do Terreiro
@@ -59,6 +60,19 @@ export default async function ConfiguracoesPage() {
         <Card>
           <CardContent className="pt-6">
             <FormNomeTerreiro inicial={terreiro?.nome ?? ""} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 🆕 IDENTIDADE VISUAL (COR) */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          Identidade Visual
+        </h2>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <FormCorTerreiro inicial={config?.cor_primaria ?? "#d97706"} />
           </CardContent>
         </Card>
       </div>

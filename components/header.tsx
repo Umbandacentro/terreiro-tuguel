@@ -16,13 +16,25 @@ import { LogOut, User, Menu } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MENUS_POR_PERFIL, type Perfil } from "@/lib/menus"
 
-export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
+export function Header({ nome, perfil }: { nome?: string; perfil?: Perfil }) {
   const router = useRouter()
   const pathname = usePathname()
   const [menuAberto, setMenuAberto] = useState(false)
   const [saindo, setSaindo] = useState(false)
 
-  const items = MENUS_POR_PERFIL[perfil] ?? []
+  const items = perfil ? MENUS_POR_PERFIL[perfil] ?? [] : []
+
+  const todosOsItens = Object.values(MENUS_POR_PERFIL).flat()
+  const currentItem = todosOsItens.find(
+    (item) => pathname === item.href || pathname.startsWith(item.href + "/")
+  )
+  
+  let tituloPagina = currentItem?.label
+  if (!tituloPagina && pathname !== "/") {
+    const segment = pathname.split("/")[1]
+    tituloPagina = segment ? segment.charAt(0).toUpperCase() + segment.slice(1).replace("-", " ") : "Painel"
+  }
+  if (pathname === "/") tituloPagina = "Painel"
 
   async function handleLogout() {
     if (saindo) return
@@ -34,78 +46,60 @@ export function Header({ nome, perfil }: { nome: string; perfil: Perfil }) {
   }
 
   return (
-    <header className="h-16 border-b bg-card flex items-center justify-between gap-2 px-3 sm:px-6 shrink-0">
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+    <header className="h-16 border-b border-primary/20 bg-primary/5 flex items-center justify-between gap-4 px-3 sm:px-6 shrink-0">
+      <div className="flex items-center gap-3 min-w-0">
         <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
           <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden shrink-0 h-10 w-10"
-              aria-label="Abrir menu"
-            >
+            <Button variant="ghost" size="icon" className="md:hidden shrink-0 h-10 w-10 hover:bg-primary/10 hover:text-primary">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[280px] flex flex-col">
-            <SheetHeader className="h-16 px-6 border-b flex flex-row items-center justify-start space-y-0 shrink-0">
-              <SheetTitle className="font-bold text-lg">Terreiro</SheetTitle>
+          <SheetContent side="left" className="p-0 w-[280px] flex flex-col border-r border-primary/20 bg-primary/5">
+            <SheetHeader className="h-16 px-6 border-b border-primary/20 flex flex-row items-center justify-start space-y-0 shrink-0">
+              <SheetTitle className="font-bold text-lg text-primary">Terreiro</SheetTitle>
             </SheetHeader>
             <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
               {items.map((item) => {
                 const Icon = item.icon
                 const active = pathname === item.href
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMenuAberto(false)}
-                    className={cn(
-                      "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors",
-                      active
-                        ? "bg-primary text-primary-foreground"
-                        : "hover:bg-accent hover:text-accent-foreground"
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
+                  <Link key={item.href} href={item.href} onClick={() => setMenuAberto(false)}
+                    className={cn("flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-all duration-200",
+                      active ? "bg-primary text-primary-foreground font-medium shadow-sm" : "hover:bg-primary/10 hover:text-primary text-muted-foreground")}>
+                    <Icon className={cn("h-4 w-4", active ? "text-primary-foreground" : "text-primary/60")} />
                     {item.label}
                   </Link>
                 )
               })}
             </nav>
-            <div className="border-t p-4 shrink-0">
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={saindo}
-                className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
-              >
-                <LogOut className="h-4 w-4" />
-                {saindo ? "Saindo..." : "Sair"}
+            <div className="border-t border-primary/20 p-4 shrink-0">
+              <button onClick={handleLogout} disabled={saindo} className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50">
+                <LogOut className="h-4 w-4" /> {saindo ? "Saindo..." : "Sair"}
               </button>
             </div>
           </SheetContent>
         </Sheet>
 
-        <div className="flex items-center gap-2 text-sm min-w-0">
-          <User className="h-4 w-4 text-muted-foreground hidden sm:inline shrink-0" />
-          <span className="font-medium truncate">{nome}</span>
-          <span className="text-muted-foreground text-xs capitalize hidden sm:inline shrink-0">
-            ({perfil})
-          </span>
-        </div>
+        <h1 className="text-xl font-bold text-primary truncate">
+          {tituloPagina}
+        </h1>
       </div>
 
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={handleLogout}
-        disabled={saindo}
-        className="shrink-0 h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-        title="Sair"
-      >
-        <LogOut className="h-4 w-4" />
-      </Button>
+      <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="hidden sm:flex flex-col items-end">
+            <span className="font-semibold text-sm text-primary leading-tight">{nome || "Usuário"}</span>
+            <span className="text-muted-foreground text-[10px] uppercase tracking-wider">{perfil || "Membro"}</span>
+          </div>
+          <div className="flex items-center justify-center h-9 w-9 rounded-full bg-primary/10 text-primary border border-primary/20">
+            <User className="h-4 w-4" />
+          </div>
+        </div>
+        <div className="h-6 w-px bg-primary/20 mx-1 hidden sm:block"></div>
+        <Button variant="ghost" size="icon" onClick={handleLogout} disabled={saindo} className="shrink-0 h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Sair">
+          <LogOut className="h-4 w-4" />
+        </Button>
+      </div>
     </header>
   )
 }

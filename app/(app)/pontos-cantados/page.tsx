@@ -27,14 +27,8 @@ export default async function PontosCantadosPage() {
   ).sort()
 
   return (
+    // 🆕 Removemos a div do título e do texto. O conteúdo já começa aqui.
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Pontos Cantados</h1>
-        <p className="text-muted-foreground">
-          Biblioteca de pontos e letras do terreiro
-        </p>
-      </div>
-
       <ListaPontos
         pontosIniciais={pontos ?? []}
         entidades={entidades ?? []}

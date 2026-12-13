@@ -27,14 +27,8 @@ export default async function MembrosPage() {
     .order("nome", { ascending: true })
 
   return (
+    // 🆕 Removemos o título e o subtítulo daqui. O conteúdo já começa direto na lista.
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Membros</h1>
-        <p className="text-muted-foreground">
-          Gerencie médiuns, cambones e apoiadores do terreiro
-        </p>
-      </div>
-
       <ListaMembros membrosIniciais={membros ?? []} />
     </div>
   )

@@ -137,19 +137,19 @@ export function ListaMembros({
 
   function FuncoesBadges({ m }: { m: Membro }) {
     return (
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {m.is_admin && (
-          <Badge variant="default" className="text-xs">
+          <Badge className="bg-primary text-primary-foreground text-xs border-none">
             Admin
           </Badge>
         )}
         {m.pode_incorporar && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 text-xs border-none">
             Médium
           </Badge>
         )}
         {m.pode_cambonear && (
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-primary border-primary/30 text-xs">
             Cambone
           </Badge>
         )}
@@ -177,14 +177,14 @@ export function ListaMembros({
             onChange={(e) =>
               setFiltroStatus(e.target.value as typeof filtroStatus)
             }
-            className="flex-1 border rounded-md px-3 h-11 text-base bg-background"
+            className="flex-1 border rounded-md px-3 h-11 text-base bg-background focus:ring-primary focus:border-primary"
           >
             <option value="ativos">Ativos</option>
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
           </select>
 
-          <Button onClick={handleNovo} className="h-11 shrink-0">
+          <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Novo membro</span>
             <span className="sm:hidden">Novo</span>
@@ -197,15 +197,15 @@ export function ListaMembros({
       </div>
 
       {filtrados.length === 0 ? (
-        <div className="border rounded-lg p-12 text-center space-y-3">
-          <Users className="h-12 w-12 mx-auto text-muted-foreground" />
+        <div className="border rounded-lg p-12 text-center space-y-3 bg-primary/5 border-primary/20">
+          <Users className="h-12 w-12 mx-auto text-primary/40" />
           <p className="text-muted-foreground">
             {membros.length === 0
               ? "Nenhum membro cadastrado ainda."
               : "Nenhum membro encontrado com esses filtros."}
           </p>
           {membros.length === 0 && (
-            <Button onClick={handleNovo} variant="outline" className="h-11">
+            <Button onClick={handleNovo} variant="outline" className="h-11 text-primary border-primary/30 hover:bg-primary/10">
               <Plus className="h-4 w-4 mr-2" />
               Cadastrar primeiro membro
             </Button>
@@ -216,7 +216,7 @@ export function ListaMembros({
           {/* 📱 MOBILE — Cards */}
           <div className="md:hidden space-y-3">
             {filtrados.map((m) => (
-              <div key={m.id} className="border rounded-lg bg-card p-4 space-y-3">
+              <div key={m.id} className="border rounded-lg bg-card p-4 space-y-3 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <h3
                     className={`font-semibold text-base ${
@@ -226,11 +226,11 @@ export function ListaMembros({
                     {m.nome}
                   </h3>
                   {m.ativo ? (
-                    <Badge variant="secondary" className="text-xs shrink-0">
+                    <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 text-xs shrink-0 border-none">
                       Ativo
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-xs shrink-0">
+                    <Badge variant="outline" className="text-muted-foreground text-xs shrink-0">
                       Inativo
                     </Badge>
                   )}
@@ -265,11 +265,11 @@ export function ListaMembros({
                   )}
                 </div>
 
-                <div className="flex gap-2 pt-2 border-t">
+                <div className="flex gap-2 pt-2 border-t mt-2">
                   <Button
                     variant="outline"
                     onClick={() => handleEditar(m)}
-                    className="flex-1 h-10"
+                    className="flex-1 h-10 border-primary/30 hover:bg-primary/10 hover:text-primary"
                   >
                     <Pencil className="h-4 w-4 mr-2" />
                     Editar
@@ -277,7 +277,7 @@ export function ListaMembros({
                   <Button
                     variant="outline"
                     onClick={() => handleToggleAtivo(m)}
-                    className="h-10"
+                    className="h-10 border-primary/30 hover:bg-primary/10 hover:text-primary"
                     title={m.ativo ? "Desativar" : "Reativar"}
                   >
                     <Power className="h-4 w-4" />
@@ -285,7 +285,7 @@ export function ListaMembros({
                   <Button
                     variant="outline"
                     onClick={() => handleDeletar(m)}
-                    className="h-10 text-red-600 hover:text-red-700"
+                    className="h-10 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                     title="Deletar"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -296,22 +296,22 @@ export function ListaMembros({
           </div>
 
           {/* 💻 DESKTOP — Tabela */}
-          <div className="hidden md:block border rounded-lg overflow-x-auto">
+          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm">
             <table className="w-full">
               <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left p-3 font-medium">Nome</th>
-                  <th className="text-left p-3 font-medium">E-mail</th>
-                  <th className="text-left p-3 font-medium">Telefone</th>
-                  <th className="text-left p-3 font-medium">Sexo</th>
-                  <th className="text-left p-3 font-medium">Funções</th>
-                  <th className="text-left p-3 font-medium">Status</th>
-                  <th className="text-right p-3 font-medium w-20">Ações</th>
+                <tr className="border-b bg-primary/5">
+                  <th className="text-left p-3 font-medium text-primary">Nome</th>
+                  <th className="text-left p-3 font-medium text-primary">E-mail</th>
+                  <th className="text-left p-3 font-medium text-primary">Telefone</th>
+                  <th className="text-left p-3 font-medium text-primary">Sexo</th>
+                  <th className="text-left p-3 font-medium text-primary">Funções</th>
+                  <th className="text-left p-3 font-medium text-primary">Status</th>
+                  <th className="text-right p-3 font-medium w-20 text-primary">Ações</th>
                 </tr>
               </thead>
               <tbody>
                 {filtrados.map((m) => (
-                  <tr key={m.id} className="border-b last:border-0">
+                  <tr key={m.id} className="border-b last:border-0 hover:bg-primary/5 transition-colors">
                     <td className="p-3 font-medium">
                       <span className={!m.ativo ? "text-muted-foreground" : ""}>
                         {m.nome}
@@ -329,15 +329,15 @@ export function ListaMembros({
                     </td>
                     <td className="p-3">
                       {m.ativo ? (
-                        <Badge variant="secondary">Ativo</Badge>
+                        <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20 border-none">Ativo</Badge>
                       ) : (
-                        <Badge variant="outline">Inativo</Badge>
+                        <Badge variant="outline" className="text-muted-foreground">Inativo</Badge>
                       )}
                     </td>
                     <td className="p-3 text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
+                          <Button variant="ghost" size="icon" className="hover:bg-primary/10 hover:text-primary">
                             <MoreVertical className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -355,7 +355,7 @@ export function ListaMembros({
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             onClick={() => handleDeletar(m)}
-                            className="text-red-600"
+                            className="text-red-600 focus:bg-red-50 focus:text-red-700"
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
                             Deletar permanentemente
