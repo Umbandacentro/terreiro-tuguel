@@ -15,6 +15,7 @@ export async function criarTerreiro(dados: {
   importarEntidades: boolean
   importarPontos: boolean
   importarTiposGira: boolean
+  importarErvas: boolean // 🆕 Adicionado
   importarLoja: boolean
 }): Promise<{ ok: boolean; erro?: string }> {
   
@@ -76,6 +77,7 @@ export async function criarTerreiro(dados: {
       dados.importarEntidades || 
       dados.importarPontos || 
       dados.importarTiposGira || 
+      dados.importarErvas || // 🆕
       dados.importarLoja
     ) {
       const { error: rpcError } = await supabaseAdmin.rpc('clonar_dados_padrao_terreiro', {
@@ -84,6 +86,7 @@ export async function criarTerreiro(dados: {
         p_importar_entidades: dados.importarEntidades,
         p_importar_pontos: dados.importarPontos,
         p_importar_tipos_gira: dados.importarTiposGira,
+        p_importar_ervas: dados.importarErvas, // 🆕
         p_importar_loja: dados.importarLoja
       })
       

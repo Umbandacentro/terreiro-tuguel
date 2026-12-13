@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { toast } from "sonner"
 import { Loader2, Check, LayoutTemplate, PaintBucket } from "lucide-react"
+// Cores centralizadas no arquivo palheta.ts
 import { PALETA_CORES, OPCOES_MENU, OPCOES_FUNDO } from "@/lib/palheta"
 
 export default function CriarTerreiroPage() {
@@ -27,6 +28,7 @@ export default function CriarTerreiroPage() {
     importarEntidades: true,
     importarPontos: false,
     importarTiposGira: true,
+    importarErvas: true, // 🆕 Inicia marcado por padrão
     importarLoja: true
   })
 
@@ -129,9 +131,14 @@ export default function CriarTerreiroPage() {
                   <input type="checkbox" checked={formData.importarTiposGira} onChange={(e) => setFormData({ ...formData, importarTiposGira: e.target.checked })} className="h-4 w-4 rounded border-gray-300 accent-primary" /> 
                   <span>Tipos de Gira</span>
                 </label>
-                <label className="flex items-center space-x-2 text-sm col-span-2 sm:col-span-1">
+                {/* 🆕 CHECKBOX DE ERVAS */}
+                <label className="flex items-center space-x-2 text-sm">
+                  <input type="checkbox" checked={formData.importarErvas} onChange={(e) => setFormData({ ...formData, importarErvas: e.target.checked })} className="h-4 w-4 rounded border-gray-300 accent-primary" /> 
+                  <span>Ervas</span>
+                </label>
+                <label className="flex items-center space-x-2 text-sm">
                   <input type="checkbox" checked={formData.importarLoja} onChange={(e) => setFormData({ ...formData, importarLoja: e.target.checked })} className="h-4 w-4 rounded border-gray-300 accent-primary" /> 
-                  <span>Produtos da Loja</span>
+                  <span>Loja (Cat + Prod)</span>
                 </label>
               </div>
             </div>

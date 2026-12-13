@@ -23,6 +23,7 @@ import {
   ReceiptText,
   Store,
   Tags,
+  Droplets, // 🆕 Ícone para Banhos
   type LucideIcon,
 } from "lucide-react"
 
@@ -47,6 +48,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/tipos-gira", label: "Tipos de Gira", icon: Tag },
     { href: "/pontos-cantados", label: "Pontos Cantados", icon: Music },
     { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf },
+    { href: "/banhos", label: "Banhos", icon: Droplets }, // 🆕 Adicionado aqui
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/avisos", label: "Avisos", icon: Megaphone },
 
@@ -65,6 +67,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     { href: "/dashboard", label: "Menu", icon: Home },
     { href: "/atendimentos", label: "Atendimentos", icon: ScrollText },
     { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf },
+    { href: "/banhos", label: "Banhos", icon: Droplets }, // 🆕 Adicionado aqui
     { href: "/ajuda/cambone", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
   ],
@@ -75,7 +78,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     // ---- LOJA DO CONSULENTE ----
     { href: "/loja", label: "Loja de Artigos", icon: ShoppingBag },
     { href: "/loja/carrinho", label: "Meu Carrinho", icon: ShoppingCart },
-    { href: "/minhas-compras", label: "Minhas Compras", icon: Package }, // <-- NOVO ITEM ADICIONADO AQUI
+    { href: "/minhas-compras", label: "Minhas Compras", icon: Package }, 
     
     { href: "/menu", label: "Menu", icon: Home },
     {
@@ -97,6 +100,7 @@ export const MENUS_POR_PERFIL: Record<Perfil, MenuItem[]> = {
     },
     { href: "/pontos", label: "Pontos Cantados", icon: Music },
     { href: "/ervas", label: "Ervas e suas Funções", icon: Leaf },
+    { href: "/banhos", label: "Banhos", icon: Droplets }, // 🆕 Adicionado aqui
     { href: "/meu-perfil", label: "Meu Perfil", icon: User },
     { href: "/ajuda/consulente", label: "Ajuda", icon: HelpCircle },
     { href: "/sobre", label: "Sobre a Casa", icon: Flame },
