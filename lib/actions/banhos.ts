@@ -85,3 +85,36 @@ export async function deletarBanho(id: string): Promise<{ ok: boolean; erro?: st
   revalidatePath("/banhos")
   return { ok: true }
 }
+// ... (mantenha o que já existe em cima)
+
+// 🆕 CRIAR TIPO DE BANHO RÁPIDO
+export async function criarTipoBanho(nome: string): Promise<{ ok: boolean; data?: any; erro?: string }> {
+  const supabase = await createClient()
+  const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
+  if (!terreiroId) return { ok: false, erro: "Terreiro não encontrado" }
+
+  const { data, error } = await supabase
+    .from("tipos_banho")
+    .insert({ terreiro_id: terreiroId, nome: nome.trim() })
+    .select()
+    .single()
+
+  if (error) return { ok: false, erro: error.message }
+  return { ok: true, data }
+}
+
+// 🆕 CRIAR ELEMENTO RÁPIDO
+export async function criarElemento(nome: string): Promise<{ ok: boolean; data?: any; erro?: string }> {
+  const supabase = await createClient()
+  const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
+  if (!terreiroId) return { ok: false, erro: "Terreiro não encontrado" }
+
+  const { data, error } = await supabase
+    .from("elementos")
+    .insert({ terreiro_id: terreiroId, nome: nome.trim() })
+    .select()
+    .single()
+
+  if (error) return { ok: false, erro: error.message }
+  return { ok: true, data }
+}

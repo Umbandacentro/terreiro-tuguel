@@ -8,7 +8,7 @@ import { Plus, Search, Droplets, Pencil, Trash2, Power, Beaker, ShieldAlert } fr
 import { FormBanho } from "./form-banho"
 import { toggleAtivoBanho, deletarBanho } from "@/lib/actions/banhos"
 
-export function ListaBanhos({ banhosIniciais, tipos, elementos }: { banhosIniciais: any[], tipos: any[], elementos: any[] }) {
+export function ListaBanhos({ banhosIniciais, tipos, elementos, isAdmin }: { banhosIniciais: any[], tipos: any[], elementos: any[], isAdmin: boolean }) {
   const [banhos, setBanhos] = useState(banhosIniciais)
   const [busca, setBusca] = useState("")
   const [filtro, setFiltro] = useState<"todos" | "ativos" | "inativos">("ativos")
@@ -59,9 +59,13 @@ export function ListaBanhos({ banhosIniciais, tipos, elementos }: { banhosInicia
             <option value="inativos">Inativos</option>
             <option value="todos">Todos</option>
           </select>
-          <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
-            <Plus className="h-4 w-4 mr-2" /> Novo Banho
-          </Button>
+          
+          {/* 🆕 Botão Novo só aparece para Admin */}
+          {isAdmin && (
+            <Button onClick={handleNovo} className="h-11 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm">
+              <Plus className="h-4 w-4 mr-2" /> Novo Banho
+            </Button>
+          )}
         </div>
       </div>
 
@@ -111,29 +115,39 @@ export function ListaBanhos({ banhosIniciais, tipos, elementos }: { banhosInicia
               )}
 
               <div className="flex gap-2 pt-3 border-t mt-auto">
-                <Button variant="outline" size="sm" onClick={() => { setBanhoEditando(b); setModalAberto(true) }} className="flex-1 border-primary/30 hover:bg-primary/10 hover:text-primary">
-                  <Pencil className="h-4 w-4 mr-2" /> Editar
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleToggle(b)} className="border-primary/30 hover:bg-primary/10 hover:text-primary">
-                  <Power className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleDelete(b)} className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {isAdmin ? (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => { setBanhoEditando(b); setModalAberto(true) }} className="flex-1 border-primary/30 hover:bg-primary/10 hover:text-primary">
+                      <Pencil className="h-4 w-4 mr-2" /> Editar
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleToggle(b)} className="border-primary/30 hover:bg-primary/10 hover:text-primary">
+                      <Power className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(b)} className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground text-center w-full py-2 bg-muted/30 rounded-md">
+                    Visualização do Consulente
+                  </span>
+                )}
               </div>
             </div>
           ))}
         </div>
       )}
 
-      <FormBanho
-        aberto={modalAberto}
-        onFechar={() => setModalAberto(false)}
-        onSalvo={() => { setModalAberto(false); window.location.reload() }}
-        banhoParaEditar={banhoEditando}
-        tipos={tipos}
-        elementos={elementos}
-      />
+      {isAdmin && (
+        <FormBanho
+          aberto={modalAberto}
+          onFechar={() => setModalAberto(false)}
+          onSalvo={() => { setModalAberto(false); window.location.reload() }}
+          banhoParaEditar={banhoEditando}
+          tipos={tipos}
+          elementos={elementos}
+        />
+      )}
     </div>
   )
 }

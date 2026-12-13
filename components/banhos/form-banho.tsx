@@ -1,13 +1,13 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { salvarBanho } from "@/lib/actions/banhos"
+import { salvarBanho, criarTipoBanho, criarElemento } from "@/lib/actions/banhos"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Loader2, Plus, X } from "lucide-react"
+import { Loader2, X } from "lucide-react"
 import { toast } from "sonner"
 
 export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, elementos }: {
@@ -25,7 +25,16 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
     descarte_sobras: "", contraindicacoes: "", ativo: true,
   })
   
+  // 🆕 Estados para os novos itens adicionados na hora
+  const [listaTipos, setListaTipos] = useState(tipos)
+  const [listaElementos, setListaElementos] = useState(elementos)
+  
   const [elementosSelecionados, setElementosSelecionados] = useState<{id: string, quantidade: string}[]>([])
+
+  useEffect(() => {
+    setListaTipos(tipos)
+    setListaElementos(elementos)
+  }, [tipos, elementos])
 
   useEffect(() => {
     if (aberto && banhoParaEditar) {
@@ -56,6 +65,36 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
     else { toast.error(res.erro) }
   }
 
+  // 🆕 Função para Adicionar Novo Tipo na hora
+  async function handleAdicionarNovoTipo() {
+    const nome = window.prompt("Digite o nome do novo Tipo de Banho (ex: Descarrego, Cura, Atração):")
+    if (!nome || !nome.trim()) return
+    
+    const res = await criarTipoBanho(nome)
+    if (res.ok && res.data) {
+      setListaTipos([...listaTipos, res.data])
+      setFormData({ ...formData, tipo_id: res.data.id })
+      toast.success("Tipo criado!")
+    } else {
+      toast.error(res.erro)
+    }
+  }
+
+  // 🆕 Função para Adicionar Novo Elemento na hora
+  async function handleAdicionarNovoElemento() {
+    const nome = window.prompt("Digite o nome do novo Elemento (ex: Espada de São Jorge, Mel):")
+    if (!nome || !nome.trim()) return
+    
+    const res = await criarElemento(nome)
+    if (res.ok && res.data) {
+      setListaElementos([...listaElementos, res.data])
+      adicionarElemento(res.data.id) // Já adiciona na lista de selecionados
+      toast.success("Elemento criado!")
+    } else {
+      toast.error(res.erro)
+    }
+  }
+
   function adicionarElemento(id: string) {
     if (elementosSelecionados.find(e => e.id === id)) return
     setElementosSelecionados([...elementosSelecionados, { id, quantidade: "" }])
@@ -74,7 +113,7 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{banhoParaEditar ? "Editar Banho" : "Novo Banho"}</DialogTitle>
-          <DialogDescription>Preencha todos os detalhes da receita do banho.</DialogDescription>
+          <DialogDescription>Preencha os detalhes da receita.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6 py-2">
           
@@ -84,10 +123,15 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
               <Input required placeholder="Ex: Banho de Descarga Pesada" value={formData.nome} onChange={(e) => setFormData({ ...formData, nome: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Tipo de Banho</Label>
+              <div className="flex items-center justify-between">
+                <Label>Tipo de Banho</Label>
+                <button type="button" onClick={handleAdicionarNovoTipo} className="text-xs text-primary font-semibold hover:underline">
+                  + Novo Tipo
+                </button>
+              </div>
               <select required value={formData.tipo_id} onChange={(e) => setFormData({ ...formData, tipo_id: e.target.value })} className="w-full h-10 border rounded-md px-3 text-sm bg-background">
                 <option value="" disabled>Selecione o tipo...</option>
-                {tipos.map(t => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                {listaTipos.map((t: any) => <option key={t.id} value={t.id}>{t.nome}</option>)}
               </select>
             </div>
             <div className="space-y-2 md:col-span-2">
@@ -98,22 +142,28 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
 
           {/* INGREDIENTES (N:N) */}
           <div className="space-y-3 border-b pb-4">
-            <Label className="text-primary font-semibold text-base">Ingredientes (Elementos)</Label>
+            <div className="flex items-center justify-between">
+              <Label className="text-primary font-semibold text-base">Ingredientes (Elementos)</Label>
+              <button type="button" onClick={handleAdicionarNovoElemento} className="text-xs text-primary font-semibold hover:underline">
+                + Novo Elemento
+              </button>
+            </div>
             <div className="flex gap-2">
               <select onChange={(e) => { adicionarElemento(e.target.value); e.target.value = ""; }} className="flex-1 h-10 border rounded-md px-3 text-sm bg-background">
-                <option value="">+ Adicionar ingrediente...</option>
-                {elementos.map(el => <option key={el.id} value={el.id}>{el.nome} ({el.categoria || 'Sem cat.'})</option>)}
+                <option value="">+ Adicionar ingrediente da lista...</option>
+                {listaElementos.map((el: any) => <option key={el.id} value={el.id}>{el.nome} ({el.categoria || 'Sem cat.'})</option>)}
               </select>
             </div>
+            
             {elementosSelecionados.length > 0 && (
               <div className="space-y-2 mt-3">
                 {elementosSelecionados.map(elId => {
-                  const elem = elementos.find(e => e.id === elId.id)
+                  const elem = listaElementos.find((e: any) => e.id === elId.id)
                   return (
                     <div key={elId.id} className="flex items-center gap-2 bg-muted/50 p-2 rounded-md">
                       <span className="flex-1 text-sm font-medium">{elem?.nome}</span>
                       <Input placeholder="Qtd (ex: 3 folhas)" value={elId.quantidade} onChange={(e) => atualizarQuantidade(elId.id, e.target.value)} className="w-40 h-8 text-xs bg-white" />
-                      <Button type="button" variant="ghost" size="icon" onClick={() => removerElemento(elId.id)} className="h-8 w-8 text-red-500"><X className="h-4 w-4" /></Button>
+                      <Button type="button" variant="ghost" size="icon" onClick={() => removerElemento(elId.id)} className="h-8 w-8 text-red-500 hover:bg-red-50"><X className="h-4 w-4" /></Button>
                     </div>
                   )
                 })}
@@ -136,33 +186,21 @@ export function FormBanho({ aberto, onFechar, onSalvo, banhoParaEditar, tipos, e
             </div>
             <div className="space-y-2">
               <Label>Modo de Preparo</Label>
-              <textarea required className="w-full min-h-[80px] p-3 rounded-md border text-sm" placeholder="Ferva 1 litro de água, adicione as ervas..." value={formData.modo_preparo} onChange={(e) => setFormData({ ...formData, modo_preparo: e.target.value })} />
+              <textarea required className="w-full min-h-[80px] p-3 rounded-md border text-sm" placeholder="Ferva 1 litro de água..." value={formData.modo_preparo} onChange={(e) => setFormData({ ...formData, modo_preparo: e.target.value })} />
             </div>
           </div>
 
           {/* APLICAÇÃO */}
           <div className="space-y-3 border-b pb-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Antes de Aplicar</Label>
-                <textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" placeholder="Tomar banho de higiene antes..." value={formData.antes_aplicar} onChange={(e) => setFormData({ ...formData, antes_aplicar: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Como Aplicar</Label>
-                <textarea required className="w-full min-h-[60px] p-3 rounded-md border text-sm" placeholder="Do pescoço para baixo..." value={formData.como_aplicar} onChange={(e) => setFormData({ ...formData, como_aplicar: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Depois do Banho</Label>
-                <textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" placeholder="Vestir roupa branca..." value={formData.depois_banho} onChange={(e) => setFormData({ ...formData, depois_banho: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label>Descarte das Sobras</Label>
-                <textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" placeholder="Jogar em água corrente..." value={formData.descarte_sobras} onChange={(e) => setFormData({ ...formData, descarte_sobras: e.target.value })} />
-              </div>
+              <div className="space-y-2"><Label>Antes de Aplicar</Label><textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" value={formData.antes_aplicar} onChange={(e) => setFormData({ ...formData, antes_aplicar: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Como Aplicar</Label><textarea required className="w-full min-h-[60px] p-3 rounded-md border text-sm" value={formData.como_aplicar} onChange={(e) => setFormData({ ...formData, como_aplicar: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Depois do Banho</Label><textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" value={formData.depois_banho} onChange={(e) => setFormData({ ...formData, depois_banho: e.target.value })} /></div>
+              <div className="space-y-2"><Label>Descarte das Sobras</Label><textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm" value={formData.descarte_sobras} onChange={(e) => setFormData({ ...formData, descarte_sobras: e.target.value })} /></div>
             </div>
             <div className="space-y-2">
               <Label className="text-red-600">Contraindicações / Cuidados</Label>
-              <textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm border-red-200 bg-red-50/50" placeholder="Não usar em gestantes..." value={formData.contraindicacoes} onChange={(e) => setFormData({ ...formData, contraindicacoes: e.target.value })} />
+              <textarea className="w-full min-h-[60px] p-3 rounded-md border text-sm border-red-200 bg-red-50/50" value={formData.contraindicacoes} onChange={(e) => setFormData({ ...formData, contraindicacoes: e.target.value })} />
             </div>
           </div>
 
