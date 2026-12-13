@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from "@/lib/supabase/server"
 
 async function requireAdmin() {
   const userClient = await createClient()
@@ -19,7 +19,7 @@ async function requireAdmin() {
 
   if (!membro) throw new Error('Acesso negado')
 
-  return { userClient, adminClient: createAdminClient(), membro }
+  return { userClient, adminClient: await createClient(), membro }
 }
 
 export async function buscarConfiguracoesLoja() {

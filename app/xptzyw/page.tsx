@@ -28,20 +28,21 @@ export default function CriarTerreiroPage() {
     setCarregando(false)
 
     if (res.ok) {
-      toast.success("Terreiro criado com sucesso! Faça login para começar.")
-      router.push("/login")
+      toast.success("Terreiro criado com sucesso! Envie o login para o cliente.")
+      // Limpa o form após o sucesso
+      setFormData({ nomeTerreiro: "", nomeAdmin: "", email: "", senha: "" })
     } else {
       toast.error(res.erro)
     }
   }
 
   return (
-    <div className="flex h-screen items-center justify-center p-4 bg-muted/30">
+    <div className="flex min-h-screen items-center justify-center p-4 bg-muted/30">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl">Criar meu Terreiro</CardTitle>
+          <CardTitle className="text-2xl">Painel do Super Admin</CardTitle>
           <CardDescription>
-            Comece a usar o sistema agora. É rápido e fácil.
+            Crie um novo terreiro e o acesso do administrador dele.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -57,7 +58,7 @@ export default function CriarTerreiroPage() {
             </div>
             
             <div className="space-y-2">
-              <Label>Seu Nome (Administrador)</Label>
+              <Label>Nome do Admin (Cliente)</Label>
               <Input 
                 required 
                 placeholder="Ex: Mestre Carlos"
@@ -67,18 +68,18 @@ export default function CriarTerreiroPage() {
             </div>
 
             <div className="space-y-2">
-              <Label>E-mail</Label>
+              <Label>E-mail de Acesso do Cliente</Label>
               <Input 
                 required 
                 type="email" 
-                placeholder="seu@email.com"
+                placeholder="cliente@email.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Senha</Label>
+              <Label>Senha Inicial</Label>
               <Input 
                 required 
                 type="password" 

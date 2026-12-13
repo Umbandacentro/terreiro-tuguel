@@ -1,7 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { createAdminClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 
 // ============================================================
@@ -55,7 +55,7 @@ export type FilaCompleta = {
 export async function buscarFilaDaGira(gira_id: string): Promise<{ ok: boolean; erro?: string; dados?: FilaCompleta }> {
   try {
     if (!gira_id) return { ok: false, erro: "ID da gira está vazio" }
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
 
     const { data: gira, error: erroGira } = await supabaseAdmin
       .from("giras")
@@ -149,7 +149,7 @@ export async function buscarFilaDaGira(gira_id: string): Promise<{ ok: boolean; 
 // ============================================================
 export async function chamarParaSaguao(gira_id: string, quantidade: number): Promise<{ ok: boolean; erro?: string }> {
   try {
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
     const { data: gira } = await supabaseAdmin.from("giras").select("id, modo_fila").eq("id", gira_id).single()
     if (!gira) return { ok: false, erro: "Gira não encontrada" }
 
@@ -193,7 +193,7 @@ export async function chamarParaSaguao(gira_id: string, quantidade: number): Pro
 // ============================================================
 export async function encaminharParaMedium(reserva_id: string, gira_id: string, membro_id: string): Promise<{ ok: boolean; erro?: string }> {
   try {
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
     
     const { error } = await supabaseAdmin.from("reservas").update({
       membro_atendente_id: membro_id,
@@ -220,7 +220,7 @@ export async function finalizarAtendimento(
   observacoes: string | null
 ): Promise<{ ok: boolean; erro?: string }> {
   try {
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
 
     const { data: reserva } = await supabaseAdmin
       .from("reservas")
@@ -260,7 +260,7 @@ export async function finalizarAtendimento(
 // ============================================================
 export async function pularChamada(reserva_id: string, gira_id: string): Promise<{ ok: boolean; erro?: string }> {
   try {
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
 
     const { error } = await supabaseAdmin.from("reservas").update({
       pulou: true, 

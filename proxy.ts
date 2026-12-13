@@ -4,7 +4,7 @@ import { updateSession } from "@/lib/supabase/middleware"
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // 🆕 LIBERA A TV, PAINEL, FILA E CAMBONE (Telas sem login)
+  // LIBERA A TV, PAINEL, FILA E CAMBONE (Telas sem login)
   if (
     pathname.startsWith("/painel") || 
     pathname.startsWith("/painel-tv") || 
@@ -29,23 +29,20 @@ export default async function proxy(request: NextRequest) {
     "/ajuda/lgpd",
     "/sobre",
     "/cadastro",
-    // 🆕 Removemos o "/gira" daqui! Agora ele exige login.
+    // O /xptzyw NÃO entra aqui. Ele exigirá login.
   ]
   
   const isPublic = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   )
 
-  // Se não está logado e tenta acessar uma rota privada (como a gira)
   if (!user && !isPublic) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
-    // Guarda a URL que ele tentou acessar para voltar depois do login
     url.searchParams.set("next", pathname)
     return NextResponse.redirect(url)
   }
 
-  // Se está logado e tenta ir para a tela de login, manda para a home
   if (user && pathname === "/login") {
     const url = request.nextUrl.clone()
     url.pathname = "/"

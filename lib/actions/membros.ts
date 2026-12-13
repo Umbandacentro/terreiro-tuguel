@@ -1,7 +1,6 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { createAdminClient } from "@/lib/supabase/admin"
 
 export async function redefinirSenhaMembro(
   membro_id: string,
@@ -37,7 +36,7 @@ export async function redefinirSenhaMembro(
       return { ok: false, erro: "Este membro não tem conta de login." }
     }
 
-    const supabaseAdmin = createAdminClient()
+    const supabaseAdmin = await createClient()
     const { error } = await supabaseAdmin.auth.admin.updateUserById(alvo.user_id, {
       password: nova_senha,
     })

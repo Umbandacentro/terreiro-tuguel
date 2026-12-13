@@ -28,7 +28,6 @@ export function Sidebar({
             className="h-9 w-9 object-contain shrink-0"
           />
         ) : null}
-        {/* 🆕 Nome do terreiro quebrando em 2 linhas se precisar */}
         <span className="font-bold text-sm leading-tight line-clamp-2">
           {nomeTerreiro || "Terreiro"}
         </span>
@@ -49,7 +48,8 @@ export function Sidebar({
               )}
             >
               <Icon className="h-4 w-4" />
-              {item.label}
+              {/* Evita erro de hidratação se a label mudar no client */}
+              <span suppressHydrationWarning>{item.label}</span>
             </Link>
           )
         })}

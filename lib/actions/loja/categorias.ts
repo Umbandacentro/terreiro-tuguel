@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from "@/lib/supabase/server"
 
 // ---------- helpers ----------
 
@@ -22,7 +22,7 @@ async function requireAdmin() {
 
   if (!membro) throw new Error('Acesso negado')
 
-  return { userClient, adminClient: createAdminClient(), membro }
+  return { userClient, adminClient: await createClient(), membro }
 }
 
 const categoriaSchema = z.object({

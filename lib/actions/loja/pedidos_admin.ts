@@ -1,7 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from 'next/cache'
 
 async function requireAdmin() {
@@ -19,7 +19,7 @@ async function requireAdmin() {
 
   if (!membro) throw new Error('Acesso negado')
 
-  return { userClient, adminClient: createAdminClient(), membro }
+  return { userClient, adminClient: await createClient(), membro }
 }
 
 export async function listarPedidosAdmin() {

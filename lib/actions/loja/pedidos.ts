@@ -1,12 +1,12 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from 'next/cache'
 
 export async function enviarComprovante(formData: FormData) {
   const supabase = await createClient()
-  const adminClient = createAdminClient()
+  const adminClient = await createClient()
   
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Usuário não autenticado.' }

@@ -1,6 +1,7 @@
 "use server"
 
 import { createAdminClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
 
 export async function criarTerreiro(dados: {
   nomeTerreiro: string
@@ -8,6 +9,18 @@ export async function criarTerreiro(dados: {
   email: string
   senha: string
 }): Promise<{ ok: boolean; erro?: string }> {
+  
+  // 🆕 VERIFICAÇÃO DE SUPER ADMIN via Variável de Ambiente
+  const supabaseUser = await createClient()
+  const { data: { user } } = await supabaseUser.auth.getUser()
+
+  const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL
+
+  if (!user || user.email !== SUPER_ADMIN_EMAIL) {
+    return { ok: false, erro: "Acesso negado. Apenas o administrador da plataforma pode criar terreiros." }
+  }
+  // --------------------------------------------------
+
   const supabaseAdmin = createAdminClient()
 
   try {
@@ -34,7 +47,7 @@ export async function criarTerreiro(dados: {
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: dados.email,
       password: dados.senha,
-      email_confirm: true, // Confirma o e-mail automaticamente
+      email_confirm: true,
       user_metadata: { nome: dados.nomeAdmin }
     })
 
@@ -55,7 +68,6 @@ export async function criarTerreiro(dados: {
       .single()
 
     if (terreiroError || !novoTerreiro) {
-      // Se der erro aqui, apaga o usuário criado para não ficar órfão
       await supabaseAdmin.auth.admin.deleteUser(userId)
       return { ok: false, erro: "Erro ao criar terreiro: " + terreiroError?.message }
     }
@@ -69,17 +81,16 @@ export async function criarTerreiro(dados: {
         user_id: userId,
         terreiro_id: terreiroId,
         nome: dados.nomeAdmin,
-        is_admin: true // <-- CORRIGIDO AQUI (Sua tabela usa is_admin, não cargo)
+        is_admin: true
       })
 
     if (membroError) {
-      // Se der erro no membro, apaga o terreiro e o usuário para não deixar lixo no banco
       await supabaseAdmin.from("terreiros").delete().eq("id", terreiroId)
       await supabaseAdmin.auth.admin.deleteUser(userId)
       return { ok: false, erro: "Erro ao vincular administrador: " + membroError.message }
     }
 
-    // 6. (Opcional) Cria a linha em branco na tabela de configurações
+    // 6. Cria a linha em branco na tabela de configurações
     await supabaseAdmin.from("configuracoes_terreiro").insert({
       terreiro_id: terreiroId,
     })
