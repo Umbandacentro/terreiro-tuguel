@@ -15,11 +15,7 @@ export async function salvarLogo(logoUrl: string | null): Promise<{ ok: boolean;
   const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
   if (!ehAdmin) return { ok: false, erro: "Apenas admin pode alterar" }
 
-  const { data: configExistente } = await supabase
-    .from("configuracoes_terreiro")
-    .select("terreiro_id")
-    .eq("terreiro_id", terreiroId)
-    .maybeSingle()
+  const { data: configExistente } = await supabase.from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
 
   if (!configExistente) {
     const { error } = await supabase.from("configuracoes_terreiro").insert({ terreiro_id: terreiroId, logo_url: logoUrl })
@@ -36,14 +32,8 @@ export async function salvarLogo(logoUrl: string | null): Promise<{ ok: boolean;
 export async function buscarEnderecoTerreiro() {
   try {
     const supabase = await createClient()
-    const { data } = await supabase
-      .from("configuracoes_terreiro")
-      .select("logradouro, numero, bairro, cidade, estado, cep")
-      .limit(1)
-      .maybeSingle()
-
+    const { data } = await supabase.from("configuracoes_terreiro").select("logradouro, numero, bairro, cidade, estado, cep").limit(1).maybeSingle()
     if (!data || !data.logradouro) return null
-
     const partes = [data.logradouro, data.numero, data.bairro, data.cidade, data.estado, data.cep].filter(Boolean)
     return partes.join(", ")
   } catch (error) {
@@ -61,8 +51,7 @@ export async function salvarEnderecoTerreiro(dados: {
   const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
   if (!terreiroId) return { ok: false, erro: "Terreiro não encontrado" }
 
-  const { data: configExistente } = await supabase
-    .from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
+  const { data: configExistente } = await supabase.from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
 
   const payload = {
     logradouro: dados.logradouro || null, numero: dados.numero || null, bairro: dados.bairro || null,
@@ -103,7 +92,6 @@ export async function salvarNomeTerreiro(nome: string): Promise<{ ok: boolean; e
   return { ok: true }
 }
 
-// 🆕 FUNÇÃO QUE SALVA A COR ESCOLHIDA PELO CLIENTE
 export async function salvarCorTerreiro(cor: string): Promise<{ ok: boolean; erro?: string }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -116,14 +104,67 @@ export async function salvarCorTerreiro(cor: string): Promise<{ ok: boolean; err
   if (!ehAdmin) return { ok: false, erro: "Apenas admin pode alterar" }
 
   const supabaseAdmin = createAdminClient()
-  const { data: configExistente } = await supabaseAdmin
-    .from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
+  const { data: configExistente } = await supabaseAdmin.from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
 
   if (!configExistente) {
     const { error } = await supabaseAdmin.from("configuracoes_terreiro").insert({ terreiro_id: terreiroId, cor_primaria: cor })
     if (error) return { ok: false, erro: error.message }
   } else {
     const { error } = await supabaseAdmin.from("configuracoes_terreiro").update({ cor_primaria: cor }).eq("terreiro_id", terreiroId)
+    if (error) return { ok: false, erro: error.message }
+  }
+
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+// 🆕 Função para salvar a cor do menu e header
+export async function salvarCorMenu(cor: string): Promise<{ ok: boolean; erro?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, erro: "Não autenticado" }
+
+  const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
+  if (!terreiroId) return { ok: false, erro: "Terreiro não encontrado" }
+
+  const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
+  if (!ehAdmin) return { ok: false, erro: "Apenas admin pode alterar" }
+
+  const supabaseAdmin = createAdminClient()
+  const { data: configExistente } = await supabaseAdmin.from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
+
+  if (!configExistente) {
+    const { error } = await supabaseAdmin.from("configuracoes_terreiro").insert({ terreiro_id: terreiroId, cor_menu: cor || null })
+    if (error) return { ok: false, erro: error.message }
+  } else {
+    const { error } = await supabaseAdmin.from("configuracoes_terreiro").update({ cor_menu: cor || null }).eq("terreiro_id", terreiroId)
+    if (error) return { ok: false, erro: error.message }
+  }
+
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
+// 🆕 Função para salvar a cor de fundo
+export async function salvarCorFundo(cor: string): Promise<{ ok: boolean; erro?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, erro: "Não autenticado" }
+
+  const { data: terreiroId } = await supabase.rpc("auth_terreiro_id")
+  if (!terreiroId) return { ok: false, erro: "Terreiro não encontrado" }
+
+  const { data: ehAdmin } = await supabase.rpc("is_admin", { t: terreiroId })
+  if (!ehAdmin) return { ok: false, erro: "Apenas admin pode alterar" }
+
+  const supabaseAdmin = createAdminClient()
+  const { data: configExistente } = await supabaseAdmin.from("configuracoes_terreiro").select("terreiro_id").eq("terreiro_id", terreiroId).maybeSingle()
+
+  if (!configExistente) {
+    const { error } = await supabaseAdmin.from("configuracoes_terreiro").insert({ terreiro_id: terreiroId, cor_fundo: cor || null })
+    if (error) return { ok: false, erro: error.message }
+  } else {
+    const { error } = await supabaseAdmin.from("configuracoes_terreiro").update({ cor_fundo: cor || null }).eq("terreiro_id", terreiroId)
     if (error) return { ok: false, erro: error.message }
   }
 
