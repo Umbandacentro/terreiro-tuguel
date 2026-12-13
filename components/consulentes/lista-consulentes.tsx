@@ -130,10 +130,8 @@ export function ListaConsulentes({
 
   return (
     <div className="space-y-4">
-      {/* 🆕 BARRA DE FILTROS UNIFICADA */}
+      {/* BARRA DE FILTROS UNIFICADA */}
       <div className="flex flex-col xl:flex-row gap-3 items-stretch xl:items-center bg-card p-2 rounded-lg border shadow-sm">
-        
-        {/* Busca */}
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -144,7 +142,6 @@ export function ListaConsulentes({
           />
         </div>
 
-        {/* Filtros e Botão */}
         <div className="flex flex-col sm:flex-row gap-2">
           <select
             value={filtroTipo}
@@ -284,19 +281,22 @@ export function ListaConsulentes({
             ))}
           </div>
 
-          {/* 💻 DESKTOP — Tabela */}
-          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm bg-card">
+          {/* 💻 DESKTOP — Tabela com Ações Fixas e Colunas Responsivas */}
+          <div className="hidden md:block border rounded-lg overflow-x-auto shadow-sm bg-card relative">
             <table className="w-full">
               <thead>
                 <tr className="border-b bg-primary/5">
                   <th className="text-left p-4 font-medium text-primary">Nome</th>
                   <th className="text-left p-4 font-medium text-primary">E-mail</th>
                   <th className="text-left p-4 font-medium text-primary">Telefone</th>
-                  <th className="text-left p-4 font-medium text-primary">Cadastro</th>
-                  <th className="text-left p-4 font-medium text-primary">Nascimento</th>
+                  {/* Esconde Cadastro e Nascimento em telas menores que 1280px (xl) e 1024px (lg) */}
+                  <th className="text-left p-4 font-medium text-primary hidden xl:table-cell">Cadastro</th>
+                  <th className="text-left p-4 font-medium text-primary hidden lg:table-cell">Nascimento</th>
                   <th className="text-left p-4 font-medium text-primary">Prioridade</th>
                   <th className="text-left p-4 font-medium text-primary">LGPD</th>
-                  <th className="text-right p-4 font-medium w-24 text-primary">Ações</th>
+                  
+                  {/* 🆕 Coluna de Ações FIXA (Sticky) na direita */}
+                  <th className="text-right p-4 font-medium w-24 text-primary sticky right-0 bg-primary/5 border-l border-primary/10">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -318,12 +318,14 @@ export function ListaConsulentes({
                     <td className="p-4 text-muted-foreground">
                       {c.telefone ?? "—"}
                     </td>
-                    <td className="p-4 text-muted-foreground text-xs">
+                    
+                    <td className="p-4 text-muted-foreground text-xs hidden xl:table-cell">
                       {formatarCadastro(c.created_at)}
                     </td>
-                    <td className="p-4 text-muted-foreground">
+                    <td className="p-4 text-muted-foreground hidden lg:table-cell">
                       {formatarNascimento(c.data_nascimento)}
                     </td>
+                    
                     <td className="p-4">
                       {c.prioridade ? (
                         <Badge className="bg-amber-500 text-white gap-1 border-none">
@@ -346,7 +348,9 @@ export function ListaConsulentes({
                         {LABEL_LGPD[c.consentimento_nivel ?? "negado"] ?? "—"}
                       </Badge>
                     </td>
-                    <td className="p-4 text-right">
+
+                    {/* 🆕 Célula de Ações FIXA com sombra para indicar rolagem */}
+                    <td className="p-4 text-right sticky right-0 bg-card border-l border-primary/10 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.1)]">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"

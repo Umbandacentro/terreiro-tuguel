@@ -7,14 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Check, PaintBucket } from "lucide-react"
-
-const OPCOES_FUNDO = [
-  { nome: "Creme (Padrão)", valor: "#fffbeb" },
-  { nome: "Branco", valor: "#ffffff" },
-  { nome: "Cinza Claro", valor: "#f3f4f6" },
-  { nome: "Azul Gelo", valor: "#f0f9ff" },
-  { nome: "Verde Menta", valor: "#f0fdf4" },
-]
+// 🆕 Importando as opções centrais
+import { OPCOES_FUNDO } from "@/lib/palheta"
 
 export function FormCorFundo({ inicial }: { inicial: string }) {
   const [cor, setCor] = useState(inicial || "#fffbeb")
@@ -43,7 +37,7 @@ export function FormCorFundo({ inicial }: { inicial: string }) {
         <div>
           <Label className="font-semibold">Cor de Fundo</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Altere o tom das telas do sistema.
+            Altere o tom das telas do sistema (toque em uma cor para selecionar).
           </p>
         </div>
       </div>
@@ -54,12 +48,14 @@ export function FormCorFundo({ inicial }: { inicial: string }) {
             key={item.nome}
             type="button"
             onClick={() => setCor(item.valor)}
-            className={`h-10 px-4 rounded-md flex items-center gap-2 text-sm border transition-all ${
-              cor === item.valor ? "ring-2 ring-primary ring-offset-2" : ""
-            } text-black shadow-sm`}
-            style={{ backgroundColor: item.valor, borderColor: '#e5e7eb' }}
+            className={`h-10 px-4 rounded-md flex items-center gap-2 text-sm text-black border-2 transition-all shadow-sm ${
+              cor === item.valor 
+                ? "ring-2 ring-primary ring-offset-2 border-primary font-medium" 
+                : "border-gray-300 hover:border-gray-400 hover:shadow-md"
+            }`}
+            style={{ backgroundColor: item.valor }}
           >
-            {cor === item.valor && <Check className="h-4 w-4" />}
+            {cor === item.valor && <Check className="h-4 w-4 text-primary" />}
             {item.nome}
           </button>
         ))}

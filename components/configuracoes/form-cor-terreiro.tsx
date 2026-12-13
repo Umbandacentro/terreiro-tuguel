@@ -7,17 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Check, Palette } from "lucide-react"
-
-const PALETA_CORES = [
-  { nome: "Laranja", valor: "#d97706" },
-  { nome: "Azul", valor: "#2563eb" },
-  { nome: "Verde", valor: "#16a34a" },
-  { nome: "Roxo", valor: "#9333ea" },
-  { nome: "Vermelho", valor: "#dc2626" },
-  { nome: "Rosa", valor: "#db2777" },
-  { nome: "Ciano", valor: "#0891b2" },
-  { nome: "Indigo", valor: "#4f46e5" },
-]
+// 🆕 Importando a paleta central
+import { PALETA_CORES } from "@/lib/palheta"
 
 export function FormCorTerreiro({ inicial }: { inicial: string }) {
   const [cor, setCor] = useState(inicial || "#d97706")
@@ -30,7 +21,7 @@ export function FormCorTerreiro({ inicial }: { inicial: string }) {
     setSalvando(false)
 
     if (res.ok) {
-      toast.success("Cor do terreiro atualizada!")
+      toast.success("Cor principal atualizada!")
       router.refresh()
     } else {
       toast.error(res.erro ?? "Erro ao salvar")
@@ -40,13 +31,13 @@ export function FormCorTerreiro({ inicial }: { inicial: string }) {
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3 mb-4">
-        <div className="rounded-full bg-amber-100 p-2 shrink-0">
-          <Palette className="h-5 w-5 text-amber-700" />
+        <div className="rounded-full bg-primary/10 p-2 shrink-0">
+          <Palette className="h-5 w-5 text-primary" />
         </div>
         <div>
           <Label className="font-semibold">Cor Principal</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Escolha a cor que melhor representa o seu terreiro.
+            Escolha a cor que melhor representa o seu terreiro (botões, ícones e tags).
           </p>
         </div>
       </div>
@@ -70,7 +61,7 @@ export function FormCorTerreiro({ inicial }: { inicial: string }) {
 
       <Button onClick={handleSalvar} disabled={salvando} style={{ backgroundColor: cor }} className="text-white">
         {salvando ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Check className="h-4 w-4 mr-2" />}
-        Salvar Cor
+        Salvar Cor Principal
       </Button>
     </div>
   )

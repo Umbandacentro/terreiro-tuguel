@@ -7,15 +7,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Check, LayoutTemplate } from "lucide-react"
-
-const OPCOES_MENU = [
-  { nome: "Padrão (Suave)", valor: "" },
-  { nome: "Azul Escuro", valor: "#1e3a8a" },
-  { nome: "Verde Escuro", valor: "#064e3b" },
-  { nome: "Roxo", valor: "#4c1d95" },
-  { nome: "Grafite", valor: "#27272a" },
-  { nome: "Vermelho", valor: "#7f1d1d" },
-]
+// 🆕 Importando as opções centrais
+import { OPCOES_MENU } from "@/lib/palheta"
 
 export function FormCorMenu({ inicial }: { inicial: string }) {
   const [cor, setCor] = useState(inicial || "")
@@ -55,10 +48,10 @@ export function FormCorMenu({ inicial }: { inicial: string }) {
             key={item.nome}
             type="button"
             onClick={() => setCor(item.valor)}
-            className={`h-10 px-4 rounded-md flex items-center gap-2 text-sm border transition-all ${
-              cor === item.valor ? "ring-2 ring-primary ring-offset-2" : ""
-            } ${!item.valor ? "bg-muted text-foreground" : "text-white"}`}
-            style={item.valor ? { backgroundColor: item.valor, borderColor: item.valor } : {}}
+            className={`h-10 px-4 rounded-md flex items-center gap-2 text-sm border-2 transition-all shadow-sm ${
+              cor === item.valor ? "ring-2 ring-primary ring-offset-2 font-medium" : "hover:opacity-90"
+            } ${!item.valor ? "bg-muted text-foreground border-gray-300" : "text-white border-transparent"}`}
+            style={item.valor ? { backgroundColor: item.valor } : {}}
           >
             {cor === item.valor && <Check className="h-4 w-4" />}
             {item.nome}
