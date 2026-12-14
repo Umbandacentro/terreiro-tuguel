@@ -1,32 +1,33 @@
-# Terreiro App 🌿
+# Terreiro App 🌿 (SaaS)
 
-O **Terreiro App** é um sistema completo (SaaS) de gestão para terreiros de Umbanda e Candomblé. O objetivo é tirar a gestão do papel, organizar a fila de atendimento, gerenciar a escala de médiuns/cambones, registrar o prontuário espiritual e oferecer uma loja virtual integrada para artigos religiosos.
+O **Terreiro App** é um sistema completo (SaaS - Software as a Service) de gestão para terreiros de Umbanda e Candomblé. O objetivo é tirar a gestão do papel, organizar a casa e oferecer uma experiência digital moderna e isolada para cada terreiro (Multi-Tenant).
 
 ## ✨ Principais Funcionalidades
 
-- **Gestão de Giras:** Criação de giras, definição de tipos e montagem de escala (médiuns, cambones, ogãs, etc.).
-- **Fila de Atendimento:** Emissão de senhas pelos consulentes e gestão de chamadas pelo porteiro.
-- **Prontuário Espiritual:** Tela mobile para o cambone registrar o atendimento e as orientações da entidade.
-- **Painel de TV:** Tela pública para exibir as senhas chamadas no saguão em tempo real.
-- **Agenda de Atendimentos:** Agendamento de consultas e tratamentos espirituais.
-- **Loja Virtual (E-commerce):** Vitrine pública com carrinho, gestão de produtos, categorias e pagamento via PIX (manual).
-- **Gestão de Membros e Consulentes:** Cadastro completo com regras de LGPD e prioridades.
+*   **Multi-Tenant (SaaS):** Cada terreiro tem os seus dados completamente isolados (LGPD e RLS no Supabase). Um terreiro não vê os dados do outro.
+*   **White-Label (Personalização):** O administrador pode escolher a cor principal, a cor do menu lateral, a cor de fundo e o logotipo, deixando o sistema com a identidade visual do terreiro.
+*   **Gestão de Giras:** Criação de giras, definição de tipos e montagem de escala.
+*   **Fila de Atendimento:** Emissão de senhas pelos consulentes e gestão de chamadas.
+*   **Prontuário Espiritual:** Tela mobile para o cambone registrar o atendimento.
+*   **Módulo de Banhos:** Biblioteca completa de receitas de banhos, com ingredientes, modo de preparo, contraindicações e categorização. (Admins criam, consulentes leem).
+*   **Loja Virtual:** Vitrine pública com carrinho, gestão de produtos, categorias e pagamento via PIX.
+*   **Gestão de Membros e Consulentes:** Cadastro completo com prioridades (Idosos, Gestantes, PCD).
 
 ## 🚀 Tecnologias Utilizadas
 
-- **Frontend:** [Next.js 16](https://nextjs.org/) (App Router), React, Tailwind CSS, shadcn/ui.
-- **Backend:** [Supabase](https://supabase.com/) (PostgreSQL, Auth, Storage).
-- **Formulários e Validação:** React Hook Form + Zod.
-- **Deploy:** [Vercel](https://vercel.com/).
+*   **Frontend:** [Next.js 16](https://nextjs.org/) (App Router), React, Tailwind CSS, shadcn/ui.
+*   **Backend:** [Supabase](https://supabase.com/) (PostgreSQL, Auth, Storage, RLS).
+*   **Formulários e Validação:** React Hook Form + Zod.
+*   **Deploy:** [Vercel](https://vercel.com/).
 
-## 📚 Documentação e Manuais
+## 🏛️ Arquitetura Super Admin (Onboarding)
 
-A documentação completa do sistema, arquitetura de banco de dados e os manuais de uso estão disponíveis na pasta [`docs`](./docs).
-
-- [Guia de Arquitetura](./docs/01-arquitetura.md)
-- [Manual do Administrador](./docs/manual-admin.md)
-- [Manual do Consulente](./docs/manual-consulente.md)
-- [Manual do Cambone](./docs/manual-cambone.md)
+O sistema possui uma rota secreta (`/xptzyw`) que só pode ser acessada pelo e-mail configurado como Super Admin no `.env`.
+Nela, o dono da plataforma pode criar novos terreiros, definindo:
+1. O nome e slug do Terreiro.
+2. O e-mail e senha do Administrador do cliente.
+3. As cores iniciais da identidade visual.
+4. Importação automática de dados base (Orixás, Entidades, Ervas, Tipos de Banho e Loja).
 
 ## 💻 Como rodar o projeto localmente
 

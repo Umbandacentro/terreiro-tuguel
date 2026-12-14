@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition, useRef } from 'react'
-import { Pencil, Plus, Trash2, Image as ImageIcon, X } from 'lucide-react'
+import { Pencil, Plus, Trash2, Image as ImageIcon, X, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,29 +20,33 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { salvarProduto, toggleProduto, excluirProduto } from '@/lib/actions/loja/produtos'
+import { comprimirImagem } from '@/lib/compress-image'
 
-type Produto = any 
+type Produto = any
 type Categoria = { id: string; nome: string }
+
+type ImagemItem =
+  | { type: 'existente'; url: string; preview: string }
+  | { type: 'nova'; file: File; preview: string }
 
 export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], categorias: Categoria[] }) {
   const [openForm, setOpenForm] = useState(false)
   const [editando, setEditando] = useState<Produto | null>(null)
   const [excluirId, setExcluirId] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  
-  // Estados do formulário
+
   const [ativo, setAtivo] = useState(true)
   const [destaque, setDestaque] = useState(false)
-  
-  // Estado para preview de imagens
-  const [imagensPreview, setImagensPreview] = useState<string[]>([])
+
+  const [imagens, setImagens] = useState<ImagemItem[]>([])
+  const [processandoImagens, setProcessandoImagens] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   function abrirCriar() {
     setEditando(null)
     setAtivo(true)
     setDestaque(false)
-    setImagensPreview([])
+    setImagens([])
     setOpenForm(true)
   }
 
@@ -50,44 +54,67 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setEditando(p)
     setAtivo(p.ativo)
     setDestaque(p.destaque)
-    setImagensPreview(p.imagens_urls || [])
+    const existentes: ImagemItem[] = (p.imagens_urls || []).map((url: string) => ({
+      type: 'existente',
+      url,
+      preview: url,
+    }))
+    setImagens(existentes)
     setOpenForm(true)
   }
 
-  // Validação de 2MB no Frontend
-  function handleImagensChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImagensChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return
     const files = Array.from(e.target.files)
-    
-    // 1. Valida quantidade
-    if (files.length + imagensPreview.length > 4) {
+    e.target.value = '' // Permite selecionar a mesma foto depois
+
+    if (imagens.length + files.length > 4) {
       toast.error('Máximo de 4 imagens por produto.')
       return
     }
 
-    // 2. Valida tamanho de 2MB
-    const temArquivoGrande = files.some(f => f.size > 2 * 1024 * 1024)
-    if (temArquivoGrande) {
-      toast.error('Cada imagem deve ter no máximo 2MB.')
-      return
+    setProcessandoImagens(true)
+    const novas: ImagemItem[] = []
+    for (const file of files) {
+      try {
+        const comprimida = await comprimirImagem(file)
+        novas.push({
+          type: 'nova',
+          file: comprimida,
+          preview: URL.createObjectURL(comprimida),
+        })
+      } catch (err) {
+        console.error('Erro ao comprimir:', err)
+        toast.error(`Não foi possível processar ${file.name}`)
+      }
     }
-
-    // 3. Cria os previews
-    const newPreviews = files.map(f => URL.createObjectURL(f))
-    setImagensPreview(prev => [...prev, ...newPreviews])
+    setProcessandoImagens(false)
+    setImagens(prev => [...prev, ...novas])
   }
 
   function removerImagem(index: number) {
-    setImagensPreview(prev => prev.filter((_, i) => i !== index))
+    setImagens(prev => {
+      const removida = prev[index]
+      if (removida?.type === 'nova') URL.revokeObjectURL(removida.preview)
+      return prev.filter((_, i) => i !== index)
+    })
   }
 
   function handleSalvar(formData: FormData) {
     formData.append('ativo', String(ativo))
     formData.append('destaque', String(destaque))
 
-    const existentes = imagensPreview.filter(url => url.startsWith('http'))
+    const existentes = imagens
+      .filter((i): i is { type: 'existente'; url: string; preview: string } => i.type === 'existente')
+      .map(i => i.url)
     formData.append('imagens_existentes', JSON.stringify(existentes))
-    
+
+    // 🆕 Sobrescreve o campo de imagens com as versões comprimidas
+    formData.delete('imagens')
+    imagens.forEach(i => {
+      if (i.type === 'nova') formData.append('imagens', i.file)
+    })
+
     if (editando) formData.append('id', editando.id)
 
     startTransition(async () => {
@@ -148,14 +175,14 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
             
             <div className="flex items-center justify-between mt-2 pt-2 border-t">
               <div className="flex gap-4">
-                 <div className="flex items-center gap-1">
-                   <Switch checked={p.ativo} onCheckedChange={(v) => handleToggle(p.id, 'ativo', v)} />
-                   <span className="text-xs">Ativo</span>
-                 </div>
-                 <div className="flex items-center gap-1">
-                   <Switch checked={p.destaque} onCheckedChange={(v) => handleToggle(p.id, 'destaque', v)} />
-                   <span className="text-xs">Destaque</span>
-                 </div>
+                <div className="flex items-center gap-1">
+                  <Switch checked={p.ativo} onCheckedChange={(v) => handleToggle(p.id, 'ativo', v)} />
+                  <span className="text-xs">Ativo</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Switch checked={p.destaque} onCheckedChange={(v) => handleToggle(p.id, 'destaque', v)} />
+                  <span className="text-xs">Destaque</span>
+                </div>
               </div>
               <div className="flex gap-1">
                 <Button variant="ghost" size="icon" onClick={() => abrirEditar(p)}>
@@ -301,13 +328,13 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
 
             {/* UPLOAD DE IMAGENS */}
             <div className="space-y-3 border-t pt-4">
-              <Label>Imagens (Máx 4 - Até 2MB cada)</Label>
+              <Label>Imagens (Máx 4 — serão otimizadas automaticamente)</Label>
               <div className="flex flex-wrap gap-2">
-                {imagensPreview.map((url, i) => (
+                {imagens.map((img, i) => (
                   <div key={i} className="relative h-20 w-20 overflow-hidden rounded-md border">
-                    <img src={url} alt="Preview" className="h-full w-full object-cover" />
-                    <button 
-                      type="button" 
+                    <img src={img.preview} alt="Preview" className="h-full w-full object-cover" />
+                    <button
+                      type="button"
                       onClick={() => removerImagem(i)}
                       className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white hover:bg-black"
                     >
@@ -315,10 +342,18 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
                     </button>
                   </div>
                 ))}
-                {imagensPreview.length < 4 && (
-                  <Button 
-                    type="button" 
-                    variant="outline" 
+
+                {processandoImagens && (
+                  <div className="h-20 w-20 rounded-md border flex flex-col items-center justify-center gap-1 text-muted-foreground bg-muted/50">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <span className="text-[10px]">Otimizando...</span>
+                  </div>
+                )}
+
+                {imagens.length < 4 && !processandoImagens && (
+                  <Button
+                    type="button"
+                    variant="outline"
                     className="h-20 w-20 flex-col gap-1 text-muted-foreground border-dashed"
                     onClick={() => fileInputRef.current?.click()}
                   >
@@ -327,20 +362,23 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
                   </Button>
                 )}
               </div>
-              <Input 
-                type="file" 
-                name="imagens" 
-                multiple 
-                accept="image/*" 
-                className="hidden" 
+              <Input
+                type="file"
+                name="imagens"
+                multiple
+                accept="image/*"
+                className="hidden"
                 ref={fileInputRef}
                 onChange={handleImagensChange}
               />
+              <p className="text-xs text-muted-foreground">
+                As fotos do celular são otimizadas automaticamente para ~800KB antes do envio.
+              </p>
             </div>
 
             <DialogFooter className="pt-4">
               <Button type="button" variant="outline" onClick={() => setOpenForm(false)}>Cancelar</Button>
-              <Button type="submit" disabled={pending}>Salvar Produto</Button>
+              <Button type="submit" disabled={pending || processandoImagens}>Salvar Produto</Button>
             </DialogFooter>
           </form>
         </DialogContent>
