@@ -34,9 +34,13 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
   const [editando, setEditando] = useState<Produto | null>(null)
   const [excluirId, setExcluirId] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [salvando, setSalvando] = useState(false)
 
   const [ativo, setAtivo] = useState(true)
   const [destaque, setDestaque] = useState(false)
+
+  // 🆕 Categoria controlada por state (garante que o valor vai no FormData)
+  const [categoriaId, setCategoriaId] = useState<string>("")
 
   const [imagens, setImagens] = useState<ImagemItem[]>([])
   const [processandoImagens, setProcessandoImagens] = useState(false)
@@ -46,6 +50,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setEditando(null)
     setAtivo(true)
     setDestaque(false)
+    setCategoriaId("")
     setImagens([])
     setOpenForm(true)
   }
@@ -54,6 +59,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setEditando(p)
     setAtivo(p.ativo)
     setDestaque(p.destaque)
+    setCategoriaId(p.categoria_id || "")
     const existentes: ImagemItem[] = (p.imagens_urls || []).map((url: string) => ({
       type: 'existente',
       url,
@@ -66,7 +72,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
   async function handleImagensChange(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files) return
     const files = Array.from(e.target.files)
-    e.target.value = '' // Permite selecionar a mesma foto depois
+    e.target.value = ''
 
     if (imagens.length + files.length > 4) {
       toast.error('Máximo de 4 imagens por produto.')
@@ -78,13 +84,22 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     for (const file of files) {
       try {
         const comprimida = await comprimirImagem(file)
+        console.log('📸 Compressão:', {
+          original: file.size,
+          comprimida: comprimida.size,
+          type: comprimida.type,
+        })
+        if (comprimida.size === 0) {
+          toast.error(`Falha ao processar ${file.name}`)
+          continue
+        }
         novas.push({
           type: 'nova',
           file: comprimida,
           preview: URL.createObjectURL(comprimida),
         })
       } catch (err) {
-        console.error('Erro ao comprimir:', err)
+        console.error('❌ Erro ao comprimir:', err)
         toast.error(`Não foi possível processar ${file.name}`)
       }
     }
@@ -100,28 +115,70 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     })
   }
 
-  function handleSalvar(formData: FormData) {
-    formData.append('ativo', String(ativo))
-    formData.append('destaque', String(destaque))
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (salvando) return
 
+    const formEl = e.currentTarget
+    const formData = new FormData(formEl)
+
+    // 🆕 Garante que os campos controlados entram no FormData
+    formData.set('categoria_id', categoriaId)
+    formData.set('ativo', String(ativo))
+    formData.set('destaque', String(destaque))
+
+    if (editando) formData.set('id', editando.id)
+
+    // Imagens existentes (URLs já no Supabase)
     const existentes = imagens
       .filter((i): i is { type: 'existente'; url: string; preview: string } => i.type === 'existente')
       .map(i => i.url)
-    formData.append('imagens_existentes', JSON.stringify(existentes))
+    formData.set('imagens_existentes', JSON.stringify(existentes))
 
-    // 🆕 Sobrescreve o campo de imagens com as versões comprimidas
+    // Sobrescreve o campo 'imagens' com os arquivos comprimidos
     formData.delete('imagens')
     imagens.forEach(i => {
       if (i.type === 'nova') formData.append('imagens', i.file)
     })
 
-    if (editando) formData.append('id', editando.id)
+    // 🪵 Logs de diagnóstico
+    console.log('📤 Enviando produto:', {
+      nome: formData.get('nome'),
+      categoria_id: formData.get('categoria_id'),
+      preco: formData.get('preco'),
+      estoque: formData.get('estoque'),
+      imagens_novas: imagens.filter(i => i.type === 'nova').length,
+      imagens_existentes: existentes.length,
+      editando: Boolean(editando),
+    })
 
+    // Validação client-side antes de enviar
+    if (!formData.get('nome') || !categoriaId || !formData.get('preco')) {
+      alert('Preencha Nome, Categoria e Preço antes de salvar.')
+      return
+    }
+
+    setSalvando(true)
     startTransition(async () => {
-      const res = await salvarProduto(formData)
-      if (!res.ok) { toast.error(res.error); return }
-      toast.success(editando ? 'Produto atualizado.' : 'Produto criado.')
-      setOpenForm(false)
+      try {
+        const res = await salvarProduto(formData)
+        console.log('📥 Resposta do servidor:', res)
+
+        if (!res.ok) {
+          // 🆕 alerta visível no celular além do toast
+          alert(`Erro ao salvar: ${res.error}`)
+          toast.error(res.error)
+          return
+        }
+        toast.success(editando ? 'Produto atualizado.' : 'Produto criado.')
+        setOpenForm(false)
+      } catch (err: any) {
+        console.error('❌ Exceção ao salvar:', err)
+        alert(`Erro inesperado: ${err?.message || err}`)
+        toast.error(err?.message || 'Erro inesperado')
+      } finally {
+        setSalvando(false)
+      }
     })
   }
 
@@ -172,7 +229,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
                 <p className="text-xs text-muted-foreground">Estoque: {p.estoque}</p>
               </div>
             </div>
-            
+
             <div className="flex items-center justify-between mt-2 pt-2 border-t">
               <div className="flex gap-4">
                 <div className="flex items-center gap-1">
@@ -272,8 +329,8 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
           <DialogHeader>
             <DialogTitle>{editando ? 'Editar Produto' : 'Novo Produto'}</DialogTitle>
           </DialogHeader>
-          
-          <form action={handleSalvar} className="space-y-4">
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label>Nome do Produto *</Label>
               <Input name="nome" defaultValue={editando?.nome} required />
@@ -282,7 +339,8 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Categoria *</Label>
-                <Select name="categoria_id" defaultValue={editando?.categoria_id} required>
+                {/* 🆕 Select controlado + hidden input para garantir no FormData */}
+                <Select value={categoriaId} onValueChange={setCategoriaId}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
@@ -292,6 +350,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
                     ))}
                   </SelectContent>
                 </Select>
+                <input type="hidden" name="categoria_id" value={categoriaId} />
               </div>
               <div className="space-y-2">
                 <Label>Estoque *</Label>
@@ -326,7 +385,6 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
               </div>
             </div>
 
-            {/* UPLOAD DE IMAGENS */}
             <div className="space-y-3 border-t pt-4">
               <Label>Imagens (Máx 4 — serão otimizadas automaticamente)</Label>
               <div className="flex flex-wrap gap-2">
@@ -372,13 +430,18 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
                 onChange={handleImagensChange}
               />
               <p className="text-xs text-muted-foreground">
-                As fotos do celular são otimizadas automaticamente para ~800KB antes do envio.
+                As fotos do celular são otimizadas automaticamente antes do envio.
               </p>
             </div>
 
             <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => setOpenForm(false)}>Cancelar</Button>
-              <Button type="submit" disabled={pending || processandoImagens}>Salvar Produto</Button>
+              <Button type="button" variant="outline" onClick={() => setOpenForm(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={pending || salvando || processandoImagens}>
+                {(pending || salvando) && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {salvando ? 'Salvando...' : 'Salvar Produto'}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
