@@ -53,28 +53,43 @@ export async function listarCategoriasAtivas() {
 // ---------- Upload de Imagem ----------
 
 async function uploadImagens(
-  adminClient: any, 
-  files: File[], 
+  adminClient: any,
+  files: File[],
   terreiroId: string
 ): Promise<string[]> {
   const urls: string[] = []
-  
+
   for (const file of files) {
     if (file.size === 0) continue // ignora inputs vazios
-    
-    // 👇 AQUI ESTÁ O LIMITE DE 2MB 👇
+
+    // 🔍 Diagnóstico: aparece nos logs da Vercel
+    console.log('📸 Upload:', {
+      name: file.name,
+      size: file.size,
+      type: file.type,
+    })
+
+    // Limite de 2MB (segurança extra; o client já comprime)
     if (file.size > 2 * 1024 * 1024) {
-      throw new Error(`A imagem ${file.name} é muito grande (máx 2MB). Tire um print ou reduza a qualidade.`)
+      throw new Error(`A imagem ${file.name} é muito grande (máx 2MB).`)
     }
 
-    const ext = file.name.split('.').pop()
+    const ext = file.name.split('.').pop() || 'jpg'
     const fileName = `${terreiroId}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`
 
+    // ✅ CORREÇÃO: contentType garantido + cacheControl explícito
     const { error } = await adminClient.storage
       .from('produtos')
-      .upload(fileName, file, { contentType: file.type, upsert: false })
+      .upload(fileName, file, {
+        contentType: file.type || 'image/jpeg',
+        cacheControl: '3600',
+        upsert: false,
+      })
 
-    if (error) throw new Error(`Erro ao subir imagem: ${error.message}`)
+    if (error) {
+      console.error('❌ Erro Supabase Storage:', error)
+      throw new Error(`Erro ao subir imagem: ${error.message}`)
+    }
 
     const { data: { publicUrl } } = adminClient.storage
       .from('produtos')
@@ -90,7 +105,7 @@ async function uploadImagens(
 
 export async function salvarProduto(formData: FormData) {
   const { adminClient, membro } = await requireAdmin()
-  
+
   const id = formData.get('id') as string | null
   const editando = Boolean(id)
 
@@ -116,7 +131,7 @@ export async function salvarProduto(formData: FormData) {
   try {
     if (novasImagens.length > 0 && novasImagens[0].size > 0) {
       if (novasImagens.length + imagensUrls.length > 4) {
-         return { ok: false, error: 'O limite máximo é de 4 imagens por produto.' }
+        return { ok: false, error: 'O limite máximo é de 4 imagens por produto.' }
       }
       const novasUrls = await uploadImagens(adminClient, novasImagens, membro.terreiro_id)
       imagensUrls = [...imagensUrls, ...novasUrls]
@@ -169,7 +184,7 @@ export async function salvarProduto(formData: FormData) {
 
 export async function toggleProduto(id: string, campo: 'ativo' | 'destaque', valor: boolean) {
   const { adminClient, membro } = await requireAdmin()
-  
+
   const { error } = await adminClient
     .from('produtos')
     .update({ [campo]: valor })
