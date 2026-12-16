@@ -34,6 +34,7 @@ export async function listarProdutosAdmin() {
       categorias_produto ( nome )
     `)
     .eq('terreiro_id', membro.terreiro_id)
+    .eq('is_global', false)
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(error.message)
@@ -41,12 +42,15 @@ export async function listarProdutosAdmin() {
 }
 
 export async function listarCategoriasAtivas() {
-  const supabase = await createClient()
-  const { data } = await supabase
+  const { userClient, membro } = await requireAdmin()
+
+  const { data } = await userClient
     .from('categorias_produto')
-    .select('id, nome')
+    .select('id, nome, is_global')
     .eq('ativo', true)
+    .or(`is_global.eq.true,terreiro_id.eq.${membro.terreiro_id}`)
     .order('ordem')
+
   return data ?? []
 }
 
@@ -69,15 +73,13 @@ async function uploadImagens(
       type: file.type,
     })
 
-    // Limite de 2MB (segurança extra; o client já comprime)
     if (file.size > 2 * 1024 * 1024) {
-      throw new Error(`A imagem ${file.name} é muito grande (máx 2MB).`)
+      throw new Error(`A imagem ${file.name} é muito grande (máx 2MB). Tire um print ou reduza a qualidade.`)
     }
 
     const ext = file.name.split('.').pop() || 'jpg'
     const fileName = `${terreiroId}/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`
 
-    // ✅ CORREÇÃO: contentType garantido + cacheControl explícito
     const { error } = await adminClient.storage
       .from('produtos')
       .upload(fileName, file, {
@@ -148,6 +150,7 @@ export async function salvarProduto(formData: FormData) {
 
   const payload = {
     terreiro_id: membro.terreiro_id,
+    is_global: false,
     categoria_id,
     nome,
     slug,

@@ -20,6 +20,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { salvarProduto, toggleProduto, excluirProduto } from '@/lib/actions/loja/produtos'
+import { salvarProdutoGlobal, toggleProdutoGlobal, excluirProdutoGlobal } from '@/lib/actions/loja/global'
 import { comprimirImagem } from '@/lib/compress-image'
 
 type Produto = any
@@ -29,7 +30,19 @@ type ImagemItem =
   | { type: 'existente'; url: string; preview: string }
   | { type: 'nova'; file: File; preview: string }
 
-export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], categorias: Categoria[] }) {
+export function ProdutosClient({
+  produtos,
+  categorias,
+  scope = 'local',
+}: {
+  produtos: Produto[]
+  categorias: Categoria[]
+  scope?: 'local' | 'global'
+}) {
+  const salvar = scope === 'global' ? salvarProdutoGlobal : salvarProduto
+  const toggle = scope === 'global' ? toggleProdutoGlobal : toggleProduto
+  const excluir = scope === 'global' ? excluirProdutoGlobal : excluirProduto
+
   const [openForm, setOpenForm] = useState(false)
   const [editando, setEditando] = useState<Produto | null>(null)
   const [excluirId, setExcluirId] = useState<string | null>(null)
@@ -38,9 +51,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
 
   const [ativo, setAtivo] = useState(true)
   const [destaque, setDestaque] = useState(false)
-
-  // 🆕 Categoria controlada por state (garante que o valor vai no FormData)
-  const [categoriaId, setCategoriaId] = useState<string>("")
+  const [categoriaId, setCategoriaId] = useState<string>('')
 
   const [imagens, setImagens] = useState<ImagemItem[]>([])
   const [processandoImagens, setProcessandoImagens] = useState(false)
@@ -50,7 +61,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setEditando(null)
     setAtivo(true)
     setDestaque(false)
-    setCategoriaId("")
+    setCategoriaId('')
     setImagens([])
     setOpenForm(true)
   }
@@ -59,7 +70,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setEditando(p)
     setAtivo(p.ativo)
     setDestaque(p.destaque)
-    setCategoriaId(p.categoria_id || "")
+    setCategoriaId(p.categoria_id || '')
     const existentes: ImagemItem[] = (p.imagens_urls || []).map((url: string) => ({
       type: 'existente',
       url,
@@ -84,11 +95,6 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     for (const file of files) {
       try {
         const comprimida = await comprimirImagem(file)
-        console.log('📸 Compressão:', {
-          original: file.size,
-          comprimida: comprimida.size,
-          type: comprimida.type,
-        })
         if (comprimida.size === 0) {
           toast.error(`Falha ao processar ${file.name}`)
           continue
@@ -99,7 +105,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
           preview: URL.createObjectURL(comprimida),
         })
       } catch (err) {
-        console.error('❌ Erro ao comprimir:', err)
+        console.error('Erro ao comprimir:', err)
         toast.error(`Não foi possível processar ${file.name}`)
       }
     }
@@ -119,40 +125,22 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     e.preventDefault()
     if (salvando) return
 
-    const formEl = e.currentTarget
-    const formData = new FormData(formEl)
-
-    // 🆕 Garante que os campos controlados entram no FormData
+    const formData = new FormData(e.currentTarget)
     formData.set('categoria_id', categoriaId)
     formData.set('ativo', String(ativo))
     formData.set('destaque', String(destaque))
-
     if (editando) formData.set('id', editando.id)
 
-    // Imagens existentes (URLs já no Supabase)
     const existentes = imagens
       .filter((i): i is { type: 'existente'; url: string; preview: string } => i.type === 'existente')
       .map(i => i.url)
     formData.set('imagens_existentes', JSON.stringify(existentes))
 
-    // Sobrescreve o campo 'imagens' com os arquivos comprimidos
     formData.delete('imagens')
     imagens.forEach(i => {
       if (i.type === 'nova') formData.append('imagens', i.file)
     })
 
-    // 🪵 Logs de diagnóstico
-    console.log('📤 Enviando produto:', {
-      nome: formData.get('nome'),
-      categoria_id: formData.get('categoria_id'),
-      preco: formData.get('preco'),
-      estoque: formData.get('estoque'),
-      imagens_novas: imagens.filter(i => i.type === 'nova').length,
-      imagens_existentes: existentes.length,
-      editando: Boolean(editando),
-    })
-
-    // Validação client-side antes de enviar
     if (!formData.get('nome') || !categoriaId || !formData.get('preco')) {
       alert('Preencha Nome, Categoria e Preço antes de salvar.')
       return
@@ -161,11 +149,8 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
     setSalvando(true)
     startTransition(async () => {
       try {
-        const res = await salvarProduto(formData)
-        console.log('📥 Resposta do servidor:', res)
-
+        const res = await salvar(formData)
         if (!res.ok) {
-          // 🆕 alerta visível no celular além do toast
           alert(`Erro ao salvar: ${res.error}`)
           toast.error(res.error)
           return
@@ -173,7 +158,6 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
         toast.success(editando ? 'Produto atualizado.' : 'Produto criado.')
         setOpenForm(false)
       } catch (err: any) {
-        console.error('❌ Exceção ao salvar:', err)
         alert(`Erro inesperado: ${err?.message || err}`)
         toast.error(err?.message || 'Erro inesperado')
       } finally {
@@ -184,7 +168,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
 
   function handleToggle(id: string, campo: 'ativo' | 'destaque', valor: boolean) {
     startTransition(async () => {
-      const res = await toggleProduto(id, campo, valor)
+      const res = await toggle(id, campo, valor)
       if (!res.ok) { toast.error(res.error); return }
       toast.success('Produto atualizado.')
     })
@@ -193,7 +177,7 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
   function handleExcluir() {
     if (!excluirId) return
     startTransition(async () => {
-      const res = await excluirProduto(excluirId)
+      const res = await excluir(excluirId)
       if (!res.ok) { toast.error(res.error); return }
       toast.success('Produto excluído.')
       setExcluirId(null)
@@ -339,7 +323,6 @@ export function ProdutosClient({ produtos, categorias }: { produtos: Produto[], 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Categoria *</Label>
-                {/* 🆕 Select controlado + hidden input para garantir no FormData */}
                 <Select value={categoriaId} onValueChange={setCategoriaId}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione..." />
