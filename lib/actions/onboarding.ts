@@ -15,7 +15,6 @@ export async function criarTerreiro(dados: {
   importarEntidades: boolean
   importarPontos: boolean
   importarTiposGira: boolean
-  importarErvas: boolean // 🆕 Adicionado
   importarLoja: boolean
 }): Promise<{ ok: boolean; erro?: string }> {
   
@@ -73,11 +72,10 @@ export async function criarTerreiro(dados: {
 
     // 5. 📦 MÓDULO DE IMPORTAÇÃO (Clonagem de dados)
     if (
-      dados.importarOrixas || 
-      dados.importarEntidades || 
-      dados.importarPontos || 
-      dados.importarTiposGira || 
-      dados.importarErvas || // 🆕
+      dados.importarOrixas ||
+      dados.importarEntidades ||
+      dados.importarPontos ||
+      dados.importarTiposGira ||
       dados.importarLoja
     ) {
       const { error: rpcError } = await supabaseAdmin.rpc('clonar_dados_padrao_terreiro', {
@@ -86,10 +84,9 @@ export async function criarTerreiro(dados: {
         p_importar_entidades: dados.importarEntidades,
         p_importar_pontos: dados.importarPontos,
         p_importar_tipos_gira: dados.importarTiposGira,
-        p_importar_ervas: dados.importarErvas, // 🆕
         p_importar_loja: dados.importarLoja
       })
-      
+
       if (rpcError) {
         console.error("Erro ao importar dados padrão:", rpcError)
         // O terreiro já foi criado, então apenas logamos o erro para não travar o fluxo.
